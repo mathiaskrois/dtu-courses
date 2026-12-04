@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Monday review · 02581</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Literata:opsz,wght@7..72,400;7..72,600&display=swap">
+<link rel="stylesheet" href="assets/reader.css?v=6">
+<script>window.MathJax={tex:{inlineMath:[['$','$']],displayMath:[['$$','$$']]},svg:{fontCache:'global'}};</script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.min.js"></script>
+<style>
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:14px;margin:18px 0}
+.card{border:1px solid var(--rule);border-radius:12px;padding:12px 16px 10px;font:15px/1.5 "Inter",system-ui,sans-serif}
+.card h3{margin:0 0 6px;font-size:16px}
+.card h3 a{text-decoration:none}
+.card p{margin:5px 0}
+.card .tag{display:inline-block;min-width:3.6em;font-weight:600;color:var(--muted)}
+.card.star{border:2px solid var(--m-red)}
+.ideas td:first-child{font-weight:600;white-space:nowrap}
+.mock{border:2px solid var(--ink);border-radius:14px;padding:16px 20px;margin:22px 0}
+.mock button{font:600 15px "Inter",system-ui,sans-serif;padding:10px 16px;border-radius:10px;border:1px solid var(--accent);background:var(--soft);color:var(--ink);cursor:pointer;min-height:44px}
+.mock button:hover{background:var(--m-blue-soft)}
+#q{min-height:3.2em;font-size:18px;margin:14px 0 4px}
+#qsrc{font:14px "Inter",system-ui,sans-serif;color:var(--muted)}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="p"/></marker>
+<marker id="ahr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="pr"/></marker>
+</defs></svg>
+
+<div class="top"><a href="index.html">← 02581 exam reader</a><span>Monday · review</span></div>
+<header class="hero"><div class="in">
+  <span class="chip">Monday</span><span class="chip">All 11 chapters</span><span class="chip">≈ 45 min + mock exam</span>
+  <h1>The whole course on one page</h1>
+  <p class="lead">Read this after all eleven chapters. It adds nothing new. It shows how the topics hang together, which is what the examiner probes when they move from your talk to another chapter.</p>
+  <nav class="toc"><a href="#map"><span class="num">R.1</span> The map</a><a href="#ideas"><span class="num">R.2</span> Six ideas that come back</a><a href="#bridge"><span class="num">R.3</span> A bridge for your talk</a><a href="#cards"><span class="num">R.4</span> Each chapter in three lines</a><a href="#mock"><span class="num">R.5</span> Mock exam</a><a href="#tuesday"><span class="num">R.6</span> Tuesday morning</a></nav>
+</div></header>
+
+<main>
+<h2 id="map"><span class="num">R.1</span> The map: from a scan to a skeleton</h2>
+<p>Almost every chapter is one step in a single pipeline. A scanner gives you points. You align the scans, estimate normals, turn the points into a surface, and then process that triangle mesh. Delaunay and the k-D tree are tools that several steps use.</p>
+
+<figure class="wb wide">
+<svg viewBox="0 0 930 430" role="img" aria-label="Course map. Top row: scanned points, ICP, normals, implicit function, isosurface. A k-D tree serves ICP and normals. The isosurface or ball pivoting gives a mesh. Bottom rows: mesh, curvature, Laplace-Beltrami, skeletons; mesh to simplification; Delaunay linked to simplification, to skeletons and to the cotan weights.">
+  <!-- row 1 -->
+  <rect x="15" y="30" width="160" height="54" rx="10" class="l fw"/>
+  <text x="95" y="53" class="h" text-anchor="middle">Scanned points</text><text x="95" y="72" class="s" text-anchor="middle">several partial scans</text>
+  <rect x="200" y="30" width="160" height="54" rx="10" class="l fb"/>
+  <text x="280" y="53" class="h" text-anchor="middle">06 ICP</text><text x="280" y="72" class="s" text-anchor="middle">align the scans</text>
+  <rect x="385" y="30" width="160" height="54" rx="10" class="l fb"/>
+  <text x="465" y="53" class="h" text-anchor="middle">10 Normals</text><text x="465" y="72" class="s" text-anchor="middle">PCA of the neighbours</text>
+  <rect x="570" y="30" width="160" height="54" rx="10" class="l fb"/>
+  <text x="650" y="53" class="h" text-anchor="middle">08 · 10 Implicit Φ</text><text x="650" y="72" class="s" text-anchor="middle">RBF · BFS · Poisson</text>
+  <rect x="755" y="30" width="160" height="54" rx="10" class="l fb"/>
+  <text x="835" y="53" class="h" text-anchor="middle">09 Isosurface</text><text x="835" y="72" class="s" text-anchor="middle">Marching Cubes · DC</text>
+  <path d="M175 57 H197" class="l" marker-end="url(#ah)"/>
+  <path d="M360 57 H382" class="l" marker-end="url(#ah)"/>
+  <path d="M545 57 H567" class="l" marker-end="url(#ah)"/>
+  <path d="M730 57 H752" class="l" marker-end="url(#ah)"/>
+  <!-- k-D tree helper -->
+  <rect x="250" y="135" width="160" height="54" rx="10" class="lt fw d"/>
+  <text x="330" y="158" class="h" text-anchor="middle">05 k-D tree</text><text x="330" y="177" class="s" text-anchor="middle">nearest neighbours</text>
+  <path d="M300 135 L282 88" class="lt d" marker-end="url(#ah)"/>
+  <path d="M370 135 L436 88" class="lt d" marker-end="url(#ah)"/>
+  <!-- to the mesh -->
+  <path d="M835 84 V237" class="l" marker-end="url(#ah)"/>
+  <path d="M520 84 V212 H790 V237" class="l d" marker-end="url(#ah)"/>
+  <text x="560" y="205" class="s">BPA (10): points straight to triangles</text>
+  <!-- row 3 -->
+  <rect x="755" y="240" width="160" height="54" rx="10" class="l fg"/>
+  <text x="835" y="263" class="h" text-anchor="middle">01 Mesh</text><text x="835" y="282" class="s" text-anchor="middle">half-edge · local ops</text>
+  <rect x="570" y="240" width="160" height="54" rx="10" class="l fg"/>
+  <text x="650" y="263" class="h" text-anchor="middle">02 Curvature</text><text x="650" y="282" class="s" text-anchor="middle">cotan · angle defect</text>
+  <rect x="385" y="240" width="160" height="54" rx="10" class="lr fr"/>
+  <text x="465" y="263" class="h" text-anchor="middle">03 Laplace–Beltrami</text><text x="465" y="282" class="s" text-anchor="middle">your talk · smoothing</text>
+  <rect x="200" y="240" width="160" height="54" rx="10" class="l fg"/>
+  <text x="280" y="263" class="h" text-anchor="middle">11 Skeletons</text><text x="280" y="282" class="s" text-anchor="middle">medial axis · curve skel.</text>
+  <path d="M755 267 H733" class="l" marker-end="url(#ah)"/>
+  <path d="M570 267 H548" class="l" marker-end="url(#ah)"/>
+  <path d="M385 267 H363" class="l" marker-end="url(#ah)"/>
+  <!-- row 4 -->
+  <rect x="755" y="345" width="160" height="54" rx="10" class="l fg"/>
+  <text x="835" y="368" class="h" text-anchor="middle">04 Simplify · flip</text><text x="835" y="387" class="s" text-anchor="middle">QEM · energies · annealing</text>
+  <rect x="570" y="345" width="160" height="54" rx="10" class="l fw"/>
+  <text x="650" y="368" class="h" text-anchor="middle">07 Delaunay</text><text x="650" y="387" class="s" text-anchor="middle">empty circles · flips</text>
+  <path d="M835 294 V342" class="l" marker-end="url(#ah)"/>
+  <path d="M730 372 H752" class="l" marker-start="url(#ah)" marker-end="url(#ah)"/>
+  <text x="742" y="420" class="s" text-anchor="middle">same flip; max-min angle</text>
+  <path d="M570 382 H280 V297" class="l d" marker-end="url(#ah)"/>
+  <text x="425" y="376" class="s" text-anchor="middle">2D medial axis from circumcentres</text>
+  <path d="M465 294 V318 H700 V342" class="lr d" marker-start="url(#ahr)" marker-end="url(#ahr)"/>
+  <text x="478" y="312" class="r">cot α + cot β ≥ 0  ⇔  α + β ≤ π</text>
+</svg>
+<figcaption><span class="num">Fig. R.1</span> <b>Draw:</b> the top row left to right, the mesh box under the isosurface, then the mesh row right to left, and finally Delaunay and its three links. <b>Say:</b> "Points come in, are aligned with ICP and get normals; the k-D tree makes all the neighbour queries fast. Then either an implicit function plus Marching Cubes, or ball pivoting, gives a mesh. On the mesh we measure curvature and use the Laplace–Beltrami operator for smoothing and spectra. Simplification and Delaunay both use edge flips." Not drawn, to keep it readable: the medial axis also comes from a distance field (an implicit Φ), and the auto diffusion function from chapter 03 drives one skeleton method.</figcaption>
+</figure>
+
+<h2 id="ideas"><span class="num">R.2</span> Six ideas that come back</h2>
+<p>If a question jumps between chapters, it is usually through one of these. Each row is something you can say in one breath.</p>
+<div class="scroll"><table class="ideas">
+<tr><th>Idea</th><th>Where</th><th>Say</th></tr>
+<tr><td>Nearest neighbours</td><td>ICP pairs (06), PCA normals (10), ball pivoting (10), all through the k-D tree (05)</td><td>"The k-D tree makes these queries fast. It changes the speed, never the answer."</td></tr>
+<tr><td>Eigenvectors and SVD</td><td>Principal curvatures from the shape operator (02); LBO modes, heat kernel, auto diffusion (03); ICP rotation from the SVD of $S$ (06); the normal is the smallest eigenvector (10)</td><td>"Whenever we want the best directions of a symmetric matrix, we take its eigenvectors."</td></tr>
+<tr><td>Least squares</td><td>Quadratic height fit for curvature (02); QEM vertex placement (04); ICP (06); Poisson reconstruction (10)</td><td>"Minimise a sum of squares, set the gradient to zero, solve a linear system."</td></tr>
+<tr><td>The Laplacian</td><td>$\Delta\mathbf x=-2H\mathbf n$ (02, 03); smoothing and spectra (03); heat method $\Delta\varphi=\nabla\cdot\mathbf X$ (03); Poisson $\Delta\Phi=\nabla\cdot V$ (10); the medial axis is where $\Delta$ of the distance is large (11)</td><td>"Value minus neighbourhood average. And the Poisson trick is always the same: I want a function whose gradient matches a field, so I take the divergence of both sides."</td></tr>
+<tr><td>Edge flips and greedy loops</td><td>A local operation (01); mesh optimisation (04); the Delaunay flip algorithm (07)</td><td>"Greedy flipping usually gets stuck in a local minimum, hence simulated annealing. Delaunay is the lucky case: locally Delaunay everywhere means globally Delaunay, so greedy flipping finds the optimum. ICP is greedy too, which is why it needs a good start."</td></tr>
+<tr><td>Implicit surfaces</td><td>RBF (08) and BFS / Poisson (10) build $\Phi$; Marching Cubes / dual contouring extract $\Phi=\tau$ (09); the medial axis comes from a distance field (11)</td><td>"Describe the surface as a level set of a function on a grid, then polygonize it. Watch the sign: here negative inside, but chapter 11's (21.1) clashes with its own figure."</td></tr>
+</table></div>
+
+<h2 id="bridge"><span class="num">R.3</span> A bridge for your talk: cotan weights and Delaunay</h2>
+<p>Chapter 03 says that obtuse angles can make a cotan weight $\cot\alpha_{ij}+\cot\beta_{ij}$ negative, and that the book then sets it to zero, because implicit smoothing needs non-negative weights. Chapter 07 says that an edge is locally Delaunay when its two opposite angles add up to at most $\pi$. These are the same condition. Add the two cotangents over a common denominator:</p>
+$$\cot\alpha+\cot\beta=\frac{\cos\alpha\sin\beta+\cos\beta\sin\alpha}{\sin\alpha\,\sin\beta}=\frac{\sin(\alpha+\beta)}{\sin\alpha\,\sin\beta}.$$
+<p>Both angles lie strictly between $0$ and $\pi$, so the denominator is positive, and $\alpha+\beta$ lies between $0$ and $2\pi$. Therefore</p>
+$$\cot\alpha+\cot\beta\;\ge\;0\quad\Longleftrightarrow\quad\alpha+\beta\;\le\;\pi ,$$
+<p>and the right-hand side is exactly the Delaunay angle test for that edge.</p>
+<div class="key"><p><b>Use it like this.</b> If the examiner asks "can the cotan weights be negative?", answer: "Yes, when the two opposite angles add up to more than $\pi$. That is exactly an edge that fails the Delaunay test, so on a Delaunay-like mesh all weights are non-negative and $I-\delta L$ is diagonally dominant. Otherwise the book clamps them to zero." It is a one-line derivation from two chapters you already know. It is a link between them, not extra material, so offer it only when the question invites it.</p></div>
+<p class="src">On a curved mesh the "Delaunay angle test" means the same angle condition, measured inside the two triangles of the edge. Identity checked numerically for random angle pairs.</p>
+
+<h2 id="cards"><span class="num">R.4</span> Each chapter in three lines</h2>
+<p>Draw first is the figure to put up as soon as the topic is named. Write is what should appear on the board. Trap is where the book, the slides or a common answer goes wrong. Click a title to open the chapter.</p>
+<div class="cards">
+<div class="card"><h3><a href="01-meshes.html">01 Polygonal meshes</a></h3>
+<p><span class="tag">Draw</span> two triangles sharing an edge, with its two half-edges.</p>
+<p><span class="tag">Write</span> $h\leftarrow\text{next}(\text{opp}(h))$ walks round a vertex.</p>
+<p><span class="tag">Trap</span> no flip at a valence-3 vertex; half-edges need a manifold mesh.</p></div>
+<div class="card"><h3><a href="02-curvature.html">02 Discrete differential geometry</a></h3>
+<p><span class="tag">Draw</span> one triangle, with the area gradient perpendicular to the opposite edge.</p>
+<p><span class="tag">Write</span> $\mathbf H_i=\frac{1}{4A_i}\sum_j(\cot\alpha_{ij}+\cot\beta_{ij})(\mathbf p_i-\mathbf p_j)$ and $K_i=\frac{2\pi-\sum_j\theta_j}{A_i}$.</p>
+<p><span class="tag">Trap</span> divide by a vertex area; book and slides differ in the sign of $S$.</p></div>
+<div class="card star"><h3><a href="03-laplace-beltrami.html">03 Laplace–Beltrami (your talk)</a></h3>
+<p><span class="tag">Draw</span> the 1-ring with $\alpha,\beta$ on one edge; a string's first modes.</p>
+<p><span class="tag">Write</span> $\Delta\mathbf x=-2H\mathbf n$, $(I-\delta L)\mathbf p^{t+\delta}=\mathbf p^t$, $u=\sum_i e^{-t\lambda_i}e_{i,x}e_{i,y}$.</p>
+<p><span class="tag">Trap</span> eq. 10.43 has two slips; p. 200 swaps small and large $t$.</p></div>
+<div class="card"><h3><a href="04-simplification.html">04 Simplifying and optimizing</a></h3>
+<p><span class="tag">Draw</span> an edge collapse, with the planes each vertex remembers.</p>
+<p><span class="tag">Write</span> $Q(\mathbf p)=\mathbf p^TA\mathbf p+\mathbf b^T\mathbf p+c$, minimum at $-\tfrac12A^{-1}\mathbf b$.</p>
+<p><span class="tag">Trap</span> eq. 13.8's constant is $d^2$; Delaunay <i>maximizes the minimum</i> angle (p. 245 is wrong).</p></div>
+<div class="card"><h3><a href="05-kd-tree.html">05 k-D trees</a></h3>
+<p><span class="tag">Draw</span> the alternating cuts, the query point and its best-so-far circle.</p>
+<p><span class="tag">Write</span> search the far side only if the distance to the cut is $&lt; d_{\text{best}}$.</p>
+<p><span class="tag">Trap</span> the 2026 slide p. 27 states that test backwards.</p></div>
+<div class="card"><h3><a href="06-icp.html">06 ICP</a></h3>
+<p><span class="tag">Draw</span> two curves, closest-point pairs, one iteration moving the source.</p>
+<p><span class="tag">Write</span> $S=\sum_i\tilde{\mathbf q}_i\tilde{\mathbf p}_i^T=U\Sigma V^T$, $R=UV^T$ (fix $\det$), $\mathbf t=\bar{\mathbf q}-R\bar{\mathbf p}$.</p>
+<p><span class="tag">Trap</span> only a local minimum, so it needs a good start; the det check prevents a mirror image.</p></div>
+<div class="card"><h3><a href="07-delaunay.html">07 Delaunay</a></h3>
+<p><span class="tag">Draw</span> a quadrilateral whose circumcircle swallows the fourth point; flip.</p>
+<p><span class="tag">Write</span> the 4×4 in-circle determinant, rows $(x,\,y,\,x^2+y^2,\,1)$.</p>
+<p><span class="tag">Trap</span> counter-clockwise: positive means inside (the book's "&lt;0" is wrong); max-min, not min-max.</p></div>
+<div class="card"><h3><a href="08-rbf.html">08 Radial basis functions</a></h3>
+<p><span class="tag">Draw</span> one bump per data point summing to a smooth curve.</p>
+<p><span class="tag">Write</span> $\begin{pmatrix}\Psi&amp;P\\P^T&amp;0\end{pmatrix}\begin{pmatrix}\boldsymbol\lambda\\\mathbf c\end{pmatrix}=\begin{pmatrix}\mathbf f\\\mathbf 0\end{pmatrix}$.</p>
+<p><span class="tag">Trap</span> "order $m$" means degree $m-1$, so the thin plate spline needs a linear polynomial.</p></div>
+<div class="card"><h3><a href="09-isosurfaces.html">09 Isosurfaces</a></h3>
+<p><span class="tag">Draw</span> a cube with inside/outside corners; the dual-contouring sugar cubes.</p>
+<p><span class="tag">Write</span> $t=\Delta\frac{\tau-v_a}{v_b-v_a}$ and $\mathbf x\leftarrow\mathbf x-(\Phi-\tau)\frac{\nabla\Phi}{\lVert\nabla\Phi\rVert^2}$.</p>
+<p><span class="tag">Trap</span> the reading list's "eq. 18.5" is eq. 20.5 now; the ambiguous Marching Cubes cases.</p></div>
+<div class="card"><h3><a href="10-reconstruction.html">10 Surface reconstruction</a></h3>
+<p><span class="tag">Draw</span> a point cloud with a PCA ellipse; a ball pivoting over an edge.</p>
+<p><span class="tag">Write</span> $\mathbf n$ = smallest eigenvector of $M$; $\Delta\Phi=\nabla\cdot V$.</p>
+<p><span class="tag">Trap</span> PCA gives the normal only up to sign; BFS and BPA leave holes where data is sparse.</p></div>
+<div class="card"><h3><a href="11-skeletons.html">11 Medial axis and skeletons</a></h3>
+<p><span class="tag">Draw</span> a rectangle with its inscribed balls; a bump adding a whole branch.</p>
+<p><span class="tag">Write</span> the definitions: grass fire, two closest points, kink in the distance, centres of maximal balls.</p>
+<p><span class="tag">Trap</span> the medial axis is unstable; (21.1)'s sign clashes with the book's figure.</p></div>
+</div>
+
+<h2 id="mock"><span class="num">R.5</span> Mock exam</h2>
+<p>Stand at a whiteboard or a sheet of paper. Give your 5-minute talk with a timer. Then press the button three times and answer each question out loud in about two minutes, drawing first. Open the chapter afterwards and compare with its answer.</p>
+<div class="mock">
+  <button type="button" id="ask">Ask me a question</button> <label style="font:14px Inter,system-ui,sans-serif;margin-left:10px"><input type="checkbox" id="skip3"> skip chapter 03 (that's your talk)</label>
+  <p id="q">Press the button.</p>
+  <p id="qsrc"></p>
+</div>
+
+<h2 id="tuesday"><span class="num">R.6</span> Tuesday morning, 15 minutes</h2>
+<ul>
+<li>Draw the map at the top of this page once, from memory.</li>
+<li>Say your talk outline out loud once.</li>
+<li>Read the six ideas table. Nothing new after that.</li>
+</ul>
+
+<div class="pager"><a href="11-skeletons.html">← Medial axis and skeletons</a><a href="index.html">Back to the reader start →</a></div>
+</main>
+<script>
+const QS=[{"file": "01-meshes.html", "title": "01 Polygonal meshes", "qs": [{"n": "1.5.1", "q": "What is the 1-ring and the valence of a vertex?"}, {"n": "1.5.2", "q": "Why use a half-edge structure instead of a list of triangles?"}, {"n": "1.5.3", "q": "How do you find all neighbours of a vertex with half-edges?"}, {"n": "1.5.4", "q": "Why can't you flip an edge incident to a valence-3 vertex?"}, {"n": "1.5.5", "q": "What can go wrong with an edge collapse?"}, {"n": "1.5.6", "q": "Which operations change geometry and which change connectivity?"}, {"n": "1.5.7", "q": "What does \"manifold\" mean for a mesh, and why does the half-edge structure need it?"}]}, {"file": "02-curvature.html", "title": "02 Discrete differential geometry", "qs": [{"n": "2.9.1", "q": "Why can't you just compute curvature on a triangle mesh?"}, {"n": "2.9.2", "q": "Why weight the face normals by angle, rather than a plain or area-weighted average?"}, {"n": "2.9.3", "q": "Why is mean curvature related to the gradient of area?"}, {"n": "2.9.4", "q": "Derive the cotan formula."}, {"n": "2.9.5", "q": "Why divide by a vertex area, and which one?"}, {"n": "2.9.6", "q": "What is the link between the mean curvature normal and the Laplace–Beltrami operator?"}, {"n": "2.9.7", "q": "Why does a mesh have Gaussian curvature only at vertices, and what is the angle defect?"}, {"n": "2.9.8", "q": "How do you get principal curvatures and directions from the shape operator?"}, {"n": "2.9.9", "q": "How do $H$ and $K$ differ? Take a cylinder."}]}, {"file": "03-laplace-beltrami.html", "title": "03 The Laplace–Beltrami operator", "qs": [{"n": "3.11.1", "q": "Why not just move each vertex to the average of its neighbours?"}, {"n": "3.11.2", "q": "Where do the cotan weights come from, and what is $L\\mathbf p$ geometrically?"}, {"n": "3.11.3", "q": "Why must explicit smoothing use such a small time step?"}, {"n": "3.11.4", "q": "Why is implicit smoothing stable, and why can you always solve the system?"}, {"n": "3.11.5", "q": "What do the first eigenvectors of the LBO look like?"}, {"n": "3.11.6", "q": "How do you get the 200 smallest eigenvectors of a 100,000-vertex mesh?"}, {"n": "3.11.7", "q": "How do you smooth or exaggerate a mesh with eigenvectors?"}, {"n": "3.11.8", "q": "Write down the heat kernel. Why can you truncate the sum?"}, {"n": "3.11.9", "q": "What does the auto diffusion function measure, and why divide by $\\lambda_1$?"}, {"n": "3.11.10", "q": "Explain the heat method. Why normalise, and why a Poisson solve?"}]}, {"file": "04-simplification.html", "title": "04 Simplifying and optimizing meshes", "qs": [{"n": "4.9.1", "q": "What is a quadric error metric, and why is it cheap?"}, {"n": "4.9.2", "q": "How are QEMs used in simplification, and what happens to them after a collapse?"}, {"n": "4.9.3", "q": "Where do you place the merged vertex? What if $A$ is singular?"}, {"n": "4.9.4", "q": "Why not just use the Hausdorff distance as the cost?"}, {"n": "4.9.5", "q": "How is mesh optimization by flips similar to simplification, and how is it different?"}, {"n": "4.9.6", "q": "Compare max-min angle with integral absolute mean curvature."}, {"n": "4.9.7", "q": "Why is dihedral angle times edge length a mean curvature?"}, {"n": "4.9.8", "q": "What is the terrain energy and why the power $1/\\gamma$?"}, {"n": "4.9.9", "q": "What is simulated annealing and why is it needed?"}, {"n": "4.9.10", "q": "Describe the remeshing pipeline of §13.3."}]}, {"file": "05-kd-tree.html", "title": "05 k-D trees and point location", "qs": [{"n": "5.7.1", "q": "Why can't we just sort the points, like a database index?"}, {"n": "5.7.2", "q": "How do you build a k-D tree, and what does it cost?"}, {"n": "5.7.3", "q": "Why split at the median?"}, {"n": "5.7.4", "q": "What does a node store?"}, {"n": "5.7.5", "q": "Walk me through a nearest-neighbour query. When do you look on the other side?"}, {"n": "5.7.6", "q": "Why is it safe to prune?"}, {"n": "5.7.7", "q": "What is the cost of a query, and what is the worst case?"}, {"n": "5.7.8", "q": "Why is the k-D tree used in ICP? Does it change the result?"}, {"n": "5.7.9", "q": "How does a k-D tree differ from a quadtree, an octree and a BSP tree?"}]}, {"file": "06-icp.html", "title": "06 Registration with ICP", "qs": [{"n": "6.7.1", "q": "Why is ICP iterative at all?"}, {"n": "6.7.2", "q": "Why does the optimal translation map centroid to centroid?"}, {"n": "6.7.3", "q": "Where does the SVD come from, and why is $R=UV^T$?"}, {"n": "6.7.4", "q": "What is the determinant check for?"}, {"n": "6.7.5", "q": "Does ICP always converge? To the right answer?"}, {"n": "6.7.6", "q": "Does the k-D tree improve precision or performance?"}, {"n": "6.7.7", "q": "Why are boundaries a problem for partly overlapping scans, and what do you do?"}, {"n": "6.7.8", "q": "Point-to-point versus point-to-plane?"}, {"n": "6.7.9", "q": "Is ICP symmetric?"}]}, {"file": "07-delaunay.html", "title": "07 Delaunay triangulation", "qs": [{"n": "7.9.1", "q": "What is the difference between locally and globally Delaunay?"}, {"n": "7.9.2", "q": "Why is it enough to check locally?"}, {"n": "7.9.3", "q": "Write down the in-circle test. What does the sign mean?"}, {"n": "7.9.4", "q": "Why does that determinant decide \"inside the circle\"?"}, {"n": "7.9.5", "q": "What does the Delaunay triangulation optimise?"}, {"n": "7.9.6", "q": "Why does the flip algorithm terminate, and how fast is it?"}, {"n": "7.9.7", "q": "When can you not flip an edge?"}, {"n": "7.9.8", "q": "What happens with four points on a circle?"}, {"n": "7.9.9", "q": "Why the super triangle, and which edges must be checked after inserting a point?"}, {"n": "7.9.10", "q": "Divide and conquer versus flipping?"}]}, {"file": "08-rbf.html", "title": "08 Radial basis functions", "qs": [{"n": "8.9.1", "q": "What is a radial basis function, and what is \"scattered\" data?"}, {"n": "8.9.2", "q": "Write down the RBF system and explain each block."}, {"n": "8.9.3", "q": "Why add a polynomial, and why the side conditions?"}, {"n": "8.9.4", "q": "Why does the system have exactly one solution?"}, {"n": "8.9.5", "q": "Gaussian or thin plate spline: which would you use for terrain, and why?"}, {"n": "8.9.6", "q": "What does the Gaussian's α do?"}, {"n": "8.9.7", "q": "Why is RBF interpolation expensive for many points?"}, {"n": "8.9.8", "q": "Compare Shepard's method with RBF interpolation. Why the flat spots?"}, {"n": "8.9.9", "q": "What is regularization, and why does the sign of ψ matter?"}]}, {"file": "09-isosurfaces.html", "title": "09 Isosurface polygonization", "qs": [{"n": "9.8.1", "q": "Is a voxel a point or a cube?"}, {"n": "9.8.2", "q": "What is an isosurface?"}, {"n": "9.8.3", "q": "Walk me through Marching Cubes."}, {"n": "9.8.4", "q": "Where exactly does the surface cross an edge?"}, {"n": "9.8.5", "q": "Why 256 cases, and why keep all of them?"}, {"n": "9.8.6", "q": "What is the Marching Cubes ambiguity?"}, {"n": "9.8.7", "q": "How does dual contouring work, and why is it called dual?"}, {"n": "9.8.8", "q": "Explain the projection formula. When does it fail?"}, {"n": "9.8.9", "q": "Which gives nicer triangles, MC or DC, and why?"}]}, {"file": "10-reconstruction.html", "title": "10 Surface reconstruction from points", "qs": [{"n": "10.8.1", "q": "What are the two classes of reconstruction methods, and how do they differ?"}, {"n": "10.8.2", "q": "How do you estimate the normal at a point? Why is it the smallest eigenvector?"}, {"n": "10.8.3", "q": "PCA gives the normal only up to sign. How do you orient it?"}, {"n": "10.8.4", "q": "Write the basis-function-summation formula and explain every part."}, {"n": "10.8.5", "q": "Why use oriented plane distances rather than radial basis functions?"}, {"n": "10.8.6", "q": "What do the Gaussian width and the support size do?"}, {"n": "10.8.7", "q": "What happens in voxels far from all points?"}, {"n": "10.8.8", "q": "Explain Poisson reconstruction. Why a Poisson equation, and what is the isovalue?"}, {"n": "10.8.9", "q": "Explain the Ball-Pivoting Algorithm. What goes wrong when the radius does not fit the data?"}]}, {"file": "11-skeletons.html", "title": "11 Medial axis and curve skeletons", "qs": [{"n": "11.8.1", "q": "Define the medial axis. Can you give more than one definition?"}, {"n": "11.8.2", "q": "What is the medial axis transform, and why is it invertible?"}, {"n": "11.8.3", "q": "Why is the medial axis unstable, and why is that a problem?"}, {"n": "11.8.4", "q": "How do you compute the medial axis from a distance field? Why the Laplacian, and why a threshold?"}, {"n": "11.8.5", "q": "How can Delaunay triangulation give the medial axis in 2D? Why not directly in 3D?"}, {"n": "11.8.6", "q": "Why do we want curve skeletons when we have the medial axis?"}, {"n": "11.8.7", "q": "List the desirable properties of a curve skeleton."}, {"n": "11.8.8", "q": "What is a Reeb graph? What is its weakness?"}, {"n": "11.8.9", "q": "Explain the local separator method. What are its pros and cons?"}, {"n": "11.8.10", "q": "Compare thinning and contraction."}]}];
+const all=[];for(const c of QS)for(const q of c.qs)all.push({c,q});
+let last=-1;
+document.getElementById('ask').addEventListener('click',()=>{
+  const pool=document.getElementById('skip3').checked?all.filter(x=>x.c.file!=='03-laplace-beltrami.html'):all;
+  let i;do{i=Math.floor(Math.random()*pool.length)}while(pool.length>1&&pool[i]===all[last]);
+  last=all.indexOf(pool[i]);
+  const {c,q}=pool[i];
+  const qe=document.getElementById('q');qe.textContent=q.q;
+  const s=document.getElementById('qsrc');s.innerHTML='';s.append('From ');
+  const a=document.createElement('a');a.href=c.file+'#qa';a.textContent=c.title;s.append(a,', question '+q.n);
+  if(window.MathJax&&MathJax.typesetPromise)MathJax.typesetPromise([qe]);
+});
+</script>
+</body>
+</html>

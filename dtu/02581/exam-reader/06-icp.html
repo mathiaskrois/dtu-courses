@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Registration with ICP</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Literata:opsz,wght@7..72,400;7..72,600&display=swap">
+<link rel="stylesheet" href="assets/reader.css?v=6">
+<script>window.MathJax={tex:{inlineMath:[['$','$']],displayMath:[['$$','$$']]},svg:{fontCache:'global'}};</script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.min.js"></script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="p"/></marker>
+<marker id="ahb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="pb"/></marker>
+<marker id="ahr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="pr"/></marker>
+<marker id="ahg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="pg"/></marker>
+</defs></svg>
+
+<div class="top"><a href="index.html">← 02581 exam reader</a><span>Saturday · chapter 1 of 6</span></div>
+<header class="hero"><div class="in">
+  <span class="chip">Saturday</span><span class="chip">Book ch. 17</span><span class="chip">≈ 40 min</span>
+  <h1>Registration with ICP</h1>
+  <p class="lead">Two scans of the same object, taken from different positions, have to end up in one coordinate system. ICP does it by guessing which points belong together, solving exactly for the best rotation and translation, and repeating.</p>
+  <p class="meta">Uses the k-D tree from Friday's chapter 5 for the closest-point searches. The centroid-and-SVD step is the piece of maths you should be able to derive at the board.</p>
+  <nav class="toc"><a href="#problem"><span class="num">6.1</span> The problem</a><a href="#loop"><span class="num">6.2</span> The ICP loop</a><a href="#align"><span class="num">6.3</span> Best rigid motion</a><a href="#converge"><span class="num">6.4</span> Convergence and the start</a><a href="#extensions"><span class="num">6.5</span> Extensions</a><a href="#minute"><span class="num">6.6</span> One-minute version</a><a href="#qa"><span class="num">6.7</span> Questions</a></nav>
+</div></header>
+
+<main>
+<div class="scope">
+  <div class="on"><h4>On the exam (reading list)</h4><ul>
+    <li>The registration problem and the ICP loop; closest points found with the k-D tree</li>
+    <li>Solving the least-squares alignment of the matched pairs (eq. 17.1; the list's "eq. 15.1" is old numbering)</li>
+    <li>Why that means aligning the centroids (barycentres) and finding the optimal rotation with the SVD, including the reflection fix</li>
+    <li>Extensions: ignore boundary points for partly overlapping scans; closest point on the mesh, not only vertices; point-to-plane matching with target normals (lectured, not in the book)</li></ul></div>
+  <div class="off"><h4>Skip</h4><ul>
+    <li>Global registration (FPFH, FCGF, RANSAC, Go-ICP, learned features): supplementary</li>
+    <li>Weighted alignment (§17.2.3), degenerate cases (§17.2.4), robustness (§17.4.2), merging scans (§17.5)</li>
+    <li>General SVD theory (book ch. 2, Peter's slides) beyond the one idea used here</li></ul></div>
+</div>
+
+<h2 id="problem"><span class="num">6.1</span> The registration problem</h2>
+<p>Hold two transparencies of the same drawing, one shifted and turned relative to the other. You slide and rotate the top one until the lines coincide. <b>Registration</b> is that job, in 3D, done by a computer on point clouds or meshes.</p>
+<p>It is needed because a scanner only sees one side of an object at a time. The book's example is two partial scans of a statue (Fig. 17.1). Between the scans the object or the scanner moved, and we don't know exactly how. Before the scans can be merged into one model, every scan must be brought into a common coordinate system.</p>
+<p>The assumption is that both scans sample the same surface (with some noise) and that one of them has undergone a <b>rigid motion</b>:</p>
+$$\mathbf q = R\,\mathbf p + \mathbf t .$$
+<p>Here $R$ is a <b>rotation</b> (a 3×3 matrix with $R^TR=I$ and $\det R=+1$) and $\mathbf t$ is a <b>translation</b>. Nothing else is allowed: no scaling, no shearing, no bending. That leaves <b>6 degrees of freedom</b> in 3D, three for the rotation and three for the translation. We call the scan that moves the <b>source</b> $P=\{\mathbf p_i\}$ and the one that stays put the <b>target</b> $Q$ (the book's $M_1$ and $M_2$).</p>
+<p><b>The chicken-and-egg problem.</b> If we knew which source point matches which target point, finding $R$ and $\mathbf t$ would be a closed-form least-squares problem. If we knew $R$ and $\mathbf t$, finding the matches would be easy: just see which points land on top of each other. We know neither. ICP breaks the deadlock by <i>guessing</i>: it pretends that each point's closest point on the other scan is its partner.</p>
+
+<h2 id="loop"><span class="num">6.2</span> The ICP loop</h2>
+<p>The <b>iterative closest point</b> algorithm (Besl and McKay, the book's §17.2) alternates between guessing the pairs and solving for the motion:</p>
+<ol>
+  <li><b>Match.</b> For every source point $\mathbf p_i$, find the closest target point and call it $\mathbf q_i$.</li>
+  <li><b>Solve.</b> Find the rotation and translation that minimise the sum of squared distances between the pairs (eq. 17.1):
+  $$\min_{R,\,\mathbf t}\;\sum_i \big\|(R\mathbf p_i+\mathbf t)-\mathbf q_i\big\|^2 .$$</li>
+  <li><b>Apply.</b> Move every source point: $\mathbf p_i \leftarrow R\mathbf p_i+\mathbf t$.</li>
+  <li><b>Repeat</b> until converged. The book's test is that the closest-point pairs no longer change; in practice you also stop when the error stops dropping, or after a maximum number of iterations.</li>
+</ol>
+<p><b>Why each step is there.</b> Step 1 is the guess. At first many pairs are wrong, but if the scans are already close, a wrong partner is only a neighbour of the right one, so it still pulls in roughly the right direction. Step 2 is the only real optimisation, and it has an exact solution (next section). Squared distances make it a least-squares problem, which the book interprets as assuming Gaussian noise. Step 3 brings the scans closer, so the next round of guesses is better.</p>
+
+<figure class="wb wide">
+<svg viewBox="0 0 760 156" role="img" aria-label="Three snapshots of one ICP run on two copies of a curve. In the first matching 10 of 12 closest-point pairs are wrong; in the second 5 are wrong; by the fourth all pairs are right and the error has fallen from 0.55 to 0.014.">
+  <line x1="249" y1="4" x2="249" y2="150" class="lt d"/><line x1="510" y1="4" x2="510" y2="150" class="lt d"/>
+  <line x1="17.1" y1="40.5" x2="28.0" y2="35.4" class="lr" style="stroke-width:1.8"/>
+  <line x1="42.6" y1="28.8" x2="48.0" y2="20.6" class="lr" style="stroke-width:1.8"/>
+  <line x1="66.4" y1="21.8" x2="68.0" y2="14.3" class="lr" style="stroke-width:1.8"/>
+  <line x1="87.4" y1="22.6" x2="88.0" y2="17.3" class="lr" style="stroke-width:1.8"/>
+  <line x1="105.2" y1="32.3" x2="108.0" y2="27.9" class="lr" style="stroke-width:1.8"/>
+  <line x1="120.3" y1="49.2" x2="128.0" y2="42.2" class="lr" style="stroke-width:1.8"/>
+  <line x1="134.2" y1="69.4" x2="148.0" y2="55.0" class="lr" style="stroke-width:1.8"/>
+  <line x1="148.7" y1="88.3" x2="168.0" y2="61.6" class="lr" style="stroke-width:1.8"/>
+  <line x1="165.2" y1="101.3" x2="168.0" y2="61.6" class="lg" style="stroke-width:1.8"/>
+  <line x1="184.8" y1="106.0" x2="188.0" y2="59.3" class="lg" style="stroke-width:1.8"/>
+  <line x1="207.5" y1="102.0" x2="188.0" y2="59.3" class="lr" style="stroke-width:1.8"/>
+  <line x1="232.5" y1="91.7" x2="208.0" y2="47.7" class="lr" style="stroke-width:1.8"/>
+  <g class="p"><circle cx="8.0" cy="55.1" r="3.8"/><circle cx="28.0" cy="35.4" r="3.8"/><circle cx="48.0" cy="20.6" r="3.8"/><circle cx="68.0" cy="14.3" r="3.8"/><circle cx="88.0" cy="17.3" r="3.8"/><circle cx="108.0" cy="27.9" r="3.8"/><circle cx="128.0" cy="42.2" r="3.8"/><circle cx="148.0" cy="55.0" r="3.8"/><circle cx="168.0" cy="61.6" r="3.8"/><circle cx="188.0" cy="59.3" r="3.8"/><circle cx="208.0" cy="47.7" r="3.8"/><circle cx="228.0" cy="29.5" r="3.8"/></g>
+  <g class="pb"><circle cx="17.1" cy="40.5" r="3.8"/><circle cx="42.6" cy="28.8" r="3.8"/><circle cx="66.4" cy="21.8" r="3.8"/><circle cx="87.4" cy="22.6" r="3.8"/><circle cx="105.2" cy="32.3" r="3.8"/><circle cx="120.3" cy="49.2" r="3.8"/><circle cx="134.2" cy="69.4" r="3.8"/><circle cx="148.7" cy="88.3" r="3.8"/><circle cx="165.2" cy="101.3" r="3.8"/><circle cx="184.8" cy="106.0" r="3.8"/><circle cx="207.5" cy="102.0" r="3.8"/><circle cx="232.5" cy="91.7" r="3.8"/></g>
+  <text x="120" y="130" class="h" text-anchor="middle">Matching 1: 10 of 12 wrong</text>
+  <text x="120" y="148" text-anchor="middle">error 0.55</text>
+  <line x1="274.8" y1="41.4" x2="286.0" y2="35.4" class="lr" style="stroke-width:1.8"/>
+  <line x1="297.5" y1="24.9" x2="306.0" y2="20.6" class="lr" style="stroke-width:1.8"/>
+  <line x1="319.5" y1="13.3" x2="326.0" y2="14.3" class="lr" style="stroke-width:1.8"/>
+  <line x1="340.3" y1="10.0" x2="346.0" y2="17.3" class="lr" style="stroke-width:1.8"/>
+  <line x1="359.6" y1="16.0" x2="366.0" y2="27.9" class="lr" style="stroke-width:1.8"/>
+  <line x1="377.8" y1="29.6" x2="366.0" y2="27.9" class="lg" style="stroke-width:1.8"/>
+  <line x1="395.4" y1="46.7" x2="386.0" y2="42.2" class="lg" style="stroke-width:1.8"/>
+  <line x1="413.2" y1="62.3" x2="406.0" y2="55.0" class="lg" style="stroke-width:1.8"/>
+  <line x1="432.0" y1="71.9" x2="426.0" y2="61.6" class="lg" style="stroke-width:1.8"/>
+  <line x1="452.1" y1="72.6" x2="446.0" y2="59.3" class="lg" style="stroke-width:1.8"/>
+  <line x1="473.6" y1="64.2" x2="466.0" y2="47.7" class="lg" style="stroke-width:1.8"/>
+  <line x1="496.1" y1="49.3" x2="486.0" y2="29.5" class="lg" style="stroke-width:1.8"/>
+  <g class="p"><circle cx="266.0" cy="55.1" r="3.8"/><circle cx="286.0" cy="35.4" r="3.8"/><circle cx="306.0" cy="20.6" r="3.8"/><circle cx="326.0" cy="14.3" r="3.8"/><circle cx="346.0" cy="17.3" r="3.8"/><circle cx="366.0" cy="27.9" r="3.8"/><circle cx="386.0" cy="42.2" r="3.8"/><circle cx="406.0" cy="55.0" r="3.8"/><circle cx="426.0" cy="61.6" r="3.8"/><circle cx="446.0" cy="59.3" r="3.8"/><circle cx="466.0" cy="47.7" r="3.8"/><circle cx="486.0" cy="29.5" r="3.8"/></g>
+  <g class="pb"><circle cx="274.8" cy="41.4" r="3.8"/><circle cx="297.5" cy="24.9" r="3.8"/><circle cx="319.5" cy="13.3" r="3.8"/><circle cx="340.3" cy="10.0" r="3.8"/><circle cx="359.6" cy="16.0" r="3.8"/><circle cx="377.8" cy="29.6" r="3.8"/><circle cx="395.4" cy="46.7" r="3.8"/><circle cx="413.2" cy="62.3" r="3.8"/><circle cx="432.0" cy="71.9" r="3.8"/><circle cx="452.1" cy="72.6" r="3.8"/><circle cx="473.6" cy="64.2" r="3.8"/><circle cx="496.1" cy="49.3" r="3.8"/></g>
+  <text x="380" y="130" class="h" text-anchor="middle">Matching 2: 5 wrong</text>
+  <text x="380" y="148" text-anchor="middle">error 0.11</text>
+  <line x1="526.8" y1="49.1" x2="524.0" y2="55.1" class="lg" style="stroke-width:1.8"/>
+  <line x1="547.5" y1="30.2" x2="544.0" y2="35.4" class="lg" style="stroke-width:1.8"/>
+  <line x1="568.1" y1="16.2" x2="564.0" y2="20.6" class="lg" style="stroke-width:1.8"/>
+  <line x1="588.3" y1="10.6" x2="584.0" y2="14.3" class="lg" style="stroke-width:1.8"/>
+  <line x1="608.2" y1="14.4" x2="604.0" y2="17.3" class="lg" style="stroke-width:1.8"/>
+  <line x1="627.8" y1="25.8" x2="624.0" y2="27.9" class="lg" style="stroke-width:1.8"/>
+  <line x1="647.2" y1="40.8" x2="644.0" y2="42.2" class="lg" style="stroke-width:1.8"/>
+  <line x1="666.7" y1="54.3" x2="664.0" y2="55.0" class="lg" style="stroke-width:1.8"/>
+  <line x1="686.4" y1="61.7" x2="684.0" y2="61.6" class="lg" style="stroke-width:1.8"/>
+  <line x1="706.5" y1="60.2" x2="704.0" y2="59.3" class="lg" style="stroke-width:1.8"/>
+  <line x1="726.9" y1="49.4" x2="724.0" y2="47.7" class="lg" style="stroke-width:1.8"/>
+  <line x1="747.6" y1="32.0" x2="744.0" y2="29.5" class="lg" style="stroke-width:1.8"/>
+  <g class="p"><circle cx="524.0" cy="55.1" r="3.8"/><circle cx="544.0" cy="35.4" r="3.8"/><circle cx="564.0" cy="20.6" r="3.8"/><circle cx="584.0" cy="14.3" r="3.8"/><circle cx="604.0" cy="17.3" r="3.8"/><circle cx="624.0" cy="27.9" r="3.8"/><circle cx="644.0" cy="42.2" r="3.8"/><circle cx="664.0" cy="55.0" r="3.8"/><circle cx="684.0" cy="61.6" r="3.8"/><circle cx="704.0" cy="59.3" r="3.8"/><circle cx="724.0" cy="47.7" r="3.8"/><circle cx="744.0" cy="29.5" r="3.8"/></g>
+  <g class="pb"><circle cx="526.8" cy="49.1" r="3.8"/><circle cx="547.5" cy="30.2" r="3.8"/><circle cx="568.1" cy="16.2" r="3.8"/><circle cx="588.3" cy="10.6" r="3.8"/><circle cx="608.2" cy="14.4" r="3.8"/><circle cx="627.8" cy="25.8" r="3.8"/><circle cx="647.2" cy="40.8" r="3.8"/><circle cx="666.7" cy="54.3" r="3.8"/><circle cx="686.4" cy="61.7" r="3.8"/><circle cx="706.5" cy="60.2" r="3.8"/><circle cx="726.9" cy="49.4" r="3.8"/><circle cx="747.6" cy="32.0" r="3.8"/></g>
+  <text x="636" y="130" class="h" text-anchor="middle">Matching 4: all right</text>
+  <text x="636" y="148" text-anchor="middle">error 0.014</text>
+</svg>
+<figcaption><span class="num">Fig. 6.1</span> <b>Draw:</b> a wavy row of black dots (target), a blue copy turned and shifted below it (source), and a line from each blue dot to its nearest black dot. Colour the lines that hit the wrong partner red. Then redraw closer, with fewer red lines. <b>Say:</b> "The closest point is only a guess, and at first most guesses are off by a neighbour. They still pull the right way, and every round the guesses get better." (Computed: one ICP run, 12 points; error = mean squared pair distance.)</figcaption>
+</figure>
+
+<h3><span class="num">6.2.1</span> Where the k-D tree comes in</h3>
+<p>Step 1 is the expensive one. Done by brute force, each of the $n$ source points is compared with every target point: $O(n^2)$ work per iteration, painful for scans with many thousands of points (book §17.2.1). Instead, build a <b>k-D tree</b> on the target <i>once</i> (the target never moves, so the tree stays valid). Each closest-point query then costs about $O(\log n)$, so an iteration costs $O(n\log n)$. The tree returns exactly the same nearest neighbour as brute force: it makes ICP <b>faster, not more accurate</b>.</p>
+<p><b>Matches need not be unique.</b> Several source points may share the same target point. Forcing one-to-one pairs would be expensive, and wrong anyway when the two scans are sampled differently. A side effect is that ICP is <b>not symmetric</b>: aligning $P$ to $Q$ gives slightly different pairs, and a slightly different answer, than aligning $Q$ to $P$ (book p. 312). When ICP succeeds the difference is negligible.</p>
+
+<figure class="wb wide">
+<svg viewBox="0 0 700 340" role="img" aria-label="The ICP loop drawn as a cycle of four boxes: find closest points with the k-D tree, solve for R and t with centroids and SVD, apply R and t to the source, check convergence and otherwise repeat. In the middle, bars show the error falling at every iteration.">
+  <rect x="215" y="10" width="270" height="66" rx="10" class="l fb"/>
+  <text x="350" y="32" class="h" text-anchor="middle">1  Find closest points</text>
+  <text x="350" y="50" text-anchor="middle">each source point gets its nearest</text>
+  <text x="350" y="67" text-anchor="middle">target point (k-D tree on the target)</text>
+  <rect x="470" y="137" width="220" height="66" rx="10" class="l fb"/>
+  <text x="580" y="159" class="h" text-anchor="middle">2  Solve for R and t</text>
+  <text x="580" y="177" text-anchor="middle">best rigid motion for these</text>
+  <text x="580" y="194" text-anchor="middle">pairs: centroids + SVD</text>
+  <rect x="230" y="264" width="240" height="66" rx="10" class="l fb"/>
+  <text x="350" y="286" class="h" text-anchor="middle">3  Apply R and t</text>
+  <text x="350" y="304" text-anchor="middle">move the source; the target</text>
+  <text x="350" y="321" text-anchor="middle">and its tree stay fixed</text>
+  <rect x="10" y="137" width="220" height="66" rx="10" class="l fb"/>
+  <text x="120" y="159" class="h" text-anchor="middle">4  Converged?</text>
+  <text x="120" y="177" text-anchor="middle">pairs unchanged, or the</text>
+  <text x="120" y="194" text-anchor="middle">error stopped dropping</text>
+  <path d="M485,43 Q580,43 580,133" class="l" marker-end="url(#ah)"/>
+  <path d="M580,203 Q580,297 474,297" class="l" marker-end="url(#ah)"/>
+  <path d="M230,297 Q120,297 120,207" class="l" marker-end="url(#ah)"/>
+  <path d="M120,137 Q120,43 211,43" class="l" marker-end="url(#ah)"/>
+  <text x="118" y="76" text-anchor="end">no: repeat</text>
+  <line x1="10" y1="226" x2="62" y2="226" class="lg" marker-end="url(#ahg)"/>
+  <text x="10" y="248" class="g">yes: stop</text>
+  <text x="350" y="112" class="h" text-anchor="middle">error per iteration</text>
+  <line x1="282" y1="226" x2="412" y2="226" class="lt"/>
+  <rect x="290" y="126" width="16" height="100" class="fb"/><rect x="290" y="126" width="16" height="100" class="lb" style="stroke-width:1.4"/>
+  <rect x="314" y="206" width="16" height="20" class="fb"/><rect x="314" y="206" width="16" height="20" class="lb" style="stroke-width:1.4"/>
+  <rect x="338" y="214.3" width="16" height="11.7" class="fb"/><rect x="338" y="214.3" width="16" height="11.7" class="lb" style="stroke-width:1.4"/>
+  <rect x="362" y="223.4" width="16" height="2.6" class="fb"/><rect x="362" y="223.4" width="16" height="2.6" class="lb" style="stroke-width:1.4"/>
+  <line x1="386" y1="226" x2="402" y2="226" class="lb" style="stroke-width:1.4"/>
+  <g text-anchor="middle"><text x="298" y="243">1</text><text x="322" y="243">2</text><text x="346" y="243">3</text><text x="370" y="243">4</text><text x="394" y="243">5</text></g>
+</svg>
+<figcaption><span class="num">Fig. 6.2</span> <b>Draw:</b> four boxes in a circle with arrows: match, solve, apply, check. In the middle, a falling bar chart. <b>Say:</b> "Guess the pairs, solve exactly for the motion, move, and guess again. The error never goes up." The bars are the errors of the run in the figure above (0.55, 0.11, 0.064, 0.014, then 0).</figcaption>
+</figure>
+
+<h2 id="align"><span class="num">6.3</span> Step 2: the best rigid motion for given pairs</h2>
+<p>This is the part to be able to derive. Inside one iteration the pairs are fixed; write them $\mathbf p_i \leftrightarrow \mathbf q_i$ for $i=1,\dots,n$. The answer has a simple shape: <b>slide the source so its centre of mass sits on the target's centre of mass, then turn it about that point until it fits best.</b> The maths below shows that this two-step recipe is exactly optimal. (The book's §17.2.2 and Peter's slides use the same derivation; it is also known as the <b>Kabsch algorithm</b>.)</p>
+
+<h3><span class="num">6.3.1</span> Translation: line up the centroids</h3>
+<p>Compute the two <b>centroids</b> (barycentres) and the centred coordinates:</p>
+$$\bar{\mathbf p}=\frac1n\sum_i\mathbf p_i,\qquad \bar{\mathbf q}=\frac1n\sum_i\mathbf q_i,\qquad \tilde{\mathbf p}_i=\mathbf p_i-\bar{\mathbf p},\qquad \tilde{\mathbf q}_i=\mathbf q_i-\bar{\mathbf q}.$$
+<p>Now split each residual into a part that depends on the point and a part that is the same for all points:</p>
+$$R\mathbf p_i+\mathbf t-\mathbf q_i=\underbrace{(R\tilde{\mathbf p}_i-\tilde{\mathbf q}_i)}_{\boldsymbol\delta_i}+\underbrace{(R\bar{\mathbf p}+\mathbf t-\bar{\mathbf q})}_{\boldsymbol\Delta}.$$
+<p>Squaring and summing gives</p>
+$$E=\sum_i\|\boldsymbol\delta_i\|^2+n\,\|\boldsymbol\Delta\|^2+2\,\boldsymbol\Delta\cdot\sum_i\boldsymbol\delta_i .$$
+<p>The last term is zero, because centred coordinates sum to zero: $\sum_i\boldsymbol\delta_i=R\sum_i\tilde{\mathbf p}_i-\sum_i\tilde{\mathbf q}_i=\mathbf 0$. Only the middle term contains $\mathbf t$, and it is smallest (zero) when $\boldsymbol\Delta=\mathbf 0$:</p>
+<div class="key">
+$$\mathbf t=\bar{\mathbf q}-R\,\bar{\mathbf p}.$$
+<p>The best translation carries the (rotated) source centroid onto the target centroid. This is "aligning the barycentres" from the reading list. What is left is a pure rotation about the common centroid: $\min_R\sum_i\|R\tilde{\mathbf p}_i-\tilde{\mathbf q}_i\|^2$.</p>
+</div>
+<p>The book reaches the same result by noting that the error is a quadratic in $\mathbf t$ and setting its derivative to zero (eq. 17.3), then centring both clouds (eq. 17.4). The book also notes that centring reduces round-off in the next step.</p>
+
+<figure class="wb">
+<div class="grid2">
+<svg viewBox="0 0 320 196" role="img" aria-label="Step one: a blue source shape and a black target shape that is turned and shifted; a green arrow carries the source centroid onto the target centroid.">
+  <polygon points="16.0,147.3 104.0,139.3 128.0,95.3 56.0,83.3 28.0,111.3" class="lb"/>
+  <g class="pb"><circle cx="16.0" cy="147.3" r="4.5"/><circle cx="104.0" cy="139.3" r="4.5"/><circle cx="128.0" cy="95.3" r="4.5"/><circle cx="56.0" cy="83.3" r="4.5"/><circle cx="28.0" cy="111.3" r="4.5"/></g>
+  <polygon points="240.9,139.0 278.0,58.8 251.9,16.0 205.5,72.4 215.7,110.6" class="l"/>
+  <g class="p"><circle cx="240.9" cy="139.0" r="4.5"/><circle cx="278.0" cy="58.8" r="4.5"/><circle cx="251.9" cy="16.0" r="4.5"/><circle cx="205.5" cy="72.4" r="4.5"/><circle cx="215.7" cy="110.6" r="4.5"/></g>
+  <g class="l"><line x1="60.4" y1="109.3" x2="72.4" y2="121.3"/><line x1="60.4" y1="121.3" x2="72.4" y2="109.3"/><line x1="232.4" y1="73.3" x2="244.4" y2="85.3"/><line x1="232.4" y1="85.3" x2="244.4" y2="73.3"/></g>
+  <line x1="76.2" y1="113.3" x2="228.6" y2="81.3" class="lg" marker-end="url(#ahg)"/>
+  <text x="62" y="140" class="i" text-anchor="middle">p̄</text>
+  <text x="246" y="102" class="i">q̄</text>
+  <text x="16" y="170" class="b">source P</text>
+  <text x="300" y="160" text-anchor="end">target Q</text>
+  <text x="160" y="190" class="h" text-anchor="middle">1  translate: p̄ onto q̄</text>
+</svg>
+<svg viewBox="0 0 320 196" role="img" aria-label="Step two: after the translation the two centroids coincide; a green arc shows the rotation about the shared centroid that brings the dashed blue shape onto the black target.">
+  <g class="lt"><line x1="68.0" y1="111.3" x2="120.9" y2="139.0"/><line x1="156.0" y1="103.3" x2="158.0" y2="58.8"/><line x1="180.0" y1="59.3" x2="131.9" y2="16.0"/><line x1="108.0" y1="47.3" x2="85.5" y2="72.4"/><line x1="80.0" y1="75.3" x2="95.7" y2="110.6"/></g>
+  <polygon points="68.0,111.3 156.0,103.3 180.0,59.3 108.0,47.3 80.0,75.3" class="lb d"/>
+  <g class="pb"><circle cx="68.0" cy="111.3" r="4.5"/><circle cx="156.0" cy="103.3" r="4.5"/><circle cx="180.0" cy="59.3" r="4.5"/><circle cx="108.0" cy="47.3" r="4.5"/><circle cx="80.0" cy="75.3" r="4.5"/></g>
+  <polygon points="120.9,139.0 158.0,58.8 131.9,16.0 85.5,72.4 95.7,110.6" class="l"/>
+  <g class="p"><circle cx="120.9" cy="139.0" r="4.5"/><circle cx="158.0" cy="58.8" r="4.5"/><circle cx="131.9" cy="16.0" r="4.5"/><circle cx="85.5" cy="72.4" r="4.5"/><circle cx="95.7" cy="110.6" r="4.5"/></g>
+  <g class="l"><line x1="112.4" y1="73.3" x2="124.4" y2="85.3"/><line x1="112.4" y1="85.3" x2="124.4" y2="73.3"/></g>
+  <path d="M158.6,98.5 A44.6,44.6 0 0,0 160.2,63.7" class="lg" marker-end="url(#ahg)"/>
+  <text x="196" y="76" class="g">rotate by R</text>
+  <text x="196" y="94">about the shared</text>
+  <text x="196" y="111">centroid</text>
+  <text x="160" y="190" class="h" text-anchor="middle">2  rotate: R from the SVD</text>
+</svg>
+</div>
+<figcaption><span class="num">Fig. 6.3</span> <b>Draw:</b> left, a blue shape and a turned, shifted black copy; mark both centroids with a cross and draw a green arrow between them. Right, the blue shape after the shift, both crosses on top of each other, thin lines between partners, and a green arc. <b>Say:</b> "The translation only has to match the centres of mass. Then the whole problem is: which rotation about that point fits best?" (Computed: the SVD of the five pairs returns exactly the 60° used to make the target.)</figcaption>
+</figure>
+
+<h3><span class="num">6.3.2</span> Rotation: from a sum of squares to a sum of dot products</h3>
+<p>Expand one term of the remaining error, using $R^TR=I$ (a rotation doesn't change lengths, so $\|R\tilde{\mathbf p}_i\|=\|\tilde{\mathbf p}_i\|$):</p>
+$$\|R\tilde{\mathbf p}_i-\tilde{\mathbf q}_i\|^2=\|\tilde{\mathbf p}_i\|^2-2\,\tilde{\mathbf q}_i^{T}R\,\tilde{\mathbf p}_i+\|\tilde{\mathbf q}_i\|^2 .$$
+<p>Summed over all pairs (eq. 17.5):</p>
+$$E(R)=\underbrace{\sum_i\|\tilde{\mathbf p}_i\|^2+\sum_i\|\tilde{\mathbf q}_i\|^2}_{E_0\ \text{(does not depend on }R)}\;-\;2\underbrace{\sum_i\tilde{\mathbf q}_i^{T}R\,\tilde{\mathbf p}_i}_{F(R)} .$$
+<p>So <b>minimising $E$ is the same as maximising $F$</b>. In words, $F$ is the sum of dot products between each rotated source vector (from its centroid) and its target vector: turn the source so its arrows point as much as possible the same way as the target's arrows. All the data enter through one 3×3 matrix, the <b>cross-covariance matrix</b> (the book calls it the cross-correlation matrix):</p>
+$$S=\sum_i\tilde{\mathbf q}_i\,\tilde{\mathbf p}_i^{T}\qquad\big(\text{book: } S=Q'Q^{T}\text{, the centred points as columns}\big),$$
+$$F(R)=\operatorname{tr}\!\big(R\,S^{T}\big).$$
+
+<h3><span class="num">6.3.3</span> The SVD: rotate, stretch, rotate</h3>
+<p>The one fact you need from the SVD chapter: every matrix can be written $S=U\Sigma V^{T}$, where $U$ and $V$ are orthogonal (rotations, possibly with a mirror) and $\Sigma=\mathrm{diag}(\sigma_1,\sigma_2,\sigma_3)$ with $\sigma_1\ge\sigma_2\ge\sigma_3\ge 0$. So $S$ acts as <b>turn ($V^T$), stretch along the axes ($\Sigma$), turn ($U$)</b>.</p>
+<p>The intuition from the book and Peter's slides: $S$ is the linear map that best carries the spread of the source onto the spread of the target. It may stretch, but a rigid motion cannot. So <b>throw away the stretch</b>, i.e. set all $\sigma_i=1$:</p>
+$$R=U\,V^{T}\qquad\text{(eq. 17.6)}.$$
+<p><b>Why that is optimal</b> (three lines, book p. 314–315). Since $S^T=V\Sigma U^T$,</p>
+$$F(R)=\operatorname{tr}\!\big(R\,V\Sigma U^{T}\big)=\operatorname{tr}\!\big(\Sigma\,\underbrace{U^{T}RV}_{M}\big)$$
+$$=\sigma_1m_{11}+\sigma_2m_{22}+\sigma_3m_{33}\;\le\;\sigma_1+\sigma_2+\sigma_3 .$$
+<p>$M=U^TRV$ is a product of orthogonal matrices, so it is orthogonal and none of its entries is larger than 1 in size. The bound is reached when $M=I$, which means $R=UV^T$. A quick sanity check: if the target is exactly a rotated source, $\tilde{\mathbf q}_i=R_0\tilde{\mathbf p}_i$, then $S=R_0\sum_i\tilde{\mathbf p}_i\tilde{\mathbf p}_i^T=R_0W\Lambda W^T$ (eigen-decomposition of the symmetric source covariance), so $U=R_0W$, $V=W$ and $UV^T=R_0$, as it should be.</p>
+
+<h3><span class="num">6.3.4</span> The reflection fix</h3>
+<p>$UV^T$ is always orthogonal, but its determinant can be $-1$. Then it is a rotation <i>combined with a mirror image</i> (a "rota-reflection"), which no real object can perform. The book stresses that this is not only a theoretical worry: it can happen for arbitrarily small deformations when the clouds are nearly mirror-symmetric, for example almost flat. The fix: among proper rotations, the best choice is $M=\mathrm{diag}(1,1,-1)$. Flipping the sign that belongs to the <b>smallest</b> singular value costs the least ($2\sigma_3$ instead of $2\sigma_1$ or $2\sigma_2$):</p>
+$$R=U\begin{pmatrix}1&amp;0&amp;0\\0&amp;1&amp;0\\0&amp;0&amp;d\end{pmatrix}V^{T},\qquad d=\operatorname{sign}\det\!\big(UV^{T}\big)\qquad\text{(eq. 17.8)},$$
+$$E_{\min}=E_0-2\big(\sigma_1+\sigma_2+d\,\sigma_3\big)\qquad\text{(eq. 17.9)}.$$
+<p>When $d=+1$ this is just $UV^T$. As a bonus, eq. 17.9 gives the remaining error without moving a single point. In 2D the matrix is $\mathrm{diag}(1,d)$.</p>
+
+<div class="key">
+<p><b>The recipe (book Table 17.1)</b></p>
+<ol>
+  <li>Centroids $\bar{\mathbf p},\bar{\mathbf q}$; subtract them from the points.</li>
+  <li>Cross-covariance $S=\sum_i\tilde{\mathbf q}_i\tilde{\mathbf p}_i^{T}$ (3×3).</li>
+  <li>SVD: $S=U\Sigma V^{T}$.</li>
+  <li>$R=U\,\mathrm{diag}\big(1,1,\operatorname{sign}\det UV^{T}\big)\,V^{T}$.</li>
+  <li>$\mathbf t=\bar{\mathbf q}-R\bar{\mathbf p}$.</li>
+</ol>
+</div>
+<p><b>Convention check.</b> The lecture slides build the transposed matrix, $\sum_i\tilde{\mathbf p}_i\tilde{\mathbf q}_i^{T}=S^{T}$ (source first), and therefore write $R=V\,\mathrm{diag}(1,1,\det VU^{T})\,U^{T}$. It is the same rotation: transposing $S$ swaps the roles of $U$ and $V$ (checked numerically). Whichever you write at the board, say which matrix you built; $R$ must carry source onto target.</p>
+
+<h2 id="converge"><span class="num">6.4</span> Why ICP converges, and why it needs a good start</h2>
+<h3><span class="num">6.4.1</span> The error never goes up</h3>
+<p>Look at one iteration as two half-steps:</p>
+<ul>
+  <li><b>Matching</b> (pose fixed): every source point picks its nearest target point, which is never farther away than the partner it had before. So the error with the new pairs is at most the error with the old pairs.</li>
+  <li><b>Solving</b> (pairs fixed): step 2 finds the globally best $R,\mathbf t$ for these pairs. "Don't move" ($R=I$, $\mathbf t=\mathbf 0$) is one of the candidates, so the error can only go down or stay.</li>
+</ul>
+<p>The error is never negative and never increases, so it settles. This is the standard argument from the original ICP paper; the book states the behaviour but doesn't prove it. One caveat: once you start rejecting some pairs (next section), the sum runs over a changing set of pairs and the guarantee no longer holds strictly.</p>
+
+<h3><span class="num">6.4.2</span> But only to a local minimum</h3>
+<p>ICP is a <b>greedy</b> algorithm (book p. 310): it only ever goes downhill. Think of a ball rolling into the nearest valley, not the deepest one. If the source starts badly turned, most closest points are wrong in a consistent way, and ICP settles into a wrong fit with a nonzero error. Its success "relies on an adequate initialization" (book p. 309).</p>
+
+<figure class="wb">
+<svg viewBox="0 0 560 262" role="img" aria-label="Closest-point error of a curve plotted against the starting rotation of its copy. The global minimum is at 0 degrees; local minima sit at plus and minus 180 degrees. Starts between about minus 105 and plus 68 degrees, shaded green, converge to the right pose; all other starts, shaded red, get stuck at the wrong pose.">
+  <rect x="60" y="40" width="95.8" height="170" class="fr"/>
+  <rect x="155.8" y="40" width="221.1" height="170" class="fg"/>
+  <rect x="376.9" y="40" width="143.1" height="170" class="fr"/>
+  <text x="108" y="32" class="r" text-anchor="middle">wrong pose</text>
+  <text x="266" y="32" class="g" text-anchor="middle">right pose</text>
+  <text x="448" y="32" class="r" text-anchor="middle">wrong pose</text>
+  <line x1="60" y1="210" x2="520" y2="210" class="l"/><line x1="60" y1="40" x2="60" y2="210" class="l"/>
+  <g class="l"><line x1="175" y1="210" x2="175" y2="215"/><line x1="290" y1="210" x2="290" y2="215"/><line x1="405" y1="210" x2="405" y2="215"/><line x1="520" y1="210" x2="520" y2="215"/></g>
+  <g text-anchor="middle"><text x="60" y="229">−180°</text><text x="175" y="229">−90°</text><text x="290" y="229">0°</text><text x="405" y="229">90°</text><text x="520" y="229">180°</text></g>
+  <text x="290" y="252" text-anchor="middle">starting rotation of the source</text>
+  <text x="40" y="125" text-anchor="middle" transform="rotate(-90 40 125)">closest-point error</text>
+  <polyline points="60.0,203.5 63.8,203.1 67.7,201.9 71.5,199.9 75.3,197.2 79.2,193.7 83.0,189.3 86.8,184.0 90.7,177.8 94.5,170.7 98.3,162.7 102.2,153.8 106.0,143.9 109.8,133.2 113.7,121.8 117.5,109.9 121.3,102.1 125.2,96.3 129.0,90.4 132.8,84.3 136.7,78.1 140.5,71.7 144.3,65.3 148.2,60.4 152.0,58.0 155.8,57.6 159.7,59.5 163.5,63.8 167.3,68.6 171.2,73.6 175.0,78.9 178.8,84.3 182.7,89.9 186.5,95.5 190.3,101.2 194.2,107.0 198.0,112.8 201.8,118.6 205.7,124.4 209.5,130.1 213.3,135.7 217.2,141.3 221.0,146.8 224.8,152.1 228.7,157.4 232.5,162.5 236.3,167.4 240.2,172.2 244.0,176.9 247.8,181.3 251.7,185.5 255.5,189.6 259.3,193.3 263.2,196.8 267.0,199.9 270.8,202.8 274.7,205.1 278.5,207.2 282.3,208.6 286.2,209.5 290.0,210.0 293.8,209.5 297.7,208.4 301.5,206.7 305.3,203.9 309.2,200.3 313.0,196.0 316.8,190.7 320.7,184.5 324.5,177.4 328.3,169.4 332.2,160.5 336.0,150.6 339.8,139.8 343.7,128.3 347.5,116.0 351.3,103.0 355.2,89.5 359.0,76.0 362.8,67.1 366.7,59.0 370.5,55.4 374.3,54.5 378.2,54.9 382.0,56.4 385.8,58.7 389.7,61.7 393.5,65.4 397.3,70.1 401.2,75.0 405.0,80.1 408.8,85.3 412.7,90.7 416.5,96.2 420.3,101.8 424.2,107.3 428.0,113.0 431.8,118.5 435.7,124.1 439.5,129.5 443.3,134.9 447.2,140.2 451.0,145.4 454.8,150.5 458.7,155.4 462.5,160.1 466.3,164.8 470.2,169.2 474.0,173.5 477.8,177.6 481.7,181.5 485.5,185.2 489.3,188.6 493.2,191.8 497.0,194.7 500.8,197.3 504.7,199.5 508.5,201.3 512.3,202.6 516.2,203.4 520.0,203.5" class="l"/>
+  <path d="M226.1,142.9 L234.1,153.1 L242.2,164.4 L250.2,173.2 L258.2,181.1 L266.3,187.9 L274.3,194.1 L282.3,197.6" class="lg" marker-end="url(#ahg)"/>
+  <path d="M430.6,105.7 L441.9,122.1 L453.2,137.8 L464.5,152.2 L475.8,163.9 L487.1,175.4 L498.5,184.6 L509.8,190.8" class="lr" marker-end="url(#ahr)"/>
+  <circle cx="226.1" cy="153.9" r="6" class="pb"/><circle cx="430.6" cy="116.7" r="6" class="pb"/>
+  <circle cx="290" cy="210" r="6" class="pg"/><circle cx="60" cy="203.5" r="5" class="pr"/><circle cx="520" cy="203.5" r="5" class="pr"/>
+</svg>
+<figcaption><span class="num">Fig. 6.4</span> <b>Draw:</b> a wavy curve over a "rotation" axis with one deep valley in the middle and shallower valleys at the ends; two balls, one in each kind of valley, with arrows rolling down. <b>Say:</b> "ICP only rolls downhill. Start in the right valley and it finds the answer; start beyond the ridge and it settles in a wrong fit with a nonzero error." (Computed for a 41-point curve: the error of a copy turned about its centroid, and real ICP runs from every start angle; the runs that end at the right pose are exactly the green band, whose edges coincide with the two ridges.)</figcaption>
+</figure>
+
+<p><b>Getting a decent start.</b> The book's suggestions: scanners that move little between scans can simply assume no motion; otherwise try several random starting poses and keep the best. The slides add a manual pre-alignment (pick a few corresponding points by hand and solve the same SVD problem once; the course exercise did this with 11 pairs), extra sensor input (accelerometer, gyroscope), or matching the principal axes of the two clouds (PCA). Feature-based global methods also exist but are supplementary.</p>
+
+<h2 id="extensions"><span class="num">6.5</span> Extensions</h2>
+<h3><span class="num">6.5.1</span> Partly overlapping scans: ignore boundary targets (§17.3)</h3>
+<p>Basic ICP assumes that every source point has a true partner on the target. Partial scans break this: points in the part the target never saw have no partner, and their closest target point lies on the target's <b>boundary</b> (its edge). All those points pull towards the same edge, and together they drag the whole scan sideways ("very strong pull from edges" in the slides; book Fig. 17.6).</p>
+<p>The book's heuristic: <b>if a source point's closest target point is a boundary point, drop that pair.</b> The reasoning is that, once the scans are roughly aligned, points outside the overlap are exactly the ones that land on the edge. Only pairs inside the overlap are left, and they agree on the motion.</p>
+<p>To use it you must know the boundary points. In a <b>mesh</b>, a boundary edge has only one triangle (in the half-edge structure from the meshes chapter: a half-edge without a face); the book phrases it as two points that share only one triangle. In a <b>grid-organised</b> scan (a depth image), a point is on the boundary if some of its 8 neighbouring grid cells are empty (slides).</p>
+
+<figure class="wb">
+<div class="grid2">
+<svg viewBox="0 0 330 122" role="img" aria-label="A target curve and a source curve that overlap only partly. Source points inside the overlap pair with interior target points (green); the eight source points beyond the target's end all pair with its boundary point and are dropped (red dashed).">
+  <polyline points="12.0,58.7 28.9,49.9 45.7,42.9 62.6,39.0 79.5,39.0 96.4,43.0 113.2,50.1 130.1,58.9 147.0,67.7 163.8,74.7 180.7,78.5 197.6,78.4 214.4,74.4" class="lt"/>
+  <line x1="117.8" y1="48.9" x2="113.2" y2="50.1" class="lg" style="stroke-width:1.8"/>
+  <line x1="135.5" y1="55.9" x2="130.1" y2="58.9" class="lg" style="stroke-width:1.8"/>
+  <line x1="153.2" y1="62.9" x2="147.0" y2="67.7" class="lg" style="stroke-width:1.8"/>
+  <line x1="170.7" y1="68.1" x2="163.8" y2="74.7" class="lg" style="stroke-width:1.8"/>
+  <line x1="187.9" y1="70.1" x2="180.7" y2="78.5" class="lg" style="stroke-width:1.8"/>
+  <g class="lr d" style="stroke-width:1.8"><line x1="204.7" y1="68.3" x2="214.4" y2="74.4"/><line x1="221.0" y1="62.5" x2="214.4" y2="74.4"/><line x1="237.1" y1="53.6" x2="214.4" y2="74.4"/><line x1="252.9" y1="43.1" x2="214.4" y2="74.4"/><line x1="268.8" y1="32.6" x2="214.4" y2="74.4"/><line x1="284.8" y1="23.9" x2="214.4" y2="74.4"/><line x1="301.2" y1="18.4" x2="214.4" y2="74.4"/><line x1="318.0" y1="16.8" x2="214.4" y2="74.4"/></g>
+  <g class="p"><circle cx="12.0" cy="58.7" r="3.6"/><circle cx="28.9" cy="49.9" r="3.6"/><circle cx="45.7" cy="42.9" r="3.6"/><circle cx="62.6" cy="39.0" r="3.6"/><circle cx="79.5" cy="39.0" r="3.6"/><circle cx="96.4" cy="43.0" r="3.6"/><circle cx="113.2" cy="50.1" r="3.6"/><circle cx="130.1" cy="58.9" r="3.6"/><circle cx="147.0" cy="67.7" r="3.6"/><circle cx="163.8" cy="74.7" r="3.6"/><circle cx="180.7" cy="78.5" r="3.6"/><circle cx="197.6" cy="78.4" r="3.6"/><circle cx="214.4" cy="74.4" r="3.6"/></g>
+  <g class="pb"><circle cx="117.8" cy="48.9" r="3.6"/><circle cx="135.5" cy="55.9" r="3.6"/><circle cx="153.2" cy="62.9" r="3.6"/><circle cx="170.7" cy="68.1" r="3.6"/><circle cx="187.9" cy="70.1" r="3.6"/><circle cx="204.7" cy="68.3" r="3.6"/><circle cx="221.0" cy="62.5" r="3.6"/><circle cx="237.1" cy="53.6" r="3.6"/><circle cx="252.9" cy="43.1" r="3.6"/><circle cx="268.8" cy="32.6" r="3.6"/><circle cx="284.8" cy="23.9" r="3.6"/><circle cx="301.2" cy="18.4" r="3.6"/><circle cx="318.0" cy="16.8" r="3.6"/></g>
+  <circle cx="12.0" cy="58.7" r="8" class="lr"/><circle cx="214.4" cy="74.4" r="8" class="lr"/>
+  <text x="12" y="100" class="g">kept: target point is interior</text>
+  <text x="12" y="117" class="r">dropped: target is a boundary point</text>
+</svg>
+<svg viewBox="0 0 330 122" role="img" aria-label="Final results: plain ICP using all pairs ends up dragged onto the target (red); ICP that drops boundary pairs ends exactly in the true position, continuing the target curve (blue).">
+  <polyline points="12.0,58.7 28.9,49.9 45.7,42.9 62.6,39.0 79.5,39.0 96.4,43.0 113.2,50.1 130.1,58.9 147.0,67.7 163.8,74.7 180.7,78.5 197.6,78.4 214.4,74.4" class="lt"/>
+  <polyline points="54.1,14.0 66.5,28.5 78.9,42.9 91.9,55.7 106.1,65.6 121.8,71.8 139.0,74.3 157.3,74.0 176.2,72.1 195.2,70.2 213.4,70.1 230.5,72.9 246.0,79.4" class="lr d"/>
+  <polyline points="113.2,50.1 130.1,58.9 147.0,67.7 163.8,74.7 180.7,78.5 197.6,78.4 214.4,74.4 231.3,67.2 248.2,58.4 265.1,49.6 281.9,42.7 298.8,38.9 315.7,39.1" class="lb"/>
+  <g class="p"><circle cx="12.0" cy="58.7" r="3.6"/><circle cx="28.9" cy="49.9" r="3.6"/><circle cx="45.7" cy="42.9" r="3.6"/><circle cx="62.6" cy="39.0" r="3.6"/><circle cx="79.5" cy="39.0" r="3.6"/><circle cx="96.4" cy="43.0" r="3.6"/><circle cx="113.2" cy="50.1" r="3.6"/><circle cx="130.1" cy="58.9" r="3.6"/><circle cx="147.0" cy="67.7" r="3.6"/><circle cx="163.8" cy="74.7" r="3.6"/><circle cx="180.7" cy="78.5" r="3.6"/><circle cx="197.6" cy="78.4" r="3.6"/><circle cx="214.4" cy="74.4" r="3.6"/></g>
+  <g class="pr"><circle cx="54.1" cy="14.0" r="3.6"/><circle cx="66.5" cy="28.5" r="3.6"/><circle cx="78.9" cy="42.9" r="3.6"/><circle cx="91.9" cy="55.7" r="3.6"/><circle cx="106.1" cy="65.6" r="3.6"/><circle cx="121.8" cy="71.8" r="3.6"/><circle cx="139.0" cy="74.3" r="3.6"/><circle cx="157.3" cy="74.0" r="3.6"/><circle cx="176.2" cy="72.1" r="3.6"/><circle cx="195.2" cy="70.2" r="3.6"/><circle cx="213.4" cy="70.1" r="3.6"/><circle cx="230.5" cy="72.9" r="3.6"/><circle cx="246.0" cy="79.4" r="3.6"/></g>
+  <g class="pb"><circle cx="231.3" cy="67.2" r="3.6"/><circle cx="248.2" cy="58.4" r="3.6"/><circle cx="265.1" cy="49.6" r="3.6"/><circle cx="281.9" cy="42.7" r="3.6"/><circle cx="298.8" cy="38.9" r="3.6"/><circle cx="315.7" cy="39.1" r="3.6"/></g>
+  <text x="12" y="100" class="r">plain ICP: dragged onto the target</text>
+  <text x="12" y="117" class="b">boundary pairs dropped: correct</text>
+</svg>
+</div>
+<figcaption><span class="num">Fig. 6.5</span> <b>Draw:</b> two curves that overlap only in the middle. From the source points beyond the target's end, draw lines that all meet at the target's last point; circle that point and cross the lines out. <b>Say:</b> "Points with no real partner all grab the edge and drag the scan. Drop every pair whose target is a boundary point." (Computed: 13 + 13 points, half overlapping. Plain ICP ends up to 2.2 units off; with boundary pairs dropped it lands exactly. Where the blue result covers the target, its dots hide under the black ones.)</figcaption>
+</figure>
+
+<h3><span class="num">6.5.2</span> Closest point on the mesh, not the nearest vertex (§17.4.1)</h3>
+<p>If the target is a mesh with large triangles, the nearest <i>vertex</i> can be far away even when the source point hovers just above a triangle. The variant in §17.4.1 matches each source point to the closest point <b>anywhere on the target surface</b>, which may lie inside a face or on an edge. Step 2 is unchanged; only the partners are better. The book lists the trade-off: much better partners when the two meshes are sampled differently or have big faces, but more cumbersome to compute and less robust on hard, nearly degenerate problems.</p>
+
+<h3><span class="num">6.5.3</span> Point-to-plane matching (lectured, not in the book)</h3>
+<p>If the target has <b>normals</b> $\mathbf n_i$, we can ask for less: the source point only has to land on the <b>tangent plane</b> at its partner, anywhere on that plane. The error measures only the distance along the normal (Chen and Medioni's version, in the slides):</p>
+$$E=\sum_i\Big(\big(R\mathbf p_i+\mathbf t-\mathbf q_i\big)\cdot\mathbf n_i\Big)^2 .$$
+<p>Sliding along the surface is now free, so two scans sampled at different spots no longer hold each other apart. In practice this typically needs far fewer iterations than point-to-point ICP. The price: there is no closed-form SVD solution, because the rotation appears inside a dot product with a different normal for every pair. The lecture's way out is to assume a small rotation, $R\mathbf p\approx\mathbf p+\mathbf r\times\mathbf p$ (rotation vector $\mathbf r$), which makes each residual linear in the unknowns:</p>
+$$\big(R\mathbf p_i+\mathbf t-\mathbf q_i\big)\cdot\mathbf n_i\;\approx\;(\mathbf p_i-\mathbf q_i)\cdot\mathbf n_i+\mathbf r\cdot(\mathbf p_i\times\mathbf n_i)+\mathbf t\cdot\mathbf n_i .$$
+<p>(The middle term uses $(\mathbf r\times\mathbf p)\cdot\mathbf n=\mathbf r\cdot(\mathbf p\times\mathbf n)$.) That is an ordinary linear least-squares problem in the 6 numbers $(\mathbf r,\mathbf t)$, solved by a 6×6 linear system in every iteration. The target normals come from the mesh, or are estimated from neighbouring points.</p>
+
+<figure class="wb wide">
+<svg viewBox="0 0 760 142" role="img" aria-label="Three ways to measure the error of one source point p above a coarse target mesh: distance to the nearest vertex q; distance to the closest point c on a face; and distance to the tangent plane at q along its normal n, with sliding along the plane free.">
+  <line x1="249" y1="4" x2="249" y2="138" class="lt d"/><line x1="510" y1="4" x2="510" y2="138" class="lt d"/>
+  <polyline points="10.0,40.5 124.0,67.1 238.0,48.1" class="l"/>
+  <g class="p"><circle cx="10.0" cy="40.5" r="4.2"/><circle cx="124.0" cy="67.1" r="4.2"/><circle cx="238.0" cy="48.1" r="4.2"/></g>
+  <line x1="86.0" y1="23.4" x2="124.0" y2="67.1" class="lb"/>
+  <circle cx="86.0" cy="23.4" r="5" class="pb"/>
+  <text x="76" y="27" class="i" text-anchor="end">p</text>
+  <text x="124" y="89" class="i" text-anchor="middle">q</text>
+  <text x="124" y="116" class="h" text-anchor="middle">point-to-point (book)</text>
+  <text x="124" y="134" text-anchor="middle">error ‖p − q‖², q a vertex</text>
+  <polyline points="268.0,40.5 382.0,67.1 496.0,48.1" class="l"/>
+  <g class="p"><circle cx="268.0" cy="40.5" r="4.2"/><circle cx="382.0" cy="67.1" r="4.2"/><circle cx="496.0" cy="48.1" r="4.2"/></g>
+  <line x1="344.0" y1="23.4" x2="336.3" y2="56.4" class="lb"/>
+  <circle cx="336.3" cy="56.4" r="3.6" class="pb"/>
+  <circle cx="344.0" cy="23.4" r="5" class="pb"/>
+  <text x="334" y="27" class="i" text-anchor="end">p</text>
+  <text x="332" y="76" class="i" text-anchor="middle">c</text>
+  <text x="380" y="116" class="h" text-anchor="middle">closest point on the mesh</text>
+  <text x="380" y="134" text-anchor="middle">error ‖p − c‖², c on a face</text>
+  <line x1="567.8" y1="64.8" x2="712.2" y2="69.4" class="lt d"/>
+  <polyline points="526.0,40.5 640.0,67.1 754.0,48.1" class="l"/>
+  <g class="p"><circle cx="526.0" cy="40.5" r="4.2"/><circle cx="640.0" cy="67.1" r="4.2"/><circle cx="754.0" cy="48.1" r="4.2"/></g>
+  <line x1="640.0" y1="67.1" x2="640.9" y2="38.6" class="l" marker-end="url(#ah)"/>
+  <line x1="602.0" y1="23.4" x2="600.6" y2="65.8" class="lb"/>
+  <line x1="572.2" y1="75.6" x2="629.1" y2="77.4" class="lg" marker-start="url(#ahg)" marker-end="url(#ahg)"/>
+  <circle cx="602.0" cy="23.4" r="5" class="pb"/>
+  <text x="592" y="27" class="i" text-anchor="end">p</text>
+  <text x="650" y="89" class="i" text-anchor="middle">q</text>
+  <text x="648" y="42" class="i">n</text>
+  <text x="600" y="95" class="g" text-anchor="middle">slides freely</text>
+  <text x="636" y="116" class="h" text-anchor="middle">point-to-plane (lecture)</text>
+  <text x="636" y="134" text-anchor="middle">error ((p − q)·n)²</text>
+</svg>
+<figcaption><span class="num">Fig. 6.6</span> <b>Draw:</b> three copies of a coarse zig-zag "mesh" with one point p above it. Left: a line to the nearest vertex. Middle: a perpendicular onto the face. Right: the tangent line at the vertex (dashed), its normal, a perpendicular from p onto the tangent line, and a green double arrow along it. <b>Say:</b> "Point-to-point insists on one specific sample. The surface variant finds the true nearby surface. Point-to-plane only cares about the distance off the surface, so points may slide along it." (Computed distances in this sketch: 1.52, 0.89 and 1.12 units.)</figcaption>
+</figure>
+
+<div class="say" id="minute">
+<h3><span class="num">6.6</span> Say it in one minute</h3>
+<p>"Registration means finding the rigid motion, a rotation R and a translation t, six degrees of freedom, that brings one scan onto another. We don't know which points correspond, so ICP guesses: each source point is paired with its closest target point, found with a k-D tree built once on the target. For those pairs we minimise the sum of squared distances, equation 17.1. The optimal translation puts the source centroid on the target centroid, so we centre both clouds. Then we build the 3-by-3 cross-covariance matrix of the centred pairs and take its SVD: R is U V-transpose, with the last sign flipped if the determinant is minus one, so we never get a mirror image. We move the source and repeat. The error never increases, but ICP is greedy and finds a local minimum, so it needs a decent starting pose. For partial overlap we drop pairs whose target is a boundary point, and with target normals point-to-plane matching lets points slide along the surface."</p>
+</div>
+
+<h2 id="qa"><span class="num">6.7</span> Questions they might ask</h2>
+<details><summary><span class="num">6.7.1</span> Why is ICP iterative at all?</summary><p>Because the correspondences are unknown. Given pairs, the best rigid motion has a closed-form solution; given the motion, pairs are easy to find as nearest neighbours. ICP alternates the two, re-guessing the pairs after every move, and each round lowers (or keeps) the error.</p></details>
+<details><summary><span class="num">6.7.2</span> Why does the optimal translation map centroid to centroid?</summary><p>Split each residual into a centred part $R\tilde{\mathbf p}_i-\tilde{\mathbf q}_i$ and a common part $R\bar{\mathbf p}+\mathbf t-\bar{\mathbf q}$. The cross term vanishes because centred points sum to zero, so $E=\sum\|\boldsymbol\delta_i\|^2+n\|\boldsymbol\Delta\|^2$. Only the second term depends on $\mathbf t$, and it is zero for $\mathbf t=\bar{\mathbf q}-R\bar{\mathbf p}$.</p></details>
+<details><summary><span class="num">6.7.3</span> Where does the SVD come from, and why is $R=UV^T$?</summary><p>Expanding the squares with $R^TR=I$ leaves a constant minus $2F(R)$, so we maximise $F(R)=\operatorname{tr}(RS^T)$ with the cross-covariance $S=\sum\tilde{\mathbf q}_i\tilde{\mathbf p}_i^T$. With $S=U\Sigma V^T$ this becomes $\operatorname{tr}(\Sigma M)$ with $M=U^TRV$ orthogonal, which is at most $\sigma_1+\sigma_2+\sigma_3$, reached for $M=I$. Intuitively, $S$ is "rotate, stretch, rotate", and a rigid motion is what remains when you remove the stretch.</p></details>
+<details><summary><span class="num">6.7.4</span> What is the determinant check for?</summary><p>$UV^T$ is orthogonal but can have determinant $-1$, i.e. include a mirror image, which a physical object cannot do. Then the best proper rotation uses $\mathrm{diag}(1,1,-1)$ between $U$ and $V^T$: flip the sign belonging to the smallest singular value, because that lowers $F$ the least. The book notes this can happen even for tiny deformations of nearly mirror-symmetric (e.g. flat) clouds.</p></details>
+<details><summary><span class="num">6.7.5</span> Does ICP always converge? To the right answer?</summary><p>The error never increases: re-matching can only shorten each pair, and the alignment step is a global optimum for fixed pairs. Since the error is bounded below, it settles. But ICP is greedy, so it settles in the nearest local minimum. From a bad start (e.g. turned far the wrong way, or a nearly symmetric object) it locks into a wrong pose, so it needs a rough pre-alignment.</p></details>
+<details><summary><span class="num">6.7.6</span> Does the k-D tree improve precision or performance?</summary><p>Only performance. It returns exactly the same nearest neighbour as brute force, but in about $O(\log n)$ per query instead of $O(n)$, so an iteration costs $O(n\log n)$ instead of $O(n^2)$. It is built once on the target, which never moves.</p></details>
+<details><summary><span class="num">6.7.7</span> Why are boundaries a problem for partly overlapping scans, and what do you do?</summary><p>Source points outside the overlap have no true partner; their closest target point is on the target's edge, so they all pull the scan towards that edge. The heuristic in §17.3 drops every pair whose target point is a boundary point. In a mesh, boundary points are found from edges with only one adjacent triangle.</p></details>
+<details><summary><span class="num">6.7.8</span> Point-to-point versus point-to-plane?</summary><p>Point-to-point penalises the full distance to one specific target point. Point-to-plane penalises only the distance along the target normal, so points may slide along the surface; this handles different sampling and usually converges in fewer iterations. It needs target normals and has no SVD solution: one linearises the rotation and solves a 6×6 least-squares system per iteration. It is in the lecture, not in the book.</p></details>
+<details><summary><span class="num">6.7.9</span> Is ICP symmetric?</summary><p>No. Matches are many-to-one and depend on which scan moves, so aligning $P$ to $Q$ uses different pairs than $Q$ to $P$. With a good result the difference is small.</p></details>
+
+<h3><span class="num">6.8</span> Where it is in the material</h3>
+<p class="src">Book ch. 17: §17.1 pp. 307–309 (the problem; why ICP needs a good start); §17.2 pp. 309–310, eq. 17.1, Figs. 17.3–17.5 (the loop); §17.2.1 pp. 311–312 (k-D tree; non-unique matches; asymmetry; its "Chapter 12" is the current ch. 14); §17.2.2 pp. 312–316, eqs. 17.2–17.9, Table 17.1 (centroids, SVD, reflection fix); §17.3 pp. 317–320, Figs. 17.6–17.7 (partial overlap; the text's "cf. Figure 17.5" means Fig. 17.6); §17.4.1 p. 320. Slides: <code>course_site/03 …/02580_SpaceAndRegistration_pluslearned.pdf</code> pp. 43–51 (problem, Kabsch, derivation, ICP loop), pp. 53–54 (point-to-plane), pp. 55–58 (issues, edge rejection), pp. 60–62 (pre-alignment); the same material in <code>02581_SpaceAndRegistration_24032022.pdf</code> pp. 41–58. Rotation by SVD: Peter Røgen, <code>02 …/02580_week2_SVD_RMSD_PR_2026.pdf</code> pp. 20–28.</p>
+
+<div class="pager"><a href="05-kd-tree.html">← k-D trees and point location</a><a href="07-delaunay.html">Next: Delaunay triangulation →</a></div>
+</main>
+</body>
+</html>

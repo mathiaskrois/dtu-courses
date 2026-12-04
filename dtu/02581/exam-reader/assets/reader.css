@@ -1,0 +1,109 @@
+/*
+VOICE   calm course reader: a good textbook page, written to be said out loud at a whiteboard.
+IDEA    the lecture-hall whiteboard: every figure is drawn in marker strokes you can copy by hand.
+PICTURE whiteboard panels (ink, blue, red, green markers) inside a quiet reading column.
+COLOUR  white ground, ink text, one deep blue band per page, blue marker accent, red for "the important stroke".
+TYPE    Literata for long reading, Inter for headings, labels and figures. LAYOUT one 720px column, figures may widen to 900px.
+*/
+:root{
+  color-scheme:light dark;
+  --bg:light-dark(#ffffff,#11151b);
+  --ink:light-dark(#16191f,#e6e9ee);
+  --muted:light-dark(#5b6470,#9aa4b1);
+  --rule:light-dark(#e3e6ea,#262c35);
+  --band:light-dark(#0f2a55,#0b1a33);
+  --band-ink:#f3f6fb;
+  --accent:light-dark(#1f5fd6,#7fb0ff);
+  --soft:light-dark(#f3f6fb,#18202b);
+  --skip:light-dark(#f6f6f4,#1a1d22);
+  --wb:light-dark(#fbfcfd,#161b22);
+  --wb-edge:light-dark(#d9dee5,#2b323d);
+  --m-ink:light-dark(#1b1f27,#e8ecf2);
+  --m-grey:light-dark(#9aa3ad,#6c7683);
+  --m-blue:light-dark(#1f5fd6,#7fb0ff);
+  --m-red:light-dark(#d23a3a,#ff8a8a);
+  --m-green:light-dark(#178553,#5fd39a);
+  --m-blue-soft:light-dark(#dce8fb,#1d3256);
+  --m-red-soft:light-dark(#fbe1e1,#4a2025);
+  --m-green-soft:light-dark(#dcf3e7,#173d2c);
+}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.62 "Literata",Georgia,"Times New Roman",serif;overflow-x:clip}
+h1,h2,h3,h4,.ui,nav,figcaption,table,summary,.chip,.meta{font-family:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif}
+a{color:var(--accent)}
+.top{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;justify-content:space-between;padding:12px max(5vw,16px);font:14px/1.3 "Inter",system-ui,sans-serif;background:var(--band);color:var(--band-ink)}
+.top a{color:var(--band-ink);text-decoration:none;opacity:.9}
+.top a:hover{opacity:1;text-decoration:underline}
+.hero{background:var(--band);color:var(--band-ink);padding:clamp(20px,3vw,40px) max(5vw,16px) clamp(28px,4vw,52px)}
+.hero .in{max-width:900px;margin:0 auto}
+.chip{display:inline-block;font-size:13px;font-weight:600;padding:3px 10px;border-radius:99px;background:rgba(255,255,255,.14);margin-right:6px}
+h1{font-size:clamp(32px,5vw,46px);line-height:1.06;margin:14px 0 12px;font-weight:700;text-wrap:balance;letter-spacing:-.01em}
+.lead{font-size:19px;max-width:44em;margin:0;opacity:.95}
+.meta{font-size:14px;opacity:.8;margin-top:14px}
+main{max-width:760px;margin:0 auto;padding:8px max(4vw,16px) 64px}
+h2{font-size:27px;line-height:1.15;margin:52px 0 10px;text-wrap:balance}
+h3{font-size:19px;margin:30px 0 6px}
+p,li{max-width:70ch}
+ul,ol{padding-left:1.3em}
+li{margin:4px 0}
+.scope{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px;margin:28px 0 8px}
+.scope>div{padding:14px 18px;border-radius:12px;font:15px/1.5 "Inter",system-ui,sans-serif}
+.scope .on{background:var(--soft);border:1px solid var(--accent)}
+.scope .off{background:var(--skip);border:1px dashed var(--m-grey);color:var(--muted)}
+.scope h4{margin:0 0 6px;font-size:15px}
+.scope ul{margin:0;padding-left:1.1em}
+.key{background:var(--soft);border-left:4px solid var(--accent);padding:12px 18px;margin:18px 0;border-radius:0 10px 10px 0}
+.key p{margin:6px 0}
+.say{border:2px solid var(--ink);border-radius:14px;padding:16px 20px;margin:26px 0}
+.say h3{margin-top:0}
+.warn{background:var(--m-red-soft);border-radius:10px;padding:10px 16px;margin:16px 0;font-size:16px}
+.wb{margin:26px auto;max-width:900px;background:var(--wb);border:1px solid var(--wb-edge);border-radius:14px;padding:14px 14px 10px}
+@media(min-width:1000px){.wb.wide{margin-left:-70px;margin-right:-70px}}
+.wb svg:not(mjx-container svg){display:block;width:100%;height:auto;max-height:440px}
+.wb figcaption{font-size:14.5px;line-height:1.5;color:var(--muted);padding:8px 4px 2px;max-width:none}
+.wb figcaption b{color:var(--ink)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px}
+.grid2 svg:not(mjx-container svg){border-bottom:1px dashed var(--wb-edge);padding-bottom:4px}
+/* marker strokes for inline SVG */
+.l{stroke:var(--m-ink);stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.lt{stroke:var(--m-grey);stroke-width:1.4;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.lb{stroke:var(--m-blue);stroke-width:2.6;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.lr{stroke:var(--m-red);stroke-width:2.6;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.lg{stroke:var(--m-green);stroke-width:2.4;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.d{stroke-dasharray:6 5}
+.fb{fill:var(--m-blue-soft)}.fr{fill:var(--m-red-soft)}.fg{fill:var(--m-green-soft)}.fw{fill:var(--wb)}
+.p{fill:var(--m-ink)}.pb{fill:var(--m-blue)}.pr{fill:var(--m-red)}.pg{fill:var(--m-green)}.pgrey{fill:var(--m-grey)}
+svg text{font:13px "Inter",system-ui,sans-serif;fill:var(--m-ink)}
+svg text.s{font-size:11.5px;fill:var(--muted)}
+svg text.b{fill:var(--m-blue);font-weight:600}
+svg text.r{fill:var(--m-red);font-weight:600}
+svg text.g{fill:var(--m-green);font-weight:600}
+svg text.h{font-weight:700;font-size:14px}
+svg text.i{font-style:italic;font-family:"Literata",Georgia,serif;font-size:15px}
+mjx-container{overflow-x:auto;overflow-y:hidden;max-width:100%}
+mjx-container[display="true"]{margin:14px 0 !important;padding:2px 0}
+details{border:1px solid var(--rule);border-radius:10px;padding:10px 16px;margin:10px 0;background:var(--bg)}
+details[open]{background:var(--soft)}
+summary{cursor:pointer;font-weight:600;font-size:16px}
+details p{margin:8px 0 4px}
+table{border-collapse:collapse;width:100%;font-size:15px;margin:14px 0}
+th,td{border-bottom:1px solid var(--rule);padding:8px 10px;text-align:left;vertical-align:top}
+th{font-weight:600}
+.scroll{overflow-x:auto}
+.src{font:14.5px/1.55 "Inter",system-ui,sans-serif;color:var(--muted)}
+.pager{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;margin-top:56px;padding-top:18px;border-top:1px solid var(--rule);font:15px "Inter",system-ui,sans-serif}
+.pager a{text-decoration:none;padding:10px 14px;border:1px solid var(--rule);border-radius:10px;min-height:44px;display:inline-flex;align-items:center}
+.pager a:hover{border-color:var(--accent)}
+.toc{display:flex;flex-wrap:wrap;gap:6px 14px;font:14px "Inter",system-ui,sans-serif;margin:18px 0 0;padding:0}
+.toc a{text-decoration:none;color:var(--band-ink);opacity:.85;border-bottom:1px solid rgba(255,255,255,.3)}
+code{font-size:.9em;overflow-wrap:anywhere}
+@media(max-width:600px){body{font-size:16.5px}h2{font-size:23px}.lead{font-size:17px}table{font-size:13.5px}}
+@media print{.top,.pager{display:none}.hero{background:none;color:#000}.chip{background:#eee}details{break-inside:avoid}details>*{display:block}}
+/* section numbers, so a part can be referred to as e.g. 3.6.2 */
+.num{font-family:"Inter",system-ui,sans-serif;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums;margin-right:.2em}
+h2 .num,h3 .num{color:var(--accent)}
+.toc .num{color:inherit;opacity:.7;margin-right:.1em}
+figcaption .num{color:var(--ink)}

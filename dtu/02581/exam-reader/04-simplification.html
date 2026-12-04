@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Simplifying and optimizing meshes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Literata:opsz,wght@7..72,400;7..72,600&display=swap">
+<link rel="stylesheet" href="assets/reader.css?v=6">
+<script>window.MathJax={tex:{inlineMath:[['$','$']],displayMath:[['$$','$$']]},svg:{fontCache:'global'}};</script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.min.js"></script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="p"/></marker>
+<marker id="ahb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="pb"/></marker>
+<marker id="ahr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="pr"/></marker>
+<marker id="ahg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="pg"/></marker>
+</defs></svg>
+
+<div class="top"><a href="index.html">← 02581 exam reader</a><span>Friday · chapter 4 of 5</span></div>
+<header class="hero"><div class="in">
+  <span class="chip">Friday</span><span class="chip">Book ch. 13</span><span class="chip">≈ 50 min</span>
+  <h1>Simplifying and optimizing meshes</h1>
+  <p class="lead">Two repair jobs that share one greedy loop: collapse the cheapest edge to make a mesh smaller (priced by quadric error metrics), or flip the most useful edge to make it better (priced by an energy). Then how simulated annealing escapes the traps of greedy, and how all the tools combine into one remeshing loop.</p>
+  <p class="meta">Builds on chapter 1 (edge collapse and edge flip) and chapter 2 (dihedral angles, mean curvature). The final example uses smoothing from chapter 3 and isosurfaces from Saturday.</p>
+  <nav class="toc"><a href="#idea"><span class="num">4.1</span> One greedy loop</a><a href="#simplify"><span class="num">4.2</span> Simplification</a><a href="#qem"><span class="num">4.3</span> Quadric error metrics</a><a href="#flips"><span class="num">4.4</span> Optimization by flips</a><a href="#energies"><span class="num">4.5</span> Energies</a><a href="#annealing"><span class="num">4.6</span> Simulated annealing</a><a href="#remesh"><span class="num">4.7</span> Remeshing a volume</a><a href="#minute"><span class="num">4.8</span> One-minute version</a><a href="#qa"><span class="num">4.9</span> Questions</a></nav>
+</div></header>
+
+<main>
+<div class="scope">
+  <div class="on"><h4>On the exam (reading list)</h4><ul>
+    <li>Simplification by edge collapses with the simple greedy algorithm: always contract the cheapest edge</li>
+    <li>Quadric error metrics (QEMs) as the collapse cost: what a QEM is, how QEMs are summed, where the merged vertex goes</li>
+    <li>The very similar greedy algorithm for optimization by edge flips</li>
+    <li>Energies: max-min angle; absolute mean curvature from dihedral angles (eq. 13.14, the list's "11.11"); the terrain energy for subtle edges (eq. 13.15, the list's "11.12")</li>
+    <li>Simulated annealing (the book calls it a "framework"; it is a meta-heuristic)</li>
+    <li>The example that combines several algorithms to get a nice mesh from a volume (§13.3)</li></ul></div>
+  <div class="off"><h4>Skip</h4><ul>
+    <li>Vertex clustering, decimation, variational shape approximation, QuadCover (§13.1 intro, history only)</li>
+    <li>Implementation details of §13.1.3 (null-space shift eq. 13.11, boundary quadrics) beyond one line</li>
+    <li>Computing the Hausdorff distance with distance fields; Dyn et al.'s double flips</li>
+    <li>The visualization slides (MatCaps, reflection lines, Blender): not on the list</li></ul></div>
+</div>
+
+<h2 id="idea"><span class="num">4.1</span> Two jobs, one greedy loop</h2>
+<p>Meshes from 3D scanners and from isosurface extraction are almost always far too detailed. A scanner can't tune how many points it measures to how much detail the surface has, so a flat wall gets as many triangles as a nose. They also tend to contain ugly, nearly degenerate triangles. Chapter 13 has two repair jobs:</p>
+<ul>
+  <li><b>Simplification</b>: fewer triangles, same shape. The tool is the <b>edge collapse</b>.</li>
+  <li><b>Optimization</b>: same vertices, better connections. The tool is the <b>edge flip</b>. This matters when the vertices are trusted measurements, for example terrain points from a surveyor, which you don't want to move.</li>
+</ul>
+<p>Both are optimization problems, and the book solves both the same lazy way: <b>greedy</b>. Always take the single best next step. Picture a repair crew with a to-do list sorted by price. It always does the cheapest job, then re-prices only the jobs right next to the one it just did. That is fast, but it can get stuck in a <b>local minimum</b>, a state where every single step makes things worse even though a much better state exists. For that the book brings a "bigger hammer": <b>simulated annealing</b>.</p>
+
+<h2 id="simplify"><span class="num">4.2</span> Simplification by edge collapse</h2>
+<p>The goal (slides p.&nbsp;26): from a mesh $M$, produce a mesh $N$ with far fewer triangles while some distance $\text{dist}(N,M)$ stays small. Or turned around: as few triangles as possible while the distance stays under a threshold.</p>
+<p>Recall the edge collapse from chapter 1: the two endpoints of an edge merge into one vertex, and the edge and its two triangles disappear. In a closed mesh each collapse removes one vertex, three edges and two faces.</p>
+
+<h3><span class="num">4.2.1</span> The greedy algorithm (Algorithm 8)</h3>
+<ol>
+  <li><b>Price every edge.</b> For each edge compute the cost of collapsing it (and where the merged vertex would go). Store the pairs (cost, edge) in a <b>priority queue</b>. <i>Why:</i> the queue hands you the cheapest edge at once, instead of searching all edges every time.</li>
+  <li><b>Collapse the cheapest edge.</b> Take it out of the queue and collapse it: two vertices become one, possibly at a new position. Skip it if the collapse is illegal (it would break the manifold, see chapter 1).</li>
+  <li><b>Re-price the neighbourhood.</b> Recompute the cost of every edge affected by the collapse, which means the edges at the new vertex, and update their place in the queue. <i>Why only these:</i> a collapse is a local operation, so costs further away haven't changed.</li>
+  <li><b>Repeat</b> from step 2 until the <b>stop condition</b> holds: a target number of vertices or faces is reached, or the cheapest collapse now costs more than an error threshold.</li>
+</ol>
+<p>One practical snag: a standard priority queue cannot change the key of an entry already inside it. The book's trick is a <b>time stamp</b> on each edge. When a cost changes, push a new entry with a new stamp. When you pop an entry whose stamp no longer matches the edge's, throw it away.</p>
+
+<figure class="wb">
+<svg viewBox="0 0 640 292" role="img" aria-label="The greedy simplification loop. A priority queue keeps edge costs with the cheapest on top. The cheapest edge is popped and collapsed, then only the costs of the edges around the new vertex are recomputed and pushed back.">
+  <text x="24" y="26" class="h">Priority queue</text>
+  <text x="24" y="44" class="s">cheapest collapse on top</text>
+  <rect x="24" y="54" width="150" height="28" class="lt fr"/><rect x="24" y="82" width="150" height="28" class="lt fw"/><rect x="24" y="110" width="150" height="28" class="lt fw"/><rect x="24" y="138" width="150" height="28" class="lt fw"/><rect x="24" y="166" width="150" height="28" class="lt fw"/>
+  <text x="36" y="73" class="r">e₇</text><text x="162" y="73" class="r" text-anchor="end">0.002</text>
+  <text x="36" y="101">e₃</text><text x="162" y="101" text-anchor="end">0.010</text>
+  <text x="36" y="129">e₁₂</text><text x="162" y="129" text-anchor="end">0.031</text>
+  <text x="36" y="157">e₅</text><text x="162" y="157" text-anchor="end">0.090</text>
+  <text x="99" y="184" text-anchor="middle">⋮</text>
+  <line x1="178" y1="68" x2="246" y2="62" class="l" marker-end="url(#ah)"/>
+  <rect x="250" y="36" width="200" height="52" rx="8" class="l fw"/>
+  <text x="262" y="58" class="h">1. pop the cheapest edge</text>
+  <text x="262" y="77" class="s">skip stale or illegal entries</text>
+  <line x1="350" y1="88" x2="350" y2="114" class="l" marker-end="url(#ah)"/>
+  <rect x="250" y="118" width="200" height="64" rx="8" class="l fw"/>
+  <text x="262" y="140" class="h">2. collapse it</text>
+  <text x="262" y="158">merge v₁, v₂ at the min of Q</text>
+  <text x="262" y="174" class="s">new vertex keeps Q = Q₁ + Q₂</text>
+  <line x1="350" y1="182" x2="350" y2="208" class="l" marker-end="url(#ah)"/>
+  <rect x="250" y="212" width="200" height="60" rx="8" class="l fw"/>
+  <text x="262" y="234" class="h">3. re-price the neighbours</text>
+  <text x="262" y="251" class="s">recompute costs of the edges at</text>
+  <text x="262" y="265" class="s">the new vertex, push them</text>
+  <path d="M250,242 L99,242 L99,200" class="l" marker-end="url(#ah)"/>
+  <text x="24" y="286" class="s">stop: target size reached, or cheapest cost above a threshold</text>
+  <text x="555" y="62" class="h" text-anchor="middle">after one collapse</text>
+  <polygon points="613,140 584,89.8 526,89.8 497,140 526,190.2 584,190.2" class="l"/>
+  <g class="lb"><line x1="555" y1="140" x2="613" y2="140"/><line x1="555" y1="140" x2="584" y2="89.8"/><line x1="555" y1="140" x2="526" y2="89.8"/><line x1="555" y1="140" x2="497" y2="140"/><line x1="555" y1="140" x2="526" y2="190.2"/><line x1="555" y1="140" x2="584" y2="190.2"/></g>
+  <g class="p"><circle cx="613" cy="140" r="4"/><circle cx="584" cy="89.8" r="4"/><circle cx="526" cy="89.8" r="4"/><circle cx="497" cy="140" r="4"/><circle cx="526" cy="190.2" r="4"/><circle cx="584" cy="190.2" r="4"/></g>
+  <circle cx="555" cy="140" r="6" class="pb"/>
+  <text x="555" y="222" class="b" text-anchor="middle">only the blue edges</text>
+  <text x="555" y="238" class="b" text-anchor="middle">change cost</text>
+</svg>
+<figcaption><span class="num">Fig. 4.1</span> <b>Draw:</b> a short list of (edge, cost) with the cheapest on top in red; three boxes in a column (pop, collapse, re-price) with an arrow back to the list; next to it the new vertex with its spokes in blue. <b>Say:</b> "Take the cheapest edge, collapse it, re-price only the edges around the new vertex, repeat. The same loop with flips instead of collapses is mesh optimization."</figcaption>
+</figure>
+
+<h3><span class="num">4.2.2</span> What should "cost" mean?</h3>
+<p>The honest answer is: how far the simplified mesh is from the original. The book's first candidate is the <b>Hausdorff distance</b> (eq. 13.1–13.2). Treat both meshes as point sets $A$ and $B$:</p>
+$$h(A,B) = \max_{\mathbf a\in A}\ \min_{\mathbf b\in B}\ \|\mathbf a-\mathbf b\|, \qquad H(A,B) = \max\big(h(A,B),\ h(B,A)\big).$$
+<p>In words: for every point of $A$ find its closest point in $B$; the <b>directed</b> distance $h(A,B)$ is the worst of those. It is not symmetric. The tip of a thin spike on $A$ can be far from $B$ while every point of $B$ is close to $A$ (book Fig. 13.4). Taking the larger of both directions gives the symmetric $H$. The catch is cost: you have to sample many points on both meshes, and you would have to do it for every candidate collapse inside the loop. So we need a cheap, local stand-in. That is Garland and Heckbert's quadric error metric.</p>
+
+<h2 id="qem"><span class="num">4.3</span> Quadric error metrics</h2>
+<p><b>The idea in one picture.</b> Give every vertex a memory of the original surface around it, stored as the <b>planes of its triangles</b>. The cost of moving a vertex to a position $\mathbf p$ is "how far is $\mathbf p$ from the planes I remember", squared and added up.</p>
+
+<h3><span class="num">4.3.1</span> One plane</h3>
+<p>A plane is given by a unit normal $\mathbf n$ and its distance $d$ from the origin. In practice we take the plane of a triangle and compute $d=\mathbf n\cdot\mathbf p_0$ from one of its corners $\mathbf p_0$. The signed distance from a point $\mathbf p$ to the plane is $\mathbf p\cdot\mathbf n - d$, so the squared distance is (eq. 13.3–13.5)</p>
+$$Q(\mathbf p) = (\mathbf p\cdot\mathbf n - d)^2 = \mathbf p^T A\,\mathbf p + \mathbf b^T\mathbf p + c, \qquad A=\mathbf n\mathbf n^T,\quad \mathbf b=-2d\,\mathbf n,\quad c=d^2 .$$
+<p>Why expand the square? Because now the plane is described by three things that do not depend on $\mathbf p$: a symmetric $3\times3$ matrix $A$, a vector $\mathbf b$ and a number $c$ (the book writes the constant as $d^2$). That is 10 numbers in total. This quadratic function is the <b>quadric error metric</b> (QEM), stored as the triple $\langle A,\mathbf b,c\rangle$.</p>
+
+<h3><span class="num">4.3.2</span> Many planes: just add</h3>
+<p>The sum of squared distances to two planes is (eq. 13.6–13.7)</p>
+$$Q_1(\mathbf p)+Q_2(\mathbf p) = \mathbf p^T(A_1+A_2)\,\mathbf p + (\mathbf b_1+\mathbf b_2)^T\mathbf p + (c_1+c_2).$$
+<div class="key">
+<p><b>Quadric error metric.</b> A QEM is the sum of squared distances from a point $\mathbf p$ to a set of planes. QEMs add component by component, $\langle A_1+A_2,\ \mathbf b_1+\mathbf b_2,\ c_1+c_2\rangle$, so a QEM for a thousand planes is stored and evaluated exactly as cheaply as a QEM for one plane.</p>
+</div>
+<div class="warn"><b>Book error (eq. 13.8).</b> The book writes the sum as $\langle A_1+A_2,\ \mathbf b_1+\mathbf b_2,\ d_1+d_2\rangle$. The constant terms are $d_1^2$ and $d_2^2$ (see eq. 13.7 just above it), so the third component must be $d_1^2+d_2^2$. Store $c=d^2$ and add the $c$'s.</div>
+
+<h3><span class="num">4.3.3</span> How simplification uses QEMs</h3>
+<ol>
+  <li><b>Vertex quadrics.</b> Each vertex $v$ gets $Q_v$, the sum of the plane quadrics of its incident triangles. Then $Q_v(\mathbf p_v)=0$, because the vertex lies on all of those planes, and $Q_v$ grows as you move away.</li>
+  <li><b>Edge cost.</b> For an edge $v_1v_2$, add the endpoint quadrics: $Q = Q_{v_1}+Q_{v_2}$. The cost of the collapse is $Q(\mathbf p_{\text{new}})$, where $\mathbf p_{\text{new}}$ is the position of the merged vertex.</li>
+  <li><b>Inheritance.</b> After the collapse, the merged vertex keeps $Q=Q_{v_1}+Q_{v_2}$. It remembers the planes of both. After many collapses a vertex still measures its distance to the <i>original</i> triangles around it, so the error builds up against the original mesh, which we never need to store.</li>
+</ol>
+<p>The book's summary: $Q$ is large either because the point is far from the planes or because the planes are not well aligned with each other. Merging two vertices inside a flat region, or sliding one along a straight crease, costs nothing. Merging across a crease or cutting off a corner forces the new vertex away from some of the planes and costs a lot. So flat regions get simplified first and sharp features survive. That is why QEM simplification keeps the shape so much better than clustering vertices on a grid (book Fig. 13.2) or collapsing random edges (Fig. 13.3).</p>
+
+<figure class="wb">
+<svg viewBox="0 0 610 292" role="img" aria-label="Two-dimensional cross-section of an edge collapse. The surface is a polyline through x0, v1, v2, x3. The planes of the three segments are extended as lines. A test point p has perpendicular distances delta1, delta2, delta3 to them; the quadric Q is the sum of their squares, with plane 2 counted twice. The optimal point lies near where planes 1 and 3 meet, and the new polyline goes through it.">
+  <g class="lt d"><line x1="23.5" y1="261" x2="279.2" y2="90.5"/><line x1="106" y1="149.9" x2="469" y2="113.6"/><line x1="295.8" y1="74" x2="551.5" y2="244.5"/></g>
+  <polyline points="40,250 205,140" class="l"/><polyline points="370,123.5 535,233.5" class="l"/>
+  <line x1="205" y1="140" x2="370" y2="123.5" class="lr"/>
+  <polyline points="40,250 306.9,108 535,233.5" class="lb"/>
+  <g class="lb d" style="stroke-width:1.6"><line x1="287.5" y1="200.5" x2="234.2" y2="120.5"/><line x1="287.5" y1="200.5" x2="280.7" y2="132.4"/><line x1="287.5" y1="200.5" x2="348.4" y2="109.1"/></g>
+  <circle cx="40" cy="250" r="4.5" class="p"/><circle cx="535" cy="233.5" r="4.5" class="p"/>
+  <circle cx="205" cy="140" r="5.5" class="pr"/><circle cx="370" cy="123.5" r="5.5" class="pr"/>
+  <circle cx="287.5" cy="200.5" r="5" class="pgrey"/>
+  <circle cx="306.9" cy="108" r="6.5" class="pb"/>
+  <text x="216" y="162" class="i">v₁</text><text x="384" y="106" class="i">v₂</text>
+  <text x="48" y="268" class="i">x₀</text><text x="527" y="256" class="i">x₃</text>
+  <text x="296" y="217" class="i">p</text>
+  <text x="298" y="110" class="b" text-anchor="end">p<tspan class="s" dy="4">opt</tspan></text>
+  <text x="250" y="165" class="b" text-anchor="end">δ₁</text><text x="292" y="150" class="b">δ₂</text><text x="330" y="152" class="b">δ₃</text>
+  <text x="110" y="232" class="s">plane 1</text><text x="112" y="134" class="s">plane 2</text><text x="550" y="222" class="s">plane 3</text>
+  <text x="24" y="26" class="h">Q(p) = δ₁² + 2δ₂² + δ₃²</text>
+  <text x="24" y="46" class="s">plane 2 counts twice: it is in the</text>
+  <text x="24" y="62" class="s">quadric of v₁ and in that of v₂</text>
+  <text x="300" y="266" class="s">Q at v₁: 3.66 · at v₂: 2.00 · at the midpoint: 1.42</text>
+  <text x="300" y="284" class="s">Q at p: 10.1 · at p<tspan dy="3">opt</tspan><tspan dy="-3">: 0.77 (the minimum)</tspan></text>
+</svg>
+<figcaption><span class="num">Fig. 4.2</span> <b>Draw:</b> a cross-section of the surface as a bent polyline; mark the edge $v_1v_2$ in red; extend each segment into a dashed line (its "plane"); pick a point $p$ and drop perpendiculars; finally put the blue merged vertex up where the planes nearly meet and redraw the polyline through it. <b>Say:</b> "The QEM of the edge is the sum of squared distances to the planes of all triangles around both endpoints. The merged vertex goes where that sum is smallest, which keeps the bulge instead of cutting the corner." The numbers are computed for this drawing.</figcaption>
+</figure>
+
+<h3><span class="num">4.3.4</span> Where does the merged vertex go?</h3>
+<p>The book gives two options.</p>
+<ul>
+  <li><b>An endpoint</b>: whichever of $v_1$ and $v_2$ has the smaller $Q$. Then the vertices of the simplified mesh are a subset of the original ones. That is useful for <b>progressive meshes</b>, where you store the collapses and undo them on demand to change the level of detail.</li>
+  <li><b>The optimal position</b>: $Q$ is a quadratic bowl, so its minimum is where its gradient vanishes (eq. 13.9–13.10):
+$$\nabla Q(\mathbf p) = 2A\mathbf p + \mathbf b = \mathbf 0 \quad\Longrightarrow\quad \mathbf p_{\text{opt}} = -\tfrac12 A^{-1}\mathbf b .$$
+  The $2A\mathbf p$ comes from differentiating $\mathbf p^TA\mathbf p$ ($A$ is symmetric), the $\mathbf b$ from $\mathbf b^T\mathbf p$, and the constant drops out. This gives better meshes, with more equilateral triangles (book Fig. 13.3).</li>
+</ul>
+<p><b>The catch: $A$ may not be invertible.</b> $A=\sum_i\mathbf n_i\mathbf n_i^T$ only has full rank if the normals point in three independent directions. In a <b>flat</b> region all normals are parallel, $A$ has rank 1, and every point of the plane is equally good. Along a <b>crease</b> there are two normal directions, rank 2, and a whole line is optimal. Only at a <b>corner</b> is the optimum a single point. The fix is the SVD <b>pseudo-inverse</b> $A^+ = V\Sigma^+U^T$, with small singular values set to zero for stability, and then picking the optimal point closest to the edge midpoint. (Garland's own fallback: search along the edge, and finally use an endpoint.)</p>
+<p>Implementations also refuse a collapse or a position that would break the manifold or fold triangles over, and they treat boundary edges specially (§13.1.3). That is all you need of the implementation details.</p>
+
+<h2 id="flips"><span class="num">4.4</span> Optimization by edge flips</h2>
+<p>Now the vertices stay where they are. Think of nails in a board with strings between them: we keep the nails and re-string. An edge flip removes the diagonal of the two triangles next to an edge and inserts the other diagonal (chapter 1). Connectivity changes; no vertex moves.</p>
+<p>We need an <b>energy</b> $F$ that says how good the whole mesh is. But a flip only touches two triangles, so all we need is the <b>change</b> it causes (eq. 13.12):</p>
+$$\Delta F(e) = F_{\text{after}}(e) - F_{\text{before}}(e).$$
+<p>$\Delta F(e)$ is the energy after flipping edge $e$ minus the energy before. Negative means the flip helps. The greedy algorithm (Algorithm 9) is the simplification loop with flips:</p>
+<ol>
+  <li>Compute $\Delta F(e)$ for every edge. Put every edge with $\Delta F(e)&lt;0$ into a priority queue.</li>
+  <li>Take out the edge with the most negative $\Delta F$ (the biggest decrease in energy) and flip it.</li>
+  <li>Recompute $\Delta F$ for every edge whose value changed because of the flip: the edges of the two triangles that now share the flipped edge (book p. 247). For the dihedral-angle energies, also the edges of the four triangles around them, because their $\Delta F$ uses the changed dihedral angles. Update the queue (time stamps again).</li>
+  <li>Repeat until the queue is empty: no single flip lowers the energy any more.</li>
+</ol>
+<p>Two differences from simplification. The size of the mesh never changes. And the algorithm does not stop at a target; it stops when no improving flip is left, which is by definition a <b>local minimum</b>.</p>
+<p>Not every flip is allowed (§13.2.2): both endpoints of the edge must have valence greater than 3, the new diagonal must not already exist, boundary edges are never flipped, and a flip that would create a dihedral angle above a threshold $\tau$ (usually $2.09$ rad $\approx 120^\circ$) is refused. For terrain, a flip that makes a triangle face downwards is refused.</p>
+
+<h2 id="energies"><span class="num">4.5</span> Which energy?</h2>
+
+<h3><span class="num">4.5.1</span> 1. Maximize the minimum angle</h3>
+<p>The simplest wish: no thin triangles. Make the smallest angle in the mesh as large as possible. The slides write the energy as $F=-\min_i \min_j \angle_j T_i$, minus the smallest of the three angles $\angle_j$ over all triangles $T_i$. For one flip, look at the six angles of the two triangles involved (eq. 13.13):</p>
+$$\Delta F = -\big(\text{smallest angle after flip} - \text{smallest angle before flip}\big).$$
+<p>So you flip when the flip raises the smallest of the six angles. Strictly, this is only the <i>local</i> change: unless one of the six is the smallest angle in the whole mesh, the global energy does not move. But running the loop until no local improvement is possible gives, for a flat triangulation, the <b>Delaunay triangulation</b> (Saturday's chapter 7).</p>
+<div class="warn"><b>Book error (p. 245).</b> The book says a Delaunay triangulation "minimizes the maximum angle". It is the other way round: the Delaunay triangulation <b>maximizes the minimum angle</b>. Eq. 13.13 itself is right.</div>
+<p>The weakness: this energy only looks at triangle quality, not at the shape. When the book applies it to a bunny whose edges were scrambled by random flips, the result is good, but the silhouette near the bottom becomes jagged (Fig. 13.5).</p>
+
+<h3><span class="num">4.5.2</span> 2. Integral absolute mean curvature, from dihedral angles</h3>
+<p>The <b>dihedral angle</b> $\beta$ of an edge is the angle between the normals of its two triangles: $0$ when they are flat, large at a sharp fold. Why is it a curvature measure? The book's argument (chapter 9, §9.4): replace the sharp edge by a thin cylinder of radius $r$ that blends smoothly into both faces. On the cylinder the curvature is $0$ along the edge and $1/r$ across it, so the mean curvature is $H=\tfrac12(0+\tfrac1r)=\tfrac1{2r}$. The blend turns through the angle $\beta$, so its area is $r\beta\,\|\mathbf e\|$. Hence</p>
+$$\int_{\text{blend}} H\,dA = \frac{1}{2r}\cdot r\beta\|\mathbf e\| = \tfrac12\,\beta\,\|\mathbf e\| ,$$
+<p>independent of $r$, so it also holds in the limit of a sharp edge. Summing the absolute values over all edges gives the energy (eq. 13.14):</p>
+<div class="key">
+$$F^{\beta} = \frac12\sum_{i=1}^{|E|} |\beta_i|\,\|\mathbf e_i\|$$
+<p>$|E|$ is the number of edges, $\beta_i$ the dihedral angle of edge $i$ and $\|\mathbf e_i\|$ its length. The $\tfrac12$ is there because mean curvature is the <i>average</i> of the two principal curvatures. Minimizing $F^\beta$ means: make the surface bend as little as possible in total.</p>
+</div>
+<p>A flip changes $\beta$ on only five edges (the flipped one and the four around it), so $\Delta F^\beta$ is cheap. What does minimizing it do? It moves the bending onto edges that run <b>along</b> creases instead of across them (book Fig. 13.6). On the bunny it straightens the jagged silhouette, at the price of some smaller minimum angles.</p>
+
+<figure class="wb wide">
+<div class="grid2">
+<svg viewBox="0 0 400 320" role="img" aria-label="Before the flip, seen from above: a roof-shaped patch with a ridge through A and C. Edge BD crosses the ridge. Its dihedral angle is 37 degrees and the four edges around it each have 32 degrees. F-beta is 2.73 and the smallest angle is 58 degrees.">
+  <text x="200" y="22" text-anchor="middle" class="h">Before: edge BD crosses the ridge</text>
+  <rect x="50" y="60" width="300" height="200" class="lt"/>
+  <line x1="50" y1="160" x2="350" y2="160" class="lt d"/>
+  <polygon points="50,160 200,260 350,160 200,60" class="l"/>
+  <line x1="200" y1="60" x2="200" y2="260" class="lr"/>
+  <g class="pgrey"><circle cx="50" cy="60" r="4"/><circle cx="350" cy="60" r="4"/><circle cx="50" cy="260" r="4"/><circle cx="350" cy="260" r="4"/></g>
+  <g class="p"><circle cx="50" cy="160" r="5"/><circle cx="350" cy="160" r="5"/><circle cx="200" cy="60" r="5"/><circle cx="200" cy="260" r="5"/></g>
+  <text x="40" y="165" text-anchor="end" class="i">A</text><text x="360" y="165" class="i">C</text>
+  <text x="200" y="52" text-anchor="middle" class="i">D</text><text x="200" y="279" text-anchor="middle" class="i">B</text>
+  <text x="232" y="177" class="s">ridge</text>
+  <text x="208" y="118" class="r">37°</text>
+  <text x="116" y="228" text-anchor="middle">32°</text><text x="284" y="228" text-anchor="middle">32°</text>
+  <text x="284" y="101" text-anchor="middle">32°</text><text x="116" y="101" text-anchor="middle">32°</text>
+  <text x="200" y="298" text-anchor="middle">Fβ = 2.73 · smallest angle 58°</text>
+  <text x="200" y="315" text-anchor="middle" class="s">the bending is spread over five edges</text>
+</svg>
+<svg viewBox="0 0 400 320" role="img" aria-label="After the flip: edge AC lies on the ridge. Its dihedral angle is 53 degrees and the four edges around it are flat, 0 degrees. F-beta drops to 1.39 while the smallest angle drops to 37 degrees.">
+  <text x="200" y="22" text-anchor="middle" class="h">After: edge AC follows the ridge</text>
+  <rect x="50" y="60" width="300" height="200" class="lt"/>
+  <polygon points="50,160 200,260 350,160 200,60" class="l"/>
+  <line x1="50" y1="160" x2="350" y2="160" class="lb"/>
+  <g class="pgrey"><circle cx="50" cy="60" r="4"/><circle cx="350" cy="60" r="4"/><circle cx="50" cy="260" r="4"/><circle cx="350" cy="260" r="4"/></g>
+  <g class="p"><circle cx="50" cy="160" r="5"/><circle cx="350" cy="160" r="5"/><circle cx="200" cy="60" r="5"/><circle cx="200" cy="260" r="5"/></g>
+  <text x="40" y="165" text-anchor="end" class="i">A</text><text x="360" y="165" class="i">C</text>
+  <text x="200" y="52" text-anchor="middle" class="i">D</text><text x="200" y="279" text-anchor="middle" class="i">B</text>
+  <text x="250" y="151" class="b">53°</text>
+  <text x="116" y="228" text-anchor="middle">0°</text><text x="284" y="228" text-anchor="middle">0°</text>
+  <text x="284" y="101" text-anchor="middle">0°</text><text x="116" y="101" text-anchor="middle">0°</text>
+  <text x="200" y="298" text-anchor="middle">Fβ = 1.39 · smallest angle 37°</text>
+  <text x="200" y="315" text-anchor="middle" class="s">all the bending sits in one edge on the crease</text>
+</svg>
+</div>
+<figcaption><span class="num">Fig. 4.3</span> <b>Draw:</b> a rectangle seen from above with a dashed ridge through its middle (A and C on the ridge are high; B, D and the corners are low). Draw the diamond ABCD, then the diagonal across the ridge in red and, after the flip, along it in blue. Write the dihedral angles on the five edges. <b>Say:</b> "The flip lowers $F^\beta$ from 2.73 to 1.39, so the curvature energy wants it. The max-min-angle energy would refuse it, because the smallest angle drops from 58° to 37°. Triangle quality and shape fidelity can disagree." (Values computed in 3D for a roof of slope 0.5.)</figcaption>
+</figure>
+
+<p>The book's Egea statue (Fig. 13.1) uses both energies one after the other: first minimize $F^\beta$ to get the shape right, then maximize the minimum angle with a dihedral threshold that forbids flips across sharp edges, to clean up the triangles without undoing the creases.</p>
+
+<h3><span class="num">4.5.3</span> 3. The terrain energy</h3>
+<p>Terrain data is a set of measured height points. The usual starting mesh is the Delaunay triangulation of the points seen from above, which ignores the heights completely. Subtle features such as the edges of a road get cut across by the triangles. The book's energy for this case is (eq. 13.15)</p>
+<div class="key">
+$$F^{c} = \sum_{e=1}^{|E|}\big[\,l_e\,(1-\cos\beta_e)\,\big]^{1/\gamma}, \qquad \text{typically } \gamma = 4,$$
+<p>with $l_e$ the length of edge $e$, $\beta_e$ its dihedral angle and $\gamma$ a tuning parameter.</p>
+</div>
+<p>It differs from $F^\beta$ in two ways.</p>
+<ul>
+  <li><b>$1-\cos\beta$ instead of $\beta$.</b> With unit face normals, $\cos\beta=\mathbf n_0\cdot\mathbf n_1$, so there is no inverse cosine to compute. For small angles $1-\cos\beta\approx\beta^2/2$, so it still grows with the bend.</li>
+  <li><b>The power $1/\gamma$.</b> The book's reason: with $F^\beta$, the "right" flip can be rejected because one big dihedral angle after the flip outweighs several moderate ones before it. The exponent $1/\gamma&lt;1$ makes each edge's term a <b>concave</b> function of the bend, so putting all the bending into one sharp edge becomes cheaper than spreading it out. That biases the optimization towards flips that line edges up along a feature.</li>
+</ul>
+<p>A toy comparison makes the second point concrete (edge length 1, per-edge terms only):</p>
+<div class="scroll"><table>
+<tr><th>Per-edge term</th><th>two 30° bends</th><th>one 60° bend</th><th>Prefers</th></tr>
+<tr><td>$\beta$ (as in $F^\beta$)</td><td>1.05</td><td>1.05</td><td>neither</td></tr>
+<tr><td>$1-\cos\beta$ ($\gamma=1$)</td><td>0.27</td><td>0.50</td><td>spreading the bend</td></tr>
+<tr><td>$(1-\cos\beta)^{1/4}$ ($\gamma=4$)</td><td>1.21</td><td>0.84</td><td>one sharp edge</td></tr>
+</table></div>
+
+<figure class="wb">
+<svg viewBox="0 0 600 292" role="img" aria-label="Plot of one edge's energy against its dihedral angle from 0 to 120 degrees. The linear term beta is a straight line. With gamma equal to 1 the term one minus cos beta curves upwards (convex). With gamma equal to 4 the term rises steeply at first and then flattens (concave). Dots mark 30 and 60 degrees.">
+  <line x1="60" y1="250" x2="456" y2="250" class="l" marker-end="url(#ah)"/>
+  <line x1="60" y1="250" x2="60" y2="40" class="l" marker-end="url(#ah)"/>
+  <g class="lt d"><line x1="155" y1="250" x2="155" y2="186"/><line x1="250" y1="250" x2="250" y2="146"/></g>
+  <g class="lt"><line x1="55" y1="202.5" x2="60" y2="202.5"/><line x1="55" y1="155" x2="60" y2="155"/><line x1="55" y1="107.5" x2="60" y2="107.5"/><line x1="55" y1="60" x2="60" y2="60"/><line x1="345" y1="250" x2="345" y2="255"/><line x1="440" y1="250" x2="440" y2="255"/></g>
+  <text x="52" y="207" text-anchor="end" class="s">0.5</text><text x="52" y="159" text-anchor="end" class="s">1</text><text x="52" y="112" text-anchor="end" class="s">1.5</text><text x="52" y="64" text-anchor="end" class="s">2</text>
+  <text x="60" y="268" text-anchor="middle" class="s">0°</text><text x="155" y="268" text-anchor="middle" class="s">30°</text><text x="250" y="268" text-anchor="middle" class="s">60°</text><text x="345" y="268" text-anchor="middle" class="s">90°</text><text x="440" y="268" text-anchor="middle" class="s">120°</text>
+  <text x="256" y="287" text-anchor="middle">dihedral angle β of one edge (length 1)</text>
+  <text x="70" y="34" class="s">energy of that edge</text>
+  <polyline points="60,250 440,51" class="lt" style="stroke-width:2"/>
+  <polyline points="60.0,250.0 67.9,249.9 75.8,249.6 83.8,249.2 91.7,248.6 99.6,247.7 107.5,246.8 115.4,245.6 123.3,244.3 131.2,242.8 139.2,241.1 147.1,239.3 155.0,237.3 162.9,235.1 170.8,232.8 178.8,230.4 186.7,227.8 194.6,225.0 202.5,222.2 210.4,219.2 218.3,216.1 226.2,212.8 234.2,209.5 242.1,206.0 250.0,202.5 257.9,198.9 265.8,195.1 273.8,191.4 281.7,187.5 289.6,183.6 297.5,179.6 305.4,175.6 313.3,171.5 321.2,167.4 329.2,163.3 337.1,159.1 345.0,155.0 352.9,150.9 360.8,146.7 368.8,142.6 376.7,138.5 384.6,134.4 392.5,130.4 400.4,126.4 408.3,122.5 416.2,118.6 424.2,114.9 432.1,111.1 440.0,107.5" class="lr"/>
+  <polyline points="60.0,250.0 67.9,233.3 75.8,226.4 83.8,221.1 91.7,216.6 99.6,212.7 107.5,209.2 115.4,205.9 123.3,202.9 131.2,200.1 139.2,197.4 147.1,194.9 155.0,192.5 162.9,190.2 170.8,188.0 178.8,185.9 186.7,183.9 194.6,182.0 202.5,180.1 210.4,178.3 218.3,176.6 226.2,174.9 234.2,173.2 242.1,171.6 250.0,170.1 257.9,168.6 265.8,167.2 273.8,165.8 281.7,164.4 289.6,163.1 297.5,161.9 305.4,160.6 313.3,159.4 321.2,158.3 329.2,157.1 337.1,156.1 345.0,155.0 352.9,154.0 360.8,153.0 368.8,152.0 376.7,151.1 384.6,150.2 392.5,149.4 400.4,148.5 408.3,147.7 416.2,147.0 424.2,146.2 432.1,145.5 440.0,144.9" class="lb"/>
+  <g class="pb"><circle cx="155" cy="192.5" r="4.5"/><circle cx="250" cy="170.1" r="4.5"/></g>
+  <g class="pr"><circle cx="155" cy="237.3" r="4.5"/><circle cx="250" cy="202.5" r="4.5"/></g>
+  <text x="448" y="55" class="s">β itself (as in Fβ)</text>
+  <text x="448" y="112" class="r">γ = 1 (convex)</text>
+  <text x="448" y="149" class="b">γ = 4 (concave)</text>
+</svg>
+<figcaption><span class="num">Fig. 4.4</span> <b>Draw:</b> axes "bend angle" and "energy"; a straight grey line for $\beta$; a red curve that starts flat and bends up ($\gamma=1$); a blue curve that shoots up and then flattens ($\gamma=4$). <b>Say:</b> "With the concave curve, one sharp edge costs less than the same bend spread over several edges, so the optimization is pushed to put edges along features like the side of a road." Curves computed from $[l(1-\cos\beta)]^{1/\gamma}$ with $l=1$; the book's Fig. 13.8 plots the $\gamma=4$ case.</figcaption>
+</figure>
+
+<p>The book's terrain test (Fig. 13.11) shows why both ingredients of this chapter matter. The Delaunay triangulation misses the road. Greedy minimization of $F^c$ with $\gamma=4$ gets stuck in a local minimum with the edges only partly along the road. Simulated annealing with $\gamma=1$ is not good either. Only <b>simulated annealing with $\gamma=4$</b> reconstructs the road. The slides (p.&nbsp;17) write a variant, $\tfrac12\sum_i|\beta_i|^{1/\gamma}\|\mathbf e_i\|$ with $\gamma=4$; the idea is the same, a power below one on the bend.</p>
+
+<h2 id="annealing"><span class="num">4.6</span> Simulated annealing</h2>
+<p><b>The problem.</b> Greedy flipping stops when every single flip would raise the energy. That can happen while the mesh is far from the best one: getting to a better mesh would need a flip that first makes things worse. All edges are then locally optimal, but the mesh is not globally optimal.</p>
+<p><b>The analogy.</b> When a blacksmith anneals metal, it is heated so the atoms can move freely and then cooled slowly, so they settle into a low-energy, orderly structure. Cool it too fast and it freezes in a poor state. Simulated annealing copies this: at first it accepts many "bad" moves, then fewer and fewer as a <b>temperature</b> $T$ is lowered.</p>
+<p>It is a <b>meta-heuristic</b>: a general recipe for optimization problems, not something specific to meshes. All it needs is a random local move (here: flip an edge) and the energy change $\Delta F$ of that move. The book calls it a "framework" (§13.2.3).</p>
+
+<h3><span class="num">4.6.1</span> The algorithm (Algorithm 10)</h3>
+<ol>
+  <li><b>Start hot:</b> $T = -2\min_e \Delta F(e)$. The most negative $\Delta F$ is the best single flip available, so $T$ is a positive number of the same size as typical energy changes. An uphill flip as big as the best downhill one is then accepted with probability $e^{-1/2}\approx 0.6$.</li>
+  <li><b>Sweep:</b> five times, visit every edge in random order. If $\Delta F(e)\le 0$, flip it. If $\Delta F(e)&gt;0$, flip it anyway with probability
+$$P_{\text{flip}}(e) = e^{-\Delta F(e)/T} \qquad\text{(eq. 13.16)}$$
+  (draw a random number $r$ in $[0,1]$ and flip if $P_{\text{flip}}&gt;r$).</li>
+  <li><b>Cool:</b> $T \leftarrow 0.9\,T$.</li>
+  <li>If any flips were made, go to step 2. Otherwise stop.</li>
+</ol>
+<p><b>Reading the formula.</b> For a fixed temperature, a small energy increase is likely to be accepted and a big one unlikely. For a fixed $\Delta F$, a high temperature makes acceptance likely. As $T\to0$ the probability of any uphill flip goes to zero, and the method turns into plain greedy descent. The early random uphill flips are what let it climb out of poor local minima.</p>
+
+<figure class="wb">
+<svg viewBox="0 0 600 292" role="img" aria-label="A cartoon energy landscape over mesh configurations. Greedy descent rolls from the left into a local minimum and stops. Simulated annealing accepts an uphill move over the barrier, rests in a shallow dip, and then goes down into the much lower global minimum.">
+  <line x1="28" y1="262" x2="575" y2="262" class="lt" marker-end="url(#ah)"/>
+  <line x1="28" y1="262" x2="28" y2="30" class="lt" marker-end="url(#ah)"/>
+  <text x="36" y="30" class="s">energy F</text>
+  <text x="40" y="282" class="s">configurations (neighbours differ by one flip)</text>
+  <polyline points="40.0,33.4 50.4,36.8 60.8,40.9 71.2,46.2 81.6,53.6 92.0,64.0 102.4,77.7 112.8,94.5 123.2,112.8 133.6,129.8 144.0,142.4 154.4,148.0 164.8,145.6 175.2,136.1 185.6,122.2 196.0,107.1 206.4,93.4 216.8,82.8 227.2,75.6 237.6,71.4 248.0,69.4 258.4,69.6 268.8,73.6 279.2,83.5 289.6,94.9 300.0,98.1 310.4,93.5 320.8,91.8 331.2,98.1 341.6,110.4 352.0,126.4 362.4,144.7 372.8,163.8 383.2,181.8 393.6,196.5 404.0,205.8 414.4,208.2 424.8,203.3 435.2,191.5 445.6,174.4 456.0,153.9 466.4,132.3 476.8,111.6 487.2,93.0 497.6,77.5 508.0,65.0 518.4,55.4 528.8,48.0 539.2,42.4 549.6,37.9 560.0,34.1" class="l"/>
+  <line x1="90" y1="48" x2="146" y2="126" class="lr" marker-end="url(#ahr)"/>
+  <circle cx="154.4" cy="148" r="6.5" class="pr"/>
+  <path d="M160,140 Q210,-10 290,88" class="lg" marker-end="url(#ahg)"/>
+  <path d="M302,82 Q400,76 408,194" class="lg" marker-end="url(#ahg)"/>
+  <circle cx="414.4" cy="208.2" r="6.5" class="pg"/>
+  <text x="290" y="26" class="g">annealing: some uphill flips accepted</text>
+  <text x="300" y="44" class="s">each with probability exp(−ΔF / T)</text>
+  <text x="44" y="182" class="r">greedy stops here:</text>
+  <text x="44" y="199" class="s">every single flip goes uphill</text>
+  <text x="432" y="232" class="g">global minimum</text>
+  <text x="200" y="238" class="s">high T: uphill hops are common</text>
+  <text x="200" y="254" class="s">T → 0: only downhill, i.e. greedy</text>
+</svg>
+<figcaption><span class="num">Fig. 4.5</span> <b>Draw:</b> a bumpy curve with a shallow valley on the left and a deep one on the right; a red ball rolling into the left valley; a green arc jumping over the hill and down into the right valley. <b>Say:</b> "Greedy only goes downhill, so it gets stuck in the first valley. Annealing sometimes accepts an uphill flip, with probability $e^{-\Delta F/T}$, often while hot and almost never when cold, so it can get over the hill." The landscape is a cartoon of the space of triangulations, not a computed one.</figcaption>
+</figure>
+
+<p><b>Price and verdict.</b> Simulated annealing is slow; the book mentions run times of hours for very large models. But it is simple to implement and almost always gives good results with reasonable parameters, so it is a good choice when the quality of the result matters more than the run time. The book's Venus test (Fig. 13.10) shows a mesh scrambled by random flips and restored by annealing with $F^\beta$.</p>
+
+<h2 id="remesh"><span class="num">4.7</span> Putting it together: a nice mesh from a volume</h2>
+<p><b>The situation (§13.3).</b> You have a shape given as a volume, a scalar field $\Phi$ on a voxel grid, and its isosurface $\Phi=\tau$ has been turned into triangles by Marching Cubes (Saturday). That mesh is a mess: very irregular, with many tiny triangles and vertices extremely close together. Flips alone can't fix vertices that are too close; you need to remove some. The goal is a <b>semi-regular mesh</b>: nearly equilateral triangles, most vertices with valence 6, and still lying on the surface. The book's reason for wanting it: if the mesh is used for numerics, a semi-regular mesh is much better than an irregular one.</p>
+<p><b>The loop (Algorithm 11).</b> Let $l$ be the median edge length of the input mesh. Run ten iterations of:</p>
+<ol>
+  <li><b>Split</b> every edge longer than $\tfrac43 l$ at its midpoint. <i>Why:</i> it is too long.</li>
+  <li><b>Collapse</b> every edge shorter than $\tfrac45 l$ to its midpoint, but refuse a collapse that would create an edge longer than $\tfrac43 l$. <i>Why:</i> the edge is too short; the extra check stops splits and collapses from undoing each other forever.</li>
+  <li><b>Flip</b> with the greedy Algorithm 9 to improve regularity. The energy is the deviation from valence 6 (eq. 13.17), with 4 instead of 6 on the boundary:
+$$F^{r} = \frac12\sum_{i=1}^{|V|}\big(|N_i|-6\big)^2 ,$$
+  where $|N_i|$ is the valence of vertex $i$. (Maximizing the minimum angle also works.)</li>
+  <li><b>Smooth</b> with tangential, area-weighted Laplacian smoothing. <i>Why:</i> the flips fix connectivity, smoothing evens out the triangle sizes. Weighting by 1-ring area makes big 1-rings pull harder, and moving only in the tangent plane avoids shrinkage. (Taubin smoothing also works.)</li>
+  <li><b>Project</b> every vertex back onto the surface $\Phi=\tau$. <i>Why:</i> smoothing always drifts a little off the true surface and would blur details. The book uses a Newton-like step along the gradient, $\mathbf p \leftarrow \mathbf p - (\Phi(\mathbf p)-\tau)\,\nabla\Phi/\|\nabla\Phi\|^2$ (eq. 13.18), with the gradient from central differences and values from trilinear interpolation in the grid.</li>
+</ol>
+<p>The thresholds are not arbitrary. Splitting an edge of length $L$ into two halves of length $L/2$ brings it closer to $l$ exactly when $L&gt;\tfrac43 l$; the book states that $\tfrac43$ and $\tfrac45$ are chosen so that splits and collapses always move edge lengths towards $l$.</p>
+
+<figure class="wb wide">
+<svg viewBox="0 0 676 256" role="img" aria-label="The remeshing loop of section 13.3: split edges longer than four thirds of l, collapse edges shorter than four fifths of l, flip towards valence 6, smooth tangentially, project back onto the isosurface, and repeat ten times. Input is a Marching Cubes mesh with its volume; output is a semi-regular mesh.">
+  <text x="16" y="22" class="h">Input: Marching Cubes mesh + the volume Φ</text>
+  <text x="16" y="42" class="s">l = median edge length of the input; repeat the loop 10 times</text>
+  <rect x="16" y="64" width="116" height="74" rx="8" class="l fw"/><rect x="148" y="64" width="116" height="74" rx="8" class="l fw"/><rect x="280" y="64" width="116" height="74" rx="8" class="l fw"/><rect x="412" y="64" width="116" height="74" rx="8" class="l fw"/><rect x="544" y="64" width="116" height="74" rx="8" class="l fw"/>
+  <text x="26" y="86" class="h">1 · split</text><text x="26" y="106">edges &gt; 4/3 l</text><text x="26" y="126" class="s">too long</text>
+  <text x="158" y="86" class="h">2 · collapse</text><text x="158" y="106">edges &lt; 4/5 l</text><text x="158" y="126" class="s">too short</text>
+  <text x="290" y="86" class="h">3 · flip</text><text x="290" y="106">Algorithm 9</text><text x="290" y="126" class="s">aim: valence 6</text>
+  <text x="422" y="86" class="h">4 · smooth</text><text x="422" y="106">tangential</text><text x="422" y="126" class="s">even out areas</text>
+  <text x="554" y="86" class="h">5 · project</text><text x="554" y="106">onto Φ = τ</text><text x="554" y="126" class="s">undo the drift</text>
+  <g class="l"><line x1="133" y1="101" x2="145" y2="101" marker-end="url(#ah)"/><line x1="265" y1="101" x2="277" y2="101" marker-end="url(#ah)"/><line x1="397" y1="101" x2="409" y2="101" marker-end="url(#ah)"/><line x1="529" y1="101" x2="541" y2="101" marker-end="url(#ah)"/></g>
+  <path d="M602,139 L602,176 L74,176 L74,142" class="lb" marker-end="url(#ahb)"/>
+  <text x="338" y="196" class="b" text-anchor="middle">repeat 10 ×</text>
+  <text x="16" y="236" class="g">Output: semi-regular mesh: near-equilateral triangles, mostly valence 6, on the surface</text>
+</svg>
+<figcaption><span class="num">Fig. 4.6</span> <b>Draw:</b> five boxes in a row with one-word titles and the two length thresholds, and a loop arrow back. <b>Say:</b> "Splits and collapses fix the edge lengths, flips fix the valences, smoothing fixes the areas, and projection keeps the vertices on the original surface. Each step undoes a weakness of the others."</figcaption>
+</figure>
+
+<div class="say" id="minute">
+<h3><span class="num">4.8</span> Say it in one minute</h3>
+<p>"Chapter 13 improves meshes with one greedy loop: keep candidate operations in a priority queue, always do the best one, re-price only its neighbours. For simplification the operation is the edge collapse and the price is a quadric error metric: each vertex stores the sum of squared distances to the planes of its original triangles as a matrix, a vector and a scalar. Quadrics simply add, so an edge costs $Q_1+Q_2$ evaluated at the new vertex, which goes to the minimum, $-\tfrac12A^{-1}\mathbf b$, using a pseudo-inverse when $A$ is singular. For optimization the operation is the edge flip and we flip the edge that lowers an energy most: max-min angle for triangle quality, integral absolute mean curvature, half the sum of dihedral angle times edge length, for geometry, or a concave cosine version for terrain. Greedy gets stuck in local minima, so simulated annealing also accepts uphill flips with probability $e^{-\Delta F/T}$ while cooling. Finally, split, collapse, flip, smooth and project turn a Marching Cubes mesh into a semi-regular one."</p>
+</div>
+
+<h2 id="qa"><span class="num">4.9</span> Questions they might ask</h2>
+<details><summary><span class="num">4.9.1</span> What is a quadric error metric, and why is it cheap?</summary><p>It is the sum of squared distances from a point to a set of planes. One plane gives $(\mathbf p\cdot\mathbf n-d)^2=\mathbf p^TA\mathbf p+\mathbf b^T\mathbf p+c$ with $A=\mathbf n\mathbf n^T$, $\mathbf b=-2d\mathbf n$, $c=d^2$. Sums of quadrics are quadrics: you add the $A$'s, $\mathbf b$'s and $c$'s. So any number of planes costs 10 numbers to store and the same time to evaluate as one plane.</p></details>
+<details><summary><span class="num">4.9.2</span> How are QEMs used in simplification, and what happens to them after a collapse?</summary><p>Each vertex gets the sum of the quadrics of its incident triangles (it is zero at the vertex itself). An edge's quadric is the sum of its endpoint quadrics, and the collapse cost is that quadric evaluated at the new position. The merged vertex keeps the summed quadric, so it keeps measuring distance to all the original planes, and the error accumulates against the original surface.</p></details>
+<details><summary><span class="num">4.9.3</span> Where do you place the merged vertex? What if $A$ is singular?</summary><p>Either at the better endpoint (keeps the vertices a subset of the original, which progressive meshes need) or at the minimum of $Q$, found from $2A\mathbf p+\mathbf b=\mathbf 0$, giving $\mathbf p=-\tfrac12A^{-1}\mathbf b$. In flat regions $A$ has rank 1 and along creases rank 2, so the minimum is a plane or a line. Then you use the SVD pseudo-inverse with small singular values zeroed and choose the optimal point nearest the edge midpoint.</p></details>
+<details><summary><span class="num">4.9.4</span> Why not just use the Hausdorff distance as the cost?</summary><p>It is the honest measure, the worst distance from one shape to the other, taken in both directions. But computing it means densely sampling both meshes, and the loop would need it for every candidate collapse. Quadrics are a cheap, local, accumulated stand-in.</p></details>
+<details><summary><span class="num">4.9.5</span> How is mesh optimization by flips similar to simplification, and how is it different?</summary><p>Same greedy loop: compute $\Delta F$ for every edge, keep the improving ones in a priority queue, flip the most negative, recompute $\Delta F$ for the affected edges. Different: the vertices and their number never change, and it stops when no flip improves the energy, which is a local minimum, rather than at a target size.</p></details>
+<details><summary><span class="num">4.9.6</span> Compare max-min angle with integral absolute mean curvature.</summary><p>Max-min angle only looks at triangle shape; in the plane it gives the Delaunay triangulation, but on surfaces it can cut across creases and make silhouettes jagged. $F^\beta=\tfrac12\sum|\beta_i|\|\mathbf e_i\|$ measures how much the surface bends, so minimizing it puts edges along creases, sometimes at the cost of thinner triangles. The book's statue example runs $F^\beta$ first and max-min angle second.</p></details>
+<details><summary><span class="num">4.9.7</span> Why is dihedral angle times edge length a mean curvature?</summary><p>Round the sharp edge off with a cylinder of radius $r$. Its mean curvature is $1/(2r)$ and its area is $r\beta\|\mathbf e\|$, so the integrated mean curvature is $\tfrac12\beta\|\mathbf e\|$, whatever $r$ is. Letting $r\to0$ gives the value for the sharp edge.</p></details>
+<details><summary><span class="num">4.9.8</span> What is the terrain energy and why the power $1/\gamma$?</summary><p>$F^c=\sum[l_e(1-\cos\beta_e)]^{1/\gamma}$ with $\gamma\approx4$. The cosine comes straight from the dot product of the normals. The power below one makes each edge's term concave in the bend, so one sharp edge costs less than the same bend spread out; that pushes edges to line up with subtle features like a road. In the book's test only annealing with $\gamma=4$ found the road.</p></details>
+<details><summary><span class="num">4.9.9</span> What is simulated annealing and why is it needed?</summary><p>Greedy flipping stops in a local minimum where every single flip is uphill. Annealing visits edges in random order, always accepts downhill flips, and accepts uphill ones with probability $e^{-\Delta F/T}$. The temperature starts at $-2\min\Delta F$ and is multiplied by 0.9 after every five sweeps, so it explores early and becomes greedy at the end. It is slow but simple and robust.</p></details>
+<details><summary><span class="num">4.9.10</span> Describe the remeshing pipeline of §13.3.</summary><p>Start from a Marching Cubes mesh and its volume. With $l$ the median edge length, repeat ten times: split edges longer than $\tfrac43l$, collapse edges shorter than $\tfrac45l$ (unless that creates a too-long edge), flip towards valence 6, smooth tangentially with area weights, and project the vertices back onto $\Phi=\tau$. The result is a semi-regular mesh on the original surface.</p></details>
+
+<h3><span class="num">4.10</span> Where it is in the material</h3>
+<p class="src">Book ch. 13: §13.1.1 Algorithm 8 and time stamps (p. 240), Hausdorff eq. 13.1–13.2 (pp. 241–242); §13.1.2 QEM eq. 13.3–13.10 (pp. 242–243; the eq. 13.8 error is on p. 243); §13.1.3 implementation details (pp. 244–245); §13.2 Algorithm 9, eq. 13.12–13.13 and the Delaunay error (pp. 245–247); §13.2.1 eq. 13.14 (p. 248) and eq. 13.15 with Fig. 13.8 (p. 249); §13.2.2 legal flips (pp. 249–250); §13.2.3 Algorithm 10 and eq. 13.16 (pp. 250–253, Figs. 13.10–13.11); §13.3 Algorithm 11, eq. 13.17–13.18 (pp. 254–256). Ch. 13 cites the dihedral formula as "(9.10)"; in the rewritten ch. 9 it is §9.4, eq. 9.16–9.18. In §13.2 "Figure 13.3 (bottom left/right)" means Fig. 13.5. Slides: <code>course_site/12 Mesh Optimization and Visualization/02581-mesh_optimization.pdf</code>: flips and energies pp. 2–9, remeshing pp. 10–12, dihedral energy pp. 16–17, annealing p. 22, simplification and QEM pp. 26–35.</p>
+
+<div class="pager"><a href="03-laplace-beltrami.html">← The Laplace–Beltrami operator</a><a href="05-kd-tree.html">Next: k-D trees and point location →</a></div>
+</main>
+</body>
+</html>

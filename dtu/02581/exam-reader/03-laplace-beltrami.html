@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>The Laplace–Beltrami operator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Literata:opsz,wght@7..72,400;7..72,600&display=swap">
+<link rel="stylesheet" href="assets/reader.css?v=6">
+<script>window.MathJax={tex:{inlineMath:[['$','$']],displayMath:[['$$','$$']]},svg:{fontCache:'global'}};</script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.min.js"></script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="p"/></marker>
+<marker id="ahb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="pb"/></marker>
+<marker id="ahr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="pr"/></marker>
+<marker id="ahg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="pg"/></marker>
+</defs></svg>
+
+<div class="top"><a href="index.html">← 02581 exam reader</a><span>Friday · chapter 3 of 5</span></div>
+<header class="hero"><div class="in">
+  <span class="chip">Friday</span><span class="chip">Book ch. 10</span><span class="chip">≈ 70 min</span>
+  <h1>The Laplace–Beltrami operator</h1>
+  <p class="lead">One sparse matrix that compares every vertex with its neighbours, using the true shape of the triangles. It smooths meshes, gives them a Fourier transform, and lets heat measure distances along the surface.</p>
+  <p class="meta">This is your exam presentation topic (the week 10–11 spectral / LBO exercise). Read it as conceptual background; the 5-minute talk itself is built on Sunday. Uses the 1-ring (chapter 1) and the mean curvature normal (chapter 2).</p>
+  <nav class="toc"><a href="#laplace"><span class="num">3.1</span> The 1D Laplacian</a><a href="#umbrella"><span class="num">3.2</span> Umbrella operator</a><a href="#lbo"><span class="num">3.3</span> LBO via mean curvature</a><a href="#matrix"><span class="num">3.4</span> Matrix form</a><a href="#flow"><span class="num">3.5</span> Mean curvature flow</a><a href="#eigen"><span class="num">3.6</span> Eigenvectors</a><a href="#spectral"><span class="num">3.7</span> Spectral processing</a><a href="#heat"><span class="num">3.8</span> Heat kernel and ADF</a><a href="#distance"><span class="num">3.9</span> Heat method</a><a href="#minute"><span class="num">3.10</span> One-minute version</a><a href="#qa"><span class="num">3.11</span> Questions</a></nav>
+</div></header>
+
+<main>
+<div class="scope">
+  <div class="on"><h4>On the exam (reading list)</h4><ul>
+    <li>The plain Laplace operator (umbrella), which ignores the metric, i.e. the triangle shapes</li>
+    <li>The LBO defined through the mean curvature normal; the LBO on a triangle mesh as a matrix</li>
+    <li>Smoothing by mean curvature flow, explicit and implicit</li>
+    <li>Finding a subset of the eigenvectors efficiently</li>
+    <li>Spectral analysis: projecting the geometry on eigenvectors, smoothing, boosting features; the auto diffusion function</li>
+    <li>Approximating the heat kernel with eigenvectors and using it for a distance function from a point</li></ul></div>
+  <div class="off"><h4>Skip</h4><ul>
+    <li>The finite-element derivation and the stiffness/mass matrices (§10.2.1): one sentence below is enough</li>
+    <li>Harmonic functions, Laplace's equation and parametrization (§10.3.2), except the Poisson solve the heat method needs</li>
+    <li>Functional maps (§10.3.5)</li>
+    <li>Boundary conditions (§10.2.3.1, §10.2.5.2): not named on the list; gist only: "do nothing" keeps the boundary rows (Neumann), "fix" zeroes them so boundary vertices stay put (Dirichlet)</li>
+    <li>Book chapter 11 (Taubin, feature-preserving smoothing): not on the 2026 list. No exercise code.</li></ul></div>
+</div>
+
+<h2 id="laplace"><span class="num">3.1</span> Start in 1D: the Laplacian compares you with your neighbours</h2>
+<p>Picture a row of fence posts of uneven height. Ask each post one question: "are you sticking up above your two neighbours, or sagging below them?" The answer, post by post, is the <b>discrete Laplacian</b>. Smoothing is then obvious: nudge every post toward the average of its neighbours.</p>
+<p>For a function of one variable the Laplacian is just the second derivative. Sample $f$ at spacing $h$, so $f_i = f(ih)$. Adding the Taylor expansions of $f(x+h)$ and $f(x-h)$ cancels the first derivatives and leaves the <b>second difference</b>:</p>
+$$(Lf)_i \;=\; \frac{f_{i-1} - 2f_i + f_{i+1}}{h^2} \;=\; \frac{2}{h^2}\Big(\underbrace{\tfrac12\,(f_{i-1}+f_{i+1})}_{\text{average of neighbours}} - f_i\Big).$$
+<p>The left form is the textbook formula; the right form is the same thing said out loud: "average of my neighbours minus me", scaled by $2/h^2$. At a peak $f_i$ sits above the average, so $(Lf)_i &lt; 0$; in a valley it is positive; on a straight line it is exactly zero. Keep that last fact in mind: <b>the Laplacian of a linear function is zero</b>. It is the test the umbrella operator will fail.</p>
+
+<figure class="wb">
+<svg viewBox="0 0 560 285" role="img" aria-label="A sampled function with a peak at sample i. The dashed chord between the two neighbours has its midpoint, the average of the neighbours, below f_i; the red arrow from f_i down to that average is what the discrete Laplacian measures.">
+  <line x1="30" y1="200" x2="530" y2="200" class="lt"/>
+  <g class="lt"><line x1="50" y1="200" x2="50" y2="136.2"/><line x1="105" y1="200" x2="105" y2="115.9"/><line x1="160" y1="200" x2="160" y2="110.4"/><line x1="215" y1="200" x2="215" y2="89.6"/><line x1="270" y1="200" x2="270" y2="63.9"/><line x1="325" y1="200" x2="325" y2="101.9"/><line x1="380" y1="200" x2="380" y2="121.5"/><line x1="435" y1="200" x2="435" y2="113.7"/><line x1="490" y1="200" x2="490" y2="123.1"/></g>
+  <polyline points="39.0,136.2 44.5,133.7 50.0,131.2 55.5,128.8 61.0,126.3 66.5,123.9 72.0,121.6 77.5,119.4 83.0,117.4 88.5,115.5 94.0,113.8 99.5,112.2 105.0,110.9 110.5,109.7 116.0,108.8 121.5,108.0 127.0,107.4 132.5,106.9 138.0,106.6 143.5,106.3 149.0,106.1 154.5,105.8 160.0,105.4 165.5,104.8 171.0,104.0 176.5,102.9 182.0,101.5 187.5,99.7 193.0,97.5 198.5,94.8 204.0,91.7 209.5,88.3 215.0,84.6 220.5,80.7 226.0,76.7 231.5,72.8 237.0,69.1 242.5,65.7 248.0,62.8 253.5,60.6 259.0,59.2 264.5,58.6 270.0,58.9 275.5,60.1 281.0,62.2 286.5,65.1 292.0,68.7 297.5,72.9 303.0,77.5 308.5,82.4 314.0,87.4 319.5,92.3 325.0,96.9 330.5,101.3 336.0,105.1 341.5,108.5 347.0,111.3 352.5,113.5 358.0,115.1 363.5,116.1 369.0,116.7 374.5,116.8 380.0,116.5 385.5,116.0 391.0,115.2 396.5,114.3 402.0,113.2 407.5,112.2 413.0,111.2 418.5,110.3 424.0,109.6 429.5,109.0 435.0,108.7 440.5,108.5 446.0,108.6 451.5,109.0 457.0,109.6 462.5,110.4 468.0,111.5 473.5,112.9 479.0,114.4 484.5,116.2 490.0,118.1 495.5,120.2 501.0,122.4" class="lt"/>
+  <circle cx="50" cy="131.2" r="4" class="pgrey"/><circle cx="105" cy="110.9" r="4" class="pgrey"/><circle cx="160" cy="105.4" r="4" class="pgrey"/><circle cx="380" cy="116.5" r="4" class="pgrey"/><circle cx="435" cy="108.7" r="4" class="pgrey"/><circle cx="490" cy="118.1" r="4" class="pgrey"/>
+  <line x1="215" y1="84.6" x2="325" y2="96.9" class="lb d"/>
+  <circle cx="215" cy="84.6" r="6" class="pb"/><circle cx="325" cy="96.9" r="6" class="pb"/>
+  <circle cx="270" cy="58.9" r="6.5" class="p"/>
+  <circle cx="270" cy="90.8" r="4" class="pb"/>
+  <line x1="270" y1="66.9" x2="270" y2="85.8" class="lr" marker-end="url(#ahr)"/>
+  <text x="258" y="50.9" text-anchor="end">fᵢ</text>
+  <text x="205" y="78.6" text-anchor="end">fᵢ₋₁</text>
+  <text x="334" y="89.9">fᵢ₊₁</text>
+  <text x="264" y="118" text-anchor="end" class="b">average</text>
+  <text x="292" y="40" class="r">(Lf)ᵢ ∝ average − fᵢ</text>
+  <line x1="380" y1="185" x2="435" y2="185" class="l" marker-start="url(#ah)" marker-end="url(#ah)"/>
+  <text x="407" y="179" text-anchor="middle" class="i">h</text>
+  <text x="215" y="218" text-anchor="middle" class="s">i−1</text><text x="270" y="218" text-anchor="middle" class="s">i</text><text x="325" y="218" text-anchor="middle" class="s">i+1</text>
+  <text x="30" y="250">(Lf)ᵢ = (fᵢ₋₁ − 2fᵢ + fᵢ₊₁) / h²  =  (2/h²) · (average − fᵢ)</text>
+  <text x="30" y="273" class="s">peak: (Lf)ᵢ &lt; 0 · valley: (Lf)ᵢ &gt; 0 · straight line: (Lf)ᵢ = 0</text>
+</svg>
+<figcaption><span class="num">Fig. 3.1</span> <b>Draw:</b> a wavy curve with sample dots; pick a peak and its two neighbours; join the neighbours with a dashed chord, mark its midpoint, and draw the red arrow from the peak down to it. <b>Say:</b> "The Laplacian at a sample is how far the neighbours' average lies from it. Smoothing moves the sample along that arrow."</figcaption>
+</figure>
+
+<p>With one row per sample this is a matrix: $h^2L_{ij} = 1$ if $j = i\pm1$, $-2$ if $j = i$, and $0$ otherwise (indices wrap around for a closed curve). "Apply the Laplacian" now means "multiply by $L$". The book's first smoothing scheme (eq. 10.1) is</p>
+$$\mathbf p_{\text{smooth}} = (I + \alpha L)\,\mathbf p, \qquad \alpha \le 0.5 \;\;(h = 1),$$
+<p>where $\mathbf p$ holds the points of a closed curve. With $\alpha = 0.5$ each point is replaced by the average of its two neighbours. Repeat it and a noisy curve becomes smooth, and also smaller (Fig. 10.2); we will see why.</p>
+
+<h3><span class="num">3.1.1</span> Eigenvectors are vibration modes</h3>
+<p>A plucked guitar string vibrates as a mix of standing waves: the fundamental (one hump), the octave (two humps), and so on. Each of these shapes is special: the second derivative only rescales it,</p>
+$$\frac{d^2}{dx^2}\sin(nx) = -n^2\sin(nx).$$
+<p>A function that an operator merely rescales is an <b>eigenfunction</b>, and the factor is its <b>eigenvalue</b>. Peter's handout derives exactly this from the wave equation: clamping both ends of a string of length $\pi$ leaves only $\sin(nx)$, $n = 1, 2, \dots$, and any shape of the string is a sum of them (a Fourier series).</p>
+
+<figure class="wb">
+<svg viewBox="0 0 560 296" role="img" aria-label="The first four vibration modes of a string clamped at both ends: sin x, sin 2x, sin 3x, sin 4x, with eigenvalues 1, 4, 9 and 16. More humps means a larger eigenvalue, that is a higher frequency.">
+  <line x1="70" y1="52" x2="330" y2="52" class="lt d"/>
+  <polyline points="70.0,52.0 76.5,53.7 83.0,55.4 89.5,57.1 96.0,58.8 102.5,60.4 109.0,62.0 115.5,63.5 122.0,64.9 128.5,66.3 135.0,67.6 141.5,68.7 148.0,69.8 154.5,70.8 161.0,71.6 167.5,72.3 174.0,72.9 180.5,73.4 187.0,73.7 193.5,73.9 200.0,74.0 206.5,73.9 213.0,73.7 219.5,73.4 226.0,72.9 232.5,72.3 239.0,71.6 245.5,70.8 252.0,69.8 258.5,68.7 265.0,67.6 271.5,66.3 278.0,64.9 284.5,63.5 291.0,62.0 297.5,60.4 304.0,58.8 310.5,57.1 317.0,55.4 323.5,53.7 330.0,52.0" class="lt"/>
+  <polyline points="70.0,52.0 76.5,50.3 83.0,48.6 89.5,46.9 96.0,45.2 102.5,43.6 109.0,42.0 115.5,40.5 122.0,39.1 128.5,37.7 135.0,36.4 141.5,35.3 148.0,34.2 154.5,33.2 161.0,32.4 167.5,31.7 174.0,31.1 180.5,30.6 187.0,30.3 193.5,30.1 200.0,30.0 206.5,30.1 213.0,30.3 219.5,30.6 226.0,31.1 232.5,31.7 239.0,32.4 245.5,33.2 252.0,34.2 258.5,35.3 265.0,36.4 271.5,37.7 278.0,39.1 284.5,40.5 291.0,42.0 297.5,43.6 304.0,45.2 310.5,46.9 317.0,48.6 323.5,50.3 330.0,52.0" class="lb"/>
+  <circle cx="70" cy="52" r="4.5" class="p"/><circle cx="330" cy="52" r="4.5" class="p"/>
+  <text x="350" y="57">sin(x)</text><text x="430" y="57" class="b">λ = 1</text>
+  <line x1="70" y1="116" x2="330" y2="116" class="lt d"/>
+  <polyline points="70.0,116.0 76.5,119.4 83.0,122.8 89.5,126.0 96.0,128.9 102.5,131.6 109.0,133.8 115.5,135.6 122.0,136.9 128.5,137.7 135.0,138.0 141.5,137.7 148.0,136.9 154.5,135.6 161.0,133.8 167.5,131.6 174.0,128.9 180.5,126.0 187.0,122.8 193.5,119.4 200.0,116.0 206.5,112.6 213.0,109.2 219.5,106.0 226.0,103.1 232.5,100.4 239.0,98.2 245.5,96.4 252.0,95.1 258.5,94.3 265.0,94.0 271.5,94.3 278.0,95.1 284.5,96.4 291.0,98.2 297.5,100.4 304.0,103.1 310.5,106.0 317.0,109.2 323.5,112.6 330.0,116.0" class="lt"/>
+  <polyline points="70.0,116.0 76.5,112.6 83.0,109.2 89.5,106.0 96.0,103.1 102.5,100.4 109.0,98.2 115.5,96.4 122.0,95.1 128.5,94.3 135.0,94.0 141.5,94.3 148.0,95.1 154.5,96.4 161.0,98.2 167.5,100.4 174.0,103.1 180.5,106.0 187.0,109.2 193.5,112.6 200.0,116.0 206.5,119.4 213.0,122.8 219.5,126.0 226.0,128.9 232.5,131.6 239.0,133.8 245.5,135.6 252.0,136.9 258.5,137.7 265.0,138.0 271.5,137.7 278.0,136.9 284.5,135.6 291.0,133.8 297.5,131.6 304.0,128.9 310.5,126.0 317.0,122.8 323.5,119.4 330.0,116.0" class="lb"/>
+  <circle cx="70" cy="116" r="4.5" class="p"/><circle cx="330" cy="116" r="4.5" class="p"/><circle cx="200.0" cy="116" r="3" class="pgrey"/>
+  <text x="350" y="121">sin(2x)</text><text x="430" y="121" class="b">λ = 4</text>
+  <line x1="70" y1="180" x2="330" y2="180" class="lt d"/>
+  <polyline points="70.0,180.0 76.5,185.1 83.0,190.0 89.5,194.3 96.0,197.8 102.5,200.3 109.0,201.7 115.5,201.9 122.0,200.9 128.5,198.8 135.0,195.6 141.5,191.5 148.0,186.8 154.5,181.7 161.0,176.6 167.5,171.6 174.0,167.1 180.5,163.3 187.0,160.4 193.5,158.6 200.0,158.0 206.5,158.6 213.0,160.4 219.5,163.3 226.0,167.1 232.5,171.6 239.0,176.6 245.5,181.7 252.0,186.8 258.5,191.5 265.0,195.6 271.5,198.8 278.0,200.9 284.5,201.9 291.0,201.7 297.5,200.3 304.0,197.8 310.5,194.3 317.0,190.0 323.5,185.1 330.0,180.0" class="lt"/>
+  <polyline points="70.0,180.0 76.5,174.9 83.0,170.0 89.5,165.7 96.0,162.2 102.5,159.7 109.0,158.3 115.5,158.1 122.0,159.1 128.5,161.2 135.0,164.4 141.5,168.5 148.0,173.2 154.5,178.3 161.0,183.4 167.5,188.4 174.0,192.9 180.5,196.7 187.0,199.6 193.5,201.4 200.0,202.0 206.5,201.4 213.0,199.6 219.5,196.7 226.0,192.9 232.5,188.4 239.0,183.4 245.5,178.3 252.0,173.2 258.5,168.5 265.0,164.4 271.5,161.2 278.0,159.1 284.5,158.1 291.0,158.3 297.5,159.7 304.0,162.2 310.5,165.7 317.0,170.0 323.5,174.9 330.0,180.0" class="lb"/>
+  <circle cx="70" cy="180" r="4.5" class="p"/><circle cx="330" cy="180" r="4.5" class="p"/><circle cx="156.7" cy="180" r="3" class="pgrey"/><circle cx="243.3" cy="180" r="3" class="pgrey"/>
+  <text x="350" y="185">sin(3x)</text><text x="430" y="185" class="b">λ = 9</text>
+  <line x1="70" y1="244" x2="330" y2="244" class="lt d"/>
+  <polyline points="70.0,244.0 76.5,250.8 83.0,256.9 89.5,261.8 96.0,264.9 102.5,266.0 109.0,264.9 115.5,261.8 122.0,256.9 128.5,250.8 135.0,244.0 141.5,237.2 148.0,231.1 154.5,226.2 161.0,223.1 167.5,222.0 174.0,223.1 180.5,226.2 187.0,231.1 193.5,237.2 200.0,244.0 206.5,250.8 213.0,256.9 219.5,261.8 226.0,264.9 232.5,266.0 239.0,264.9 245.5,261.8 252.0,256.9 258.5,250.8 265.0,244.0 271.5,237.2 278.0,231.1 284.5,226.2 291.0,223.1 297.5,222.0 304.0,223.1 310.5,226.2 317.0,231.1 323.5,237.2 330.0,244.0" class="lt"/>
+  <polyline points="70.0,244.0 76.5,237.2 83.0,231.1 89.5,226.2 96.0,223.1 102.5,222.0 109.0,223.1 115.5,226.2 122.0,231.1 128.5,237.2 135.0,244.0 141.5,250.8 148.0,256.9 154.5,261.8 161.0,264.9 167.5,266.0 174.0,264.9 180.5,261.8 187.0,256.9 193.5,250.8 200.0,244.0 206.5,237.2 213.0,231.1 219.5,226.2 226.0,223.1 232.5,222.0 239.0,223.1 245.5,226.2 252.0,231.1 258.5,237.2 265.0,244.0 271.5,250.8 278.0,256.9 284.5,261.8 291.0,264.9 297.5,266.0 304.0,264.9 310.5,261.8 317.0,256.9 323.5,250.8 330.0,244.0" class="lb"/>
+  <circle cx="70" cy="244" r="4.5" class="p"/><circle cx="330" cy="244" r="4.5" class="p"/><circle cx="135.0" cy="244" r="3" class="pgrey"/><circle cx="200.0" cy="244" r="3" class="pgrey"/><circle cx="265.0" cy="244" r="3" class="pgrey"/>
+  <text x="350" y="249">sin(4x)</text><text x="430" y="249" class="b">λ = 16</text>
+  <line x1="530" y1="40" x2="530" y2="252" class="lg" marker-end="url(#ahg)"/>
+  <text x="520" y="150" text-anchor="middle" class="g" transform="rotate(-90 520 150)">higher frequency</text>
+  <text x="70" y="289" class="s">clamped ends = mode shapes of a guitar string; −(sin nx)″ = n² sin nx</text>
+</svg>
+<figcaption><span class="num">Fig. 3.2</span> <b>Draw:</b> four strings between two dots, with one, two, three and four humps (the grey mirror image shows the string swinging). Write λ = 1, 4, 9, 16 beside them. <b>Say:</b> "The eigenvectors of the Laplacian are the vibration modes; the eigenvalue tells how fast the mode wiggles. Small eigenvalue, smooth mode."</figcaption>
+</figure>
+
+<p>The matrix $L$ behaves the same way. For a ring of 342 samples (book Fig. 10.1) the first eigenvector is constant with eigenvalue 0, and then come sampled sines and cosines in pairs with eigenvalues (of $L$) $-(2\pi/342)^2$, $-(4\pi/342)^2$, … Three facts carry straight over to meshes:</p>
+<ul>
+  <li><b>Eigenvalue = frequency.</b> Small $|\lambda|$ means a slow, smooth wave; large $|\lambda|$ a fast wiggle.</li>
+  <li><b>Orthogonal basis.</b> $L$ is symmetric, so its eigenvectors are orthogonal. Any signal is a sum of modes, and the amount of mode $k$ is a simple projection (a dot product); no linear system to solve. That is the Fourier transform.</li>
+  <li><b>Trust the low end.</b> A grid cannot represent a wiggle at its own spacing, so the lowest modes of $L$ are accurate and the highest are not (Peter's warning). Everything we do relies on the low end.</li>
+</ul>
+
+<div class="key">
+<p><b>Sign convention used on this whole page</b> (the book's)</p>
+<p>$L$ has <b>positive off-diagonal weights</b> and each <b>row sums to zero</b>, so $Lf$ is negative at a peak, as above.</p>
+<p>Eigenvalues are always quoted for $-L$: $\;-L\,\mathbf e_k = \lambda_k\mathbf e_k$ with $0 = \lambda_0 \le \lambda_1 \le \dots$ (book §10.2.5). For the string, $\lambda = n^2$.</p>
+<p>So one smoothing step $(I + \alpha L)$ multiplies mode $k$ by $1 - \alpha\lambda_k$: the higher the frequency, the more it is reduced. That is why Laplacian smoothing removes noise.</p>
+</div>
+
+<h2 id="umbrella"><span class="num">3.2</span> On a mesh: the umbrella operator</h2>
+<p>A curve gives each point one neighbour on each side. A mesh vertex has a whole ring of neighbours, and the number varies. The simplest generalisation (eq. 10.2) averages over the 1-ring:</p>
+$$L_{ij} = \begin{cases} 1/|N_i| &amp; j \in N_i\\ -1 &amp; j = i\\ 0 &amp; \text{otherwise}\end{cases}
+\qquad\Longrightarrow\qquad
+(L\mathbf p)_i = \underbrace{\frac{1}{|N_i|}\sum_{j\in N_i}\mathbf p_j}_{\text{centroid of the 1-ring}} - \;\mathbf p_i .$$
+<p>Here $N_i$ is the 1-ring of vertex $i$ and $|N_i|$ its valence. It is called the <b>umbrella operator</b> because every neighbour gets the same weight, like the equal ribs of an umbrella. $(L\mathbf p)_i$ is simply the vector from the vertex to the centroid of its neighbours, and smoothing with (10.1) moves every vertex part of the way there.</p>
+<p>In practice (Fig. 10.4) this removes noise and also evens out the triangles, which often gives a nicer triangulation, but the mesh <b>shrinks</b> noticeably. The deeper problem is that it uses only <b>connectivity</b> (who is connected to whom) and ignores the <b>metric</b>: edge lengths, angles, triangle sizes. Taubin pointed out that it is a true Laplacian only for one particular parametrization. The symptom: on a perfectly <b>flat</b> patch with irregular triangles the umbrella vector is not zero, so "smoothing" slides vertices sideways although there is nothing to smooth (left panel of the figure in the next section). A real Laplacian of the coordinates of a flat surface must be zero, just as the second derivative of a straight line is zero.</p>
+
+<h2 id="lbo"><span class="num">3.3</span> The Laplace–Beltrami operator, through mean curvature</h2>
+<p>In the plane the Laplacian is the divergence of the gradient (eq. 10.4):</p>
+$$\Delta f = \nabla\cdot\nabla f = \frac{\partial^2 f}{\partial x^2} + \frac{\partial^2 f}{\partial y^2}.$$
+<p>The <b>Laplace–Beltrami operator (LBO)</b> is the same operator for a function $f$ that lives on a curved surface, with derivatives measured along the surface. It is <b>intrinsic</b>: it depends on the surface, not on how the surface happens to be triangulated.</p>
+
+<h3><span class="num">3.3.1</span> The key fact: the LBO of the position is the mean curvature normal</h3>
+<p>Put the origin at a surface point $\mathbf p$, let the tangent plane be the $uv$-plane and align $u$, $v$ with the principal directions. Let the $z$-axis point to the side the surface bends <b>towards</b> (inward on a convex shape), so that $\kappa_1, \kappa_2 &gt; 0$ on a ball. Near $\mathbf p$ the surface is a height field (eq. 10.27):</p>
+$$x = u,\qquad y = v,\qquad z = \tfrac12\left(\kappa_1u^2 + \kappa_2v^2\right) + \dots$$
+<p>$\kappa_1, \kappa_2$ are the principal curvatures and $H = \tfrac12(\kappa_1+\kappa_2)$ is the mean curvature (chapter 2). In these coordinates the metric is the identity up to second-order terms, so at $\mathbf p$ the LBO is just $f_{uu} + f_{vv}$ (eq. 10.30). Apply it to the three coordinate functions: $\Delta x = 0$, $\Delta y = 0$, $\Delta z = \kappa_1 + \kappa_2 = 2H$ (eq. 10.31). So $\Delta\mathbf x = 2H\hat{\mathbf z}$, and since the outward normal is $\mathbf n = -\hat{\mathbf z}$, this is the book's Lemma 1 (the book's proof, pp. 186–187, skips this sign flip):</p>
+<div class="key">
+$$\Delta\mathbf x = -2H\mathbf n \qquad\text{(eq. 10.32)}$$
+<p>$\Delta\mathbf x$: the LBO applied to the position, each coordinate separately. $H$: mean curvature. $\mathbf n$: unit <b>outward</b> normal. With this convention $H &gt; 0$ on a convex shape (a sphere of radius $R$ has $H = 1/R$), and the minus sign says that $\Delta\mathbf x$ <b>points inward</b>: the surface bends away from its outward normal.</p>
+</div>
+<p>Why this helps: we already know how to compute the mean curvature normal on a mesh, as the <b>gradient of area</b>. The book's rubber-sheet picture: hold a small rubber patch by a handle at $\mathbf p$ and pull. The direction in which pulling grows the area fastest, per unit of area, is the mean curvature normal:</p>
+$$2H\mathbf n = \lim_{A\to 0}\frac{\nabla A}{A}.$$
+<p>On a mesh the natural patch is the <b>1-ring</b> of vertex $i$, and the handle is $\mathbf p_i$ itself.</p>
+
+<h3><span class="num">3.3.2</span> From the 1-ring area to the cotan formula</h3>
+<ol>
+  <li><b>Split the area.</b> The 1-ring area is the sum of the areas of the triangles around $i$, so its gradient is the sum of their gradients (eqs. 10.33–10.34).</li>
+  <li><b>One triangle.</b> Area $= \tfrac12\,b\,h$, where the base $b$ is the edge opposite $\mathbf p_i$ and $h$ the height. Sliding $\mathbf p_i$ parallel to the base changes nothing; moving it away from the base increases $h$ at rate 1. So $\nabla_{\mathbf p_i}A$ is <b>perpendicular to the opposite edge</b>, pointing away from it, with length $\tfrac12|b|$.</li>
+  <li><b>Rewrite with angles.</b> Expressing that vector through the two edges leaving $\mathbf p_i$ (dot products become cosines, cross products sines) gives eq. 10.40: $\;\nabla_{\mathbf p_i}A = -\tfrac12\big[\cot\theta_k\,(\mathbf p_j - \mathbf p_i) + \cot\theta_j\,(\mathbf p_k - \mathbf p_i)\big]$, where $\theta_j$, $\theta_k$ are the angles at the other two corners. Each edge out of $\mathbf p_i$ is weighted by the cotangent of the angle <b>opposite</b> it.</li>
+  <li><b>Sum over the 1-ring.</b> Every spoke $ij$ lies in two triangles, so it collects two cotangents, of the angles $\alpha_{ij}$ and $\beta_{ij}$ opposite it (eq. 10.41):
+  $$\nabla A_i^{\text{1-ring}} = -\tfrac12\sum_{j\in N_i}\left(\cot\alpha_{ij} + \cot\beta_{ij}\right)(\mathbf p_j - \mathbf p_i).$$</li>
+  <li><b>Divide by the vertex's area.</b> $\Delta\mathbf p_i = -2H\mathbf n_i = -\nabla A_i^{\text{1-ring}}/A_i$ (eq. 10.42). Why $A_i$ and not the whole 1-ring area? Each triangle is shared by three vertices, so each vertex owns one third of it: the <b>barycentric area</b> $A_i = \tfrac13\sum A_{\text{tri}}$ (or the more precise mixed area of chapter 2).</li>
+</ol>
+
+<figure class="wb wide">
+<div class="grid2">
+<svg viewBox="0 0 300 265" role="img" aria-label="One row of the cotan Laplacian: for the spoke from i to j, the weight is cot alpha plus cot beta, the angles opposite the edge in its two triangles; the row is divided by the vertex area A_i, a third of each triangle around i.">
+  <polygon points="204.0,118.0 201.0,89.7 172.5,75.6 148.4,60.9 125.0,74.7 100.0,88.0 100.0,116.3 100.1,143.4 125.1,157.9 149.0,174.0 173.5,162.1 201.6,147.4" class="fb"/>
+  <polygon points="258.0,118.0 195.1,33.2 100.0,31.4 50.1,114.5 100.2,197.7 196.9,206.3" class="l"/>
+  <g class="lt"><line x1="150" y1="118" x2="195.1" y2="33.2"/><line x1="150" y1="118" x2="100.0" y2="31.4"/><line x1="150" y1="118" x2="50.1" y2="114.5"/><line x1="150" y1="118" x2="100.2" y2="197.7"/><line x1="150" y1="118" x2="196.9" y2="206.3"/></g>
+  <line x1="150" y1="118" x2="258.0" y2="118.0" class="lr"/>
+  <path d="M185.7,50.9 A20,20 0 0,0 207.0,49.3" class="lb"/><path d="M187.6,188.6 A20,20 0 0,1 208.3,189.8" class="lb"/>
+  <circle cx="150" cy="118" r="6" class="p"/><circle cx="258.0" cy="118.0" r="5" class="pr"/>
+  <circle cx="195.1" cy="33.2" r="4.5" class="pgrey"/><circle cx="196.9" cy="206.3" r="4.5" class="pgrey"/>
+  <text x="197.5" y="71.1" text-anchor="middle" class="b">αᵢⱼ</text>
+  <text x="198.9" y="178.4" text-anchor="middle" class="b">βᵢⱼ</text>
+  <text x="126" y="137" class="i">i</text>
+  <text x="267.0" y="123.0" class="i">j</text>
+  <text x="150" y="163" text-anchor="middle" class="b">Aᵢ</text>
+  <text x="150" y="240" text-anchor="middle" class="h">wᵢⱼ = cot αᵢⱼ + cot βᵢⱼ</text>
+  <text x="150" y="258" text-anchor="middle" class="s">shaded: Aᵢ = 1/3 of each triangle at i</text>
+</svg>
+<svg viewBox="0 0 300 265" role="img" aria-label="Area gradient of one triangle with respect to its corner p_i: sliding p_i parallel to the opposite edge leaves the area unchanged, so the gradient is perpendicular to that edge, with length half the edge length.">
+  <polygon points="150.0,70.0 35.0,200.0 268.0,186.0" class="l"/>
+  <line x1="35" y1="200" x2="268" y2="186" class="lr"/>
+  <line x1="55.2" y1="75.7" x2="244.8" y2="64.3" class="lt d"/>
+  <line x1="150" y1="70" x2="157.4" y2="192.6" class="lt d"/>
+  <polyline points="148.4,193.2 147.8,184.2 156.8,183.7" class="lt"/>
+  <line x1="150" y1="64" x2="147.2" y2="24.1" class="lb" marker-end="url(#ahb)"/>
+  <circle cx="150" cy="70" r="6" class="p"/><circle cx="35" cy="200" r="4.5" class="pgrey"/><circle cx="268" cy="186" r="4.5" class="pgrey"/>
+  <text x="157" y="36" class="b">∇A (length ½|b|)</text>
+  <text x="124" y="62" class="i">pᵢ</text>
+  <text x="162" y="136" class="i">h</text>
+  <text x="18" y="96" class="s">slide parallel:</text><text x="18" y="110" class="s">area unchanged</text>
+  <text x="152" y="217" text-anchor="middle" class="r">base b (edge opposite pᵢ)</text>
+  <text x="150" y="250" text-anchor="middle" class="s">area = ½ · b · h, so only h matters</text>
+</svg>
+</div>
+<figcaption><span class="num">Fig. 3.3</span> <b>Draw (left):</b> a 1-ring, one spoke $ij$ in red, the two triangles beside it, and arcs for the angles $\alpha_{ij}$, $\beta_{ij}$ at the far corners; shade the vertex area around $i$. <b>Draw (right):</b> one triangle, its base in red, and the blue arrow at $\mathbf p_i$ perpendicular to the base. <b>Say:</b> "Moving a corner parallel to the opposite edge keeps the area; moving it away grows it. Summing these gradients over the 1-ring gives, per spoke, cot α plus cot β, and dividing by the vertex area gives the Laplace–Beltrami operator."</figcaption>
+</figure>
+
+<div class="key">
+<p><b>The cotan LBO</b> (eq. 10.44, the same matrix as eq. 10.25)</p>
+$$L_{ij} = \begin{cases}\dfrac{\cot\alpha_{ij} + \cot\beta_{ij}}{2A_i} &amp; j\in N_i\\[6pt] -\sum_{k\in N_i}L_{ik} &amp; j = i\\[4pt] 0 &amp; \text{otherwise}\end{cases}$$
+$$(L\mathbf f)_i = \frac{1}{2A_i}\sum_{j\in N_i}\left(\cot\alpha_{ij} + \cot\beta_{ij}\right)(f_j - f_i)$$
+<p>$\alpha_{ij}, \beta_{ij}$: the two angles opposite edge $ij$. $A_i$: area belonging to vertex $i$. The diagonal makes every row sum to zero. Applied to positions: $L\mathbf p = -2H\mathbf n$ at every vertex; chapter 2's mean curvature normal $\mathbf H(\mathbf p_i) = H\mathbf n$ (eq. 9.12) is $-\tfrac12(L\mathbf p)_i$.</p>
+</div>
+
+<p>Read the row as the umbrella operator with better weights: still "weighted average of neighbours minus me", but each spoke's weight now depends on the shape of the two triangles beside it, and the sum is divided by an area. The division does what $1/h^2$ did in 1D: the cotan sum is a total over the vertex's region, and dividing by the region's area turns it into a value per unit area. The same matrix also comes out of a finite-element derivation with "teepee tent" hat functions (§10.2.1); the book shows the two routes agree, and you only need the curvature route.</p>
+
+<h3><span class="num">3.3.3</span> Why the metric matters</h3>
+<ul>
+  <li><b>Rows sum to zero</b>, so $L\mathbf 1 = \mathbf 0$: adding a constant to $f$ changes nothing, exactly like a derivative.</li>
+  <li><b>Zero on a flat 1-ring.</b> If the 1-ring is flat, sliding $\mathbf p_i$ within the plane does not change the 1-ring area, so the gradient, and hence $L\mathbf p_i$, is zero (chapter 2: "if the 1-ring is flat, the mean curvature normal is 0"). The umbrella operator fails this test.</li>
+  <li><b>Stretched edges get small weights.</b> A long spoke typically sits opposite wide angles, whose cotangents are small.</li>
+</ul>
+
+<figure class="wb wide">
+<div class="grid2">
+<svg viewBox="0 0 300 265" role="img" aria-label="Umbrella operator on a flat, stretched 1-ring: the centre vertex is pulled to the centroid of its neighbours, so it slides sideways even though the patch is flat.">
+  <polygon points="255.0,113.0 185.0,30.5 75.0,60.5 42.5,118.0 72.5,173.0 190.0,203.0" class="l"/>
+  <g class="lt"><line x1="100" y1="118" x2="255.0" y2="113.0"/><line x1="100" y1="118" x2="185.0" y2="30.5"/><line x1="100" y1="118" x2="75.0" y2="60.5"/><line x1="100" y1="118" x2="42.5" y2="118.0"/><line x1="100" y1="118" x2="72.5" y2="173.0"/><line x1="100" y1="118" x2="190.0" y2="203.0"/></g><circle cx="255.0" cy="113.0" r="4.5" class="pgrey"/><circle cx="185.0" cy="30.5" r="4.5" class="pgrey"/><circle cx="75.0" cy="60.5" r="4.5" class="pgrey"/><circle cx="42.5" cy="118.0" r="4.5" class="pgrey"/><circle cx="72.5" cy="173.0" r="4.5" class="pgrey"/><circle cx="190.0" cy="203.0" r="4.5" class="pgrey"/>
+  <circle cx="136.7" cy="116.3" r="4" class="pb"/>
+  <line x1="106" y1="118" x2="131.7" y2="116.5" class="lr" marker-end="url(#ahr)"/>
+  <circle cx="100" cy="118" r="6" class="p"/>
+  <text x="97" y="147" class="i">pᵢ</text>
+  <text x="162" y="160" class="r">Lpᵢ ≠ 0</text>
+  <text x="150" y="232" text-anchor="middle" class="h">Umbrella: all weights 1/|Nᵢ|</text>
+  <text x="150" y="252" text-anchor="middle" class="s">pᵢ slides toward the centroid (blue dot)</text>
+</svg>
+<svg viewBox="0 0 300 265" role="img" aria-label="Cotan weights on the same flat 1-ring: spoke thickness shows the weight; the long stretched spoke gets the smallest weight and the weighted pulls cancel exactly, so the vertex does not move.">
+  <polygon points="255.0,113.0 185.0,30.5 75.0,60.5 42.5,118.0 72.5,173.0 190.0,203.0" class="l"/>
+  <line x1="100" y1="118" x2="255.0" y2="113.0" class="lb" style="stroke-width:1.5"/><line x1="100" y1="118" x2="185.0" y2="30.5" class="lb" style="stroke-width:2.6"/><line x1="100" y1="118" x2="75.0" y2="60.5" class="lb" style="stroke-width:4.5"/><line x1="100" y1="118" x2="42.5" y2="118.0" class="lb" style="stroke-width:3.3"/><line x1="100" y1="118" x2="72.5" y2="173.0" class="lb" style="stroke-width:4.6"/><line x1="100" y1="118" x2="190.0" y2="203.0" class="lb" style="stroke-width:2.6"/><circle cx="255.0" cy="113.0" r="4.5" class="pgrey"/><circle cx="185.0" cy="30.5" r="4.5" class="pgrey"/><circle cx="75.0" cy="60.5" r="4.5" class="pgrey"/><circle cx="42.5" cy="118.0" r="4.5" class="pgrey"/><circle cx="72.5" cy="173.0" r="4.5" class="pgrey"/><circle cx="190.0" cy="203.0" r="4.5" class="pgrey"/>
+  <circle cx="100" cy="118" r="6" class="p"/>
+  <text x="97" y="147" class="i">pᵢ</text>
+  <text x="162" y="160" class="b">Lpᵢ = 0</text>
+  <text x="150" y="232" text-anchor="middle" class="h">Cotan: thicker = larger weight</text>
+  <text x="150" y="252" text-anchor="middle" class="s">weighted pulls cancel on a flat ring</text>
+</svg>
+</div>
+<figcaption><span class="num">Fig. 3.4</span> <b>Draw:</b> the same lopsided, flat 1-ring twice. Left: thin equal spokes and a red arrow from the centre to the neighbours' centroid. Right: spokes as thick as their cotan weights; no arrow. <b>Say:</b> "The patch is flat, so nothing should move. Equal weights still pull the vertex sideways; cotan weights balance exactly." (The weights here are computed: the long spoke gets 0.23, the short ones up to 2.35, and the weighted sum is zero to machine precision.)</figcaption>
+</figure>
+
+<div class="warn"><b>Book and slides differ on details.</b> (1) Eq. 10.43 has two slips: it writes $\Delta\mathbf p_i = -H\mathbf n$, dropping the factor 2, and its right-hand side $-\big(\sum_j L_{ij}\mathbf p_j\big)-L_{ii}\mathbf p_i$ equals $-(L\mathbf p)_i$, the wrong sign. Eqs. 10.42 and 10.45 ($\Delta\mathbf p = L\mathbf p = -2H\mathbf n$) are the consistent ones. (2) The slides (LBO-Smoothing p. 25 and p. 32, which itself says "Check the course notes") divide by the <i>whole</i> 1-ring area instead of $A_i$, one third of it. That scales $L$ by 1/3: harmless for smoothing (it just rescales time steps and eigenvalues), but mean curvature values come out a factor 3 too small. (3) The book's remark on p. 186 that the mean curvature normal "points inwards" for convex shapes refers to $\Delta\mathbf x$; remember the picture instead: $L\mathbf p$ points into a convex shape.</div>
+
+<h2 id="matrix"><span class="num">3.4</span> The LBO as one sparse matrix</h2>
+<p>Because each row is a weighted sum, the LBO of all vertices at once is one matrix product (eq. 10.45): $\Delta\mathbf p = L\mathbf p$. Here $\mathbf p$ is the $n\times3$ matrix of vertex positions (the $x$, $y$ and $z$ columns are treated as three separate functions), and $L$ is $n\times n$ but <b>sparse</b>: a row has only the vertex itself and its roughly six neighbours. Any function on the vertices, a vector $\mathbf f$ of $n$ values, is handled the same way: its LBO is $L\mathbf f$.</p>
+<p>For eigenvectors the book uses a <b>symmetric</b> variant (eq. 10.50):</p>
+$$L_{ij} = \frac{\cot\alpha_{ij} + \cot\beta_{ij}}{2\sqrt{A_iA_j}}\quad (j\in N_i),\qquad L_{ii} = -\sum_{k\in N_i}L_{ik}.$$
+<p>Dividing row $i$ by $A_i$ makes $L_{ij} \ne L_{ji}$ whenever $A_i \ne A_j$; dividing by the geometric mean $\sqrt{A_iA_j}$ restores symmetry, so the eigenvectors are orthogonal in the ordinary dot product, which the Fourier-style basis below needs.</p>
+<p>Three practical cautions from §10.2.4: angles come from an arccos of normalised dot products (eqs. 10.51–10.52), so clamp the argument to $[-1, 1]$; write $\cot\theta = \cos\theta/(\epsilon + \sin\theta)$ so degenerate triangles don't divide by zero; and obtuse angles can make $\cot\alpha_{ij} + \cot\beta_{ij}$ negative, in which case the book recommends setting the entry to zero.</p>
+
+<h2 id="flow"><span class="num">3.5</span> Smoothing: mean curvature flow</h2>
+<p>Think of a soap film: it pulls itself tight, reducing its area, and sharp bumps flatten first. <b>Mean curvature flow</b> does the same to a mesh: every vertex moves along $L\mathbf p_i = -2H\mathbf n_i$, i.e. downhill in area. Since $L\mathbf p = -2H\mathbf n$, the whole flow is one line (eq. 10.46):</p>
+$$\frac{d\mathbf p}{dt} = L\,\mathbf p .$$
+<p>(The book carries an extra constant $\alpha$ here; it only rescales time, so I set $\alpha = 1$.)</p>
+
+<figure class="wb">
+<svg viewBox="0 0 560 200" role="img" aria-label="Left: on a convex piece of surface the outward normal n points up while L p_i = -2H n points inward, so a smoothing step moves the surface inward and it shrinks. Right: on a flat piece H is zero and L p_i is zero, so nothing moves.">
+  <polyline points="6.6,125.2 15.7,119.2 25.0,113.5 34.6,108.2 44.3,103.4 54.3,99.0 64.5,95.1 74.8,91.6 85.3,88.5 95.9,85.9 106.6,83.8 117.4,82.1 128.2,81.0 139.1,80.2 150.0,80.0 160.9,80.2 171.8,81.0 182.6,82.1 193.4,83.8 204.1,85.9 214.7,88.5 225.2,91.6 235.5,95.1 245.7,99.0 255.7,103.4 265.4,108.2 275.0,113.5 284.3,119.2 293.4,125.2" class="lt"/>
+  <polyline points="38.2,164.2 44.0,160.4 50.0,156.8 56.1,153.4 62.3,150.2 68.7,147.3 75.1,144.6 81.6,142.1 88.2,139.8 94.9,137.7 101.6,135.9 108.4,134.4 115.3,133.0 122.2,131.9 129.1,131.1 136.0,130.5 143.0,130.1 150.0,130.0 157.0,130.1 164.0,130.5 170.9,131.1 177.8,131.9 184.7,133.0 191.6,134.4 198.4,135.9 205.1,137.7 211.8,139.8 218.4,142.1 224.9,144.6 231.3,147.3 237.7,150.2 243.9,153.4 250.0,156.8 256.0,160.4 261.8,164.2" class="lg d"/>
+  <polyline points="25.0,113.5 85.3,88.5 150.0,80.0 214.7,88.5 275.0,113.5" class="l"/><circle cx="25.0" cy="113.5" r="4.5" class="pgrey"/><circle cx="85.3" cy="88.5" r="4.5" class="pgrey"/><circle cx="214.7" cy="88.5" r="4.5" class="pgrey"/><circle cx="275.0" cy="113.5" r="4.5" class="pgrey"/>
+  <line x1="150" y1="74" x2="150" y2="36" class="l" marker-end="url(#ah)"/>
+  <line x1="150" y1="86" x2="150" y2="122" class="lb" marker-end="url(#ahb)"/>
+  <circle cx="150" cy="80" r="6" class="p"/>
+  <text x="158" y="46" class="i">n</text>
+  <text x="161" y="116" class="b">Lpᵢ = −2H n</text>
+  <text x="150" y="160" text-anchor="middle" class="g">shrinks</text>
+  <text x="20" y="20" class="h">Convex (H &gt; 0): Lpᵢ points inward</text>
+  <polyline points="345.0,120.0 382.0,120.0 452.0,120.0 478.0,120.0 540.0,120.0" class="l"/><circle cx="345" cy="120" r="4.5" class="pgrey"/><circle cx="382" cy="120" r="4.5" class="pgrey"/><circle cx="478" cy="120" r="4.5" class="pgrey"/><circle cx="540" cy="120" r="4.5" class="pgrey"/>
+  <line x1="452" y1="114" x2="452" y2="76" class="l" marker-end="url(#ah)"/>
+  <circle cx="452" cy="120" r="6" class="p"/>
+  <text x="460" y="86" class="i">n</text>
+  <text x="452" y="146" text-anchor="middle" class="b">Lpᵢ = 0</text>
+  <text x="452" y="166" text-anchor="middle" class="s">no motion, even if spacing is uneven</text>
+  <text x="340" y="20" class="h">Flat (H = 0)</text>
+</svg>
+<figcaption><span class="num">Fig. 3.5</span> <b>Draw:</b> left, an arc of a convex surface with a few vertices, the outward normal up and the blue $L\mathbf p_i$ down, then a dashed smaller arc; right, a flat line with the normal and "$L\mathbf p_i = 0$". <b>Say:</b> "Lp points into a convex shape, so mean curvature flow moves every vertex inward: bumps flatten, but the whole object also shrinks. Flat regions don't move." (The blue arrow is drawn longer than scale.)</figcaption>
+</figure>
+
+<p>To compute the flow we take time steps of size $\delta$, and there are two ways to do it:</p>
+<div class="key">
+<p><b>Explicit</b> (forward Euler, eq. 10.47): use the curvature <i>now</i>.
+$$\mathbf p^{t+\delta} = \mathbf p^t + \delta L\mathbf p^t = (I + \delta L)\,\mathbf p^t$$
+One sparse matrix–vector product per step. This is Laplacian smoothing (10.1) with the cotan $L$.</p>
+<p><b>Implicit</b> (backward Euler, eqs. 10.48–10.49, Desbrun et al.): use the curvature at the <i>new</i> positions.
+$$(I - \delta L)\,\mathbf p^{t+\delta} = \mathbf p^t$$
+One sparse linear solve per step.</p>
+</div>
+
+<h3><span class="num">3.5.1</span> Why explicit smoothing needs a tiny step</h3>
+<p>Look at one eigenvector at a time (Peter's trick). Write each coordinate of the positions as a sum of modes, $\mathbf p = \sum_k c_k\mathbf e_k$. Since $-L\mathbf e_k = \lambda_k\mathbf e_k$,</p>
+$$(I + \delta L)\,\mathbf e_k = (1 - \delta\lambda_k)\,\mathbf e_k ,$$
+<p>so one explicit step multiplies coefficient $c_k$ by $1 - \delta\lambda_k$. For small $\lambda_k$ that is just below 1: gentle smoothing. For a wiggly mode with large $\lambda_k$ the factor drops below 0 (the mode flips sign each step but still shrinks) and, once $\delta\lambda_k &gt; 2$, below $-1$: that mode now <b>grows</b> every step and the mesh grows spikes and explodes. Explicit smoothing is stable only if</p>
+$$\delta &lt; \frac{2}{\lambda_{\max}} .$$
+<p>And $\lambda_{\max}$ is huge: because $L$ divides by an area, it grows like $1/h^2$ for edge length $h$ (in 1D it is exactly $4/h^2$; that is where the book's $\alpha \le 0.5$ for $h = 1$ comes from). So the step must shrink with the <b>square</b> of the edge length: halve the triangle size and you need steps four times smaller, and four times as many. The book's Fig. 10.8: explicit with $\delta = 5\cdot10^{-6}$ is fine, explicit with $\delta = 5\cdot10^{-5}$ is ruined, implicit with the same $5\cdot10^{-5}$ is fine (the slides quote ten times smaller values; only the ratio matters). In your week-10 exercise (as recorded in your earlier notes) the bunny's largest eigenvalue was about $1.3\cdot10^{6}$, so explicit steps above roughly $1.5\cdot10^{-6}$ blow up (a different mesh and scale from the book's figure, so the thresholds are not comparable).</p>
+
+<h3><span class="num">3.5.2</span> Why implicit smoothing is always stable, and always solvable</h3>
+<p>The same trick: $(I - \delta L)\,\mathbf e_k = (1 + \delta\lambda_k)\,\mathbf e_k$, so solving the system <i>divides</i> coefficient $c_k$ by $1 + \delta\lambda_k$. The factor</p>
+$$\frac{1}{1 + \delta\lambda_k} \in (0, 1] \quad\text{for every } \delta &gt; 0$$
+<p>never amplifies anything: the constant mode ($\lambda_0 = 0$) is untouched, high frequencies are damped hardest, and a bigger step simply smooths more. That is <b>unconditional stability</b>.</p>
+
+<figure class="wb">
+<svg viewBox="0 0 560 330" role="img" aria-label="Per-step factor applied to an eigenmode as a function of delta times lambda. Explicit: 1 minus delta lambda, a straight line that drops below minus one when delta lambda exceeds 2, so those modes grow. Implicit: 1 over 1 plus delta lambda, which stays between 0 and 1 for every lambda.">
+  <rect x="80" y="61" width="420" height="140" class="fg"/>
+  <rect x="360" y="201" width="140" height="74" class="fr"/>
+  <g class="lt"><line x1="80" y1="61" x2="500" y2="61" class="lt d"/><line x1="80" y1="201" x2="500" y2="201" class="lt d"/><line x1="80" y1="131" x2="500" y2="131"/><line x1="80" y1="36" x2="80" y2="274"/><line x1="80" y1="274" x2="500" y2="274"/></g>
+  <g class="lt"><line x1="80" y1="274" x2="80" y2="280"/><line x1="220" y1="274" x2="220" y2="280"/><line x1="360" y1="274" x2="360" y2="280"/><line x1="500" y1="274" x2="500" y2="280"/></g>
+  <line x1="360" y1="36" x2="360" y2="274" class="lr d"/>
+  <polyline points="80,61.0 360,201.0" class="l"/>
+  <polyline points="360,201.0 500,271.0" class="lr"/>
+  <polyline points="80.0,61.0 87.0,64.3 94.0,67.4 101.0,70.1 108.0,72.7 115.0,75.0 122.0,77.2 129.0,79.1 136.0,81.0 143.0,82.7 150.0,84.3 157.0,85.8 164.0,87.2 171.0,88.6 178.0,89.8 185.0,91.0 192.0,92.1 199.0,93.2 206.0,94.2 213.0,95.1 220.0,96.0 227.0,96.9 234.0,97.7 241.0,98.4 248.0,99.2 255.0,99.9 262.0,100.6 269.0,101.2 276.0,101.8 283.0,102.4 290.0,103.0 297.0,103.5 304.0,104.1 311.0,104.6 318.0,105.1 325.0,105.5 332.0,106.0 339.0,106.4 346.0,106.9 353.0,107.3 360.0,107.7 367.0,108.0 374.0,108.4 381.0,108.8 388.0,109.1 395.0,109.5 402.0,109.8 409.0,110.1 416.0,110.4 423.0,110.7 430.0,111.0 437.0,111.3 444.0,111.6 451.0,111.8 458.0,112.1 465.0,112.3 472.0,112.6 479.0,112.8 486.0,113.1 493.0,113.3 500.0,113.5" class="lb"/>
+  <text x="372" y="96" class="b">implicit: 1 / (1 + δλ)</text>
+  <text x="100" y="160">explicit: 1 − δλ</text>
+  <text x="496" y="218" text-anchor="end" class="r">explicit</text><text x="496" y="232" text-anchor="end" class="r">blows up</text>
+  <text x="366" y="50" class="r">δλ = 2</text>
+  <text x="380" y="156" class="g">safe: |factor| ≤ 1</text>
+  <text x="70" y="66" text-anchor="end">1</text><text x="70" y="136" text-anchor="end">0</text><text x="70" y="206" text-anchor="end">−1</text><text x="70" y="276" text-anchor="end">−2</text>
+  <text x="80" y="296" text-anchor="middle">0</text><text x="220" y="296" text-anchor="middle">1</text><text x="360" y="296" text-anchor="middle">2</text><text x="500" y="296" text-anchor="middle">3</text>
+  <text x="290" y="322" text-anchor="middle">δλ  (step × eigenvalue; right = higher frequency)</text>
+  <text x="30" y="160" text-anchor="middle" transform="rotate(-90 30 160)">factor per step</text>
+</svg>
+<figcaption><span class="num">Fig. 3.6</span> <b>Draw:</b> horizontal axis δλ from 0 to 3, horizontal lines at 1, 0, −1. The explicit factor is a straight line from 1 down through 0 at δλ = 1 to −1 at δλ = 2 (red beyond). The implicit factor is a curve that starts at 1 and flattens towards 0 but never leaves the band. <b>Say:</b> "Explicit multiplies each mode by 1 − δλ, which leaves the safe band for the high frequencies unless δ is tiny. Implicit divides by 1 + δλ, which is always between 0 and 1." (Both curves are plotted from their formulas.)</figcaption>
+</figure>
+
+<p><b>Always solvable</b> (the teacher's point): $I - \delta L$ is <b>strictly diagonally dominant</b>, meaning that in every row the diagonal entry is larger than the sum of the absolute values of the other entries. With non-negative weights $L_{ij} \ge 0$ ($j \ne i$) and row sum $S_i = \sum_{j\ne i}L_{ij}$, the diagonal of $L$ is $-S_i$, so</p>
+$$\big|(I - \delta L)_{ii}\big| = 1 + \delta S_i \;&gt;\; \delta S_i = \sum_{j\ne i}\big|(I - \delta L)_{ij}\big| .$$
+<p>A strictly diagonally dominant matrix is never singular, so the system always has exactly one solution (and simple iterative solvers such as Jacobi or Gauss–Seidel converge on it). The argument needs non-negative weights, one more reason to clamp negative cotan weights. In eigenvalue terms: the eigenvalues of $I - \delta L$ are $1 + \delta\lambda_k \ge 1$, never 0.</p>
+
+<div class="scroll"><table>
+<tr><th></th><th>Explicit</th><th>Implicit</th></tr>
+<tr><td>Update</td><td>$\mathbf p \leftarrow (I + \delta L)\mathbf p$</td><td>solve $(I - \delta L)\mathbf p' = \mathbf p$</td></tr>
+<tr><td>Cost per step</td><td>one sparse matrix–vector product</td><td>one sparse linear solve</td></tr>
+<tr><td>Factor on mode $k$</td><td>$1 - \delta\lambda_k$</td><td>$1/(1 + \delta\lambda_k)$</td></tr>
+<tr><td>Stable when</td><td>$\delta &lt; 2/\lambda_{\max}$ (tiny, $\sim h^2$)</td><td>always</td></tr>
+<tr><td>In practice</td><td>many cheap steps</td><td>few (even one) big steps</td></tr>
+</table></div>
+<p>Two more observations from Fig. 10.8. Both schemes <b>shrink</b> the mesh: mean curvature flow is area reduction, and it damps every non-constant mode, including the low ones that carry the overall shape. And with the umbrella operator in the same implicit step, the triangle shapes are smoothed away too, while the cotan LBO keeps them, because on a locally flat surface it does not move vertices sideways.</p>
+
+<h2 id="eigen"><span class="num">3.6</span> Eigenvectors: the vibration modes of a shape</h2>
+<p>Every object has natural vibration patterns: a drum skin, a wine glass, the sand figures on a vibrating Chladni plate. The eigenvectors of the LBO are exactly those patterns for the mesh: functions on the vertices, ordered from slow and smooth to fast and wiggly (book Fig. 10.10 colours eigenvectors 1, 10, 100 and 999 on a dragon). With the symmetric matrix and the convention $-L\mathbf e_k = \lambda_k\mathbf e_k$:</p>
+<ul>
+  <li><b>$\lambda_0 = 0$, $\mathbf e_0$ = constant.</b> Rows sum to zero, so $L\mathbf 1 = \mathbf 0$. A mesh with several separate pieces has one such eigenvector per piece (1 on that piece, 0 elsewhere).</li>
+  <li><b>$\mathbf e_1$, the Fiedler vector.</b> It is orthogonal to the constant, so its entries sum to zero: part of the shape positive, part negative. Eigenvectors minimise the <b>Dirichlet energy</b> (the summed squared gradient), so $\mathbf e_1$ is the smoothest possible non-constant function: typically a slow ramp from one end of the object to the other, head to tail.</li>
+  <li><b>Higher $\lambda$, higher frequency</b>: more and more alternating regions.</li>
+</ul>
+
+<h3><span class="num">3.6.1</span> Finding only the eigenvectors we need</h3>
+<p>A mesh with 100,000 vertices gives a $100{,}000\times100{,}000$ matrix: about 80 GB if stored densely, and a full eigendecomposition is out of the question. The book's recipe (§10.2.5.1):</p>
+<ol>
+  <li><b>Store $L$ sparse</b>: only the nonzeros, about seven per row.</li>
+  <li><b>Use the symmetric version</b> (eq. 10.50): eigen-solvers have faster special methods for symmetric matrices.</li>
+  <li><b>Ask for a subset only</b>: we usually need the $m$ smallest eigenpairs (hundreds or a few thousand), not all $n$.</li>
+  <li><b>The catch:</b> the easy methods find the <i>largest</i> eigenvalues. <b>Power iteration</b> multiplies a random vector by the matrix again and again; the component along the eigenvector with the largest eigenvalue grows fastest and takes over. For us that is $\lambda_{\max}$, the wiggliest and least useful mode.</li>
+  <li><b>Turn the spectrum upside down.</b> If $M\mathbf e = \lambda\mathbf e$ then $M^{-1}\mathbf e = \frac1\lambda\mathbf e$: same eigenvectors, and the smallest eigenvalues become the largest. The inverse is never formed: the sparse matrix is factorised once, and each "multiply by $M^{-1}$" becomes a cheap solve. Because $\lambda_0 = 0$ makes $-L$ singular, solvers invert a slightly shifted matrix, giving $1/(\lambda - \sigma)$ with a small shift $\sigma$; the standard name is <b>shift-invert</b>.</li>
+  <li><b>Use a library</b> that does this for sparse symmetric matrices, such as ARPACK or Spectra; internally they use Lanczos-type iterations (standard name), which extract many eigenpairs together. The book's example: a 47,701-vertex dragon, 1000 eigenpairs in 1849 s.</li>
+</ol>
+
+<figure class="wb">
+<svg viewBox="0 0 560 230" role="img" aria-label="Top: the eigenvalues of minus L for a ring of 16 samples, from 0 to 4; plain power iteration converges to the largest one. Bottom: after inverting with a small shift, mu equals 1 over lambda minus sigma, the smallest eigenvalues become the largest and best separated, so they are found first, while the large eigenvalues are squeezed together near zero.">
+  <line x1="50" y1="60" x2="510" y2="60" class="l"/>
+  <line x1="50" y1="170" x2="510" y2="170" class="l"/>
+  <line x1="60.0" y1="66" x2="500.0" y2="164" class="lb"/><line x1="76.7" y1="66" x2="234.4" y2="164" class="lb"/><line x1="124.4" y1="66" x2="124.2" y2="164" class="lb"/><line x1="195.8" y1="66" x2="93.0" y2="164" class="lt"/><line x1="280.0" y1="66" x2="81.0" y2="164" class="lt"/><line x1="364.2" y1="66" x2="75.4" y2="164" class="lt"/><line x1="435.6" y1="66" x2="72.5" y2="164" class="lt"/><line x1="483.3" y1="66" x2="71.1" y2="164" class="lt"/><line x1="500.0" y1="66" x2="70.7" y2="164" class="lt"/>
+  <line x1="60.0" y1="54" x2="60.0" y2="66" class="l"/><line x1="76.7" y1="54" x2="76.7" y2="66" class="l"/><line x1="124.4" y1="54" x2="124.4" y2="66" class="l"/><line x1="195.8" y1="54" x2="195.8" y2="66" class="l"/><line x1="280.0" y1="54" x2="280.0" y2="66" class="l"/><line x1="364.2" y1="54" x2="364.2" y2="66" class="l"/><line x1="435.6" y1="54" x2="435.6" y2="66" class="l"/><line x1="483.3" y1="54" x2="483.3" y2="66" class="l"/><line x1="500.0" y1="54" x2="500.0" y2="66" class="l"/><line x1="500.0" y1="164" x2="500.0" y2="176" class="l"/><line x1="234.4" y1="164" x2="234.4" y2="176" class="l"/><line x1="124.2" y1="164" x2="124.2" y2="176" class="l"/><line x1="93.0" y1="164" x2="93.0" y2="176" class="l"/><line x1="81.0" y1="164" x2="81.0" y2="176" class="l"/><line x1="75.4" y1="164" x2="75.4" y2="176" class="l"/><line x1="72.5" y1="164" x2="72.5" y2="176" class="l"/><line x1="71.1" y1="164" x2="71.1" y2="176" class="l"/><line x1="70.7" y1="164" x2="70.7" y2="176" class="l"/>
+  <circle cx="500.0" cy="60" r="5" class="pr"/>
+  <circle cx="500.0" cy="170" r="5" class="pb"/><circle cx="234.4" cy="170" r="5" class="pb"/><circle cx="124.2" cy="170" r="5" class="pb"/>
+  <text x="50" y="24" class="h">λ of −L</text>
+  <text x="60" y="46" text-anchor="middle" class="s">0</text><text x="170" y="46" text-anchor="middle" class="s">1</text><text x="280" y="46" text-anchor="middle" class="s">2</text><text x="390" y="46" text-anchor="middle" class="s">3</text><text x="500" y="46" text-anchor="middle" class="s">4</text>
+  <text x="510" y="24" text-anchor="end" class="r">power iteration finds λmax (wiggliest)</text>
+  <text x="90" y="192" class="s">← large λ squeezed near 0</text>
+  <text x="60" y="192" text-anchor="middle" class="s">0</text><text x="280" y="192" text-anchor="middle" class="s">5</text><text x="500" y="192" text-anchor="middle" class="s">10</text>
+  <text x="50" y="216" class="h">μ = 1/(λ − σ)</text>
+  <text x="510" y="216" text-anchor="end" class="b">smallest λ → largest μ: found first</text>
+</svg>
+<figcaption><span class="num">Fig. 3.7</span> <b>Draw:</b> two number lines. Top: eigenvalues from 0 to λmax, with the largest marked red. Bottom: μ = 1/(λ − σ); the first two or three eigenvalues land far out on the right, the rest pile up near 0. <b>Say:</b> "Power iteration always finds the biggest eigenvalue. Invert, and the smooth modes we want become the biggest, so they are found first." (Computed for a 16-sample ring, σ = −0.1.)</figcaption>
+</figure>
+
+<h2 id="spectral"><span class="num">3.7</span> Spectral analysis: a Fourier transform for meshes</h2>
+<p>A music equaliser splits sound into frequency bands, turns some down (hiss) or up (bass), and adds them back. The Fourier transform does this for images. Meshes have no regular grid and so no ordinary Fourier transform, but the LBO eigenvectors play exactly that role, one reason the book calls the LBO a "Swiss knife" of geometry processing.</p>
+<p>It is a change of basis, just like writing a 3D vector in an $XYZ$ basis (spectral slides p. 2), only in $n$ dimensions. Let $\mathbf e$ be the $n\times n$ matrix whose columns are the eigenvectors, sorted by eigenvalue. They are orthonormal, so $\mathbf e^T\mathbf e = I$ and</p>
+$$\hat{\mathbf p} = \mathbf e^T\mathbf p \quad\text{(analysis, eq. 10.53)},\qquad \mathbf p = \mathbf e\,\hat{\mathbf p}\quad\text{(synthesis, eq. 10.54)}.$$
+<p>Entry $k$ of $\hat{\mathbf p}$ is the dot product of the $x$ (and $y$, $z$) coordinates with eigenvector $k$: "how much of vibration mode $k$ is in the shape". With the 1D ring matrix these two operations are, almost exactly, the discrete Fourier transform and its inverse. Two manipulations are on the list:</p>
+<ul>
+  <li><b>Low-pass smoothing.</b> Keep only the first $m$ columns $\tilde{\mathbf e}$: $\mathbf p \approx \tilde{\mathbf e}\,\tilde{\mathbf e}^T\mathbf p$. This is the same as setting all high-frequency coefficients to zero, and it is why a subset of eigenvectors is enough. Book Fig. 10.12: the dragon rebuilt from 4, 31, 301 and 1000 eigenvectors goes from a blob to a recognisable dragon, and even 1000 do not capture its scales.</li>
+  <li><b>Feature boosting.</b> Multiply some coefficients by a number greater than 1 (the book suggests 1 to 2) before reconstructing: features of that size are exaggerated, like a caricature (spectral slides p. 21–22: "high boost", and doubling a single eigenvector).</li>
+</ul>
+
+<figure class="wb wide">
+<div class="grid2">
+<svg viewBox="0 0 300 215" role="img" aria-label="Low-pass filtering: the spectrum coefficients of the first eight eigenvectors are kept and all higher-frequency coefficients are set to zero before reconstructing.">
+  <rect x="30" y="50.0" width="10" height="120.0" class="pgrey"/><rect x="43" y="64.8" width="10" height="105.2" class="pgrey"/><rect x="56" y="92.1" width="10" height="77.9" class="pgrey"/><rect x="69" y="120.0" width="10" height="50.0" class="pgrey"/><rect x="82" y="125.4" width="10" height="44.6" class="pgrey"/><rect x="95" y="120.2" width="10" height="49.8" class="pgrey"/><rect x="108" y="139.6" width="10" height="30.4" class="pgrey"/><rect x="121" y="130.4" width="10" height="39.6" class="pgrey"/><rect x="134" y="134.0" width="10" height="36.0" class="lr d" style="stroke-width:1.4"/><rect x="147" y="140.6" width="10" height="29.4" class="lr d" style="stroke-width:1.4"/><rect x="160" y="144.3" width="10" height="25.7" class="lr d" style="stroke-width:1.4"/><rect x="173" y="146.1" width="10" height="23.9" class="lr d" style="stroke-width:1.4"/><rect x="186" y="147.5" width="10" height="22.5" class="lr d" style="stroke-width:1.4"/><rect x="199" y="147.0" width="10" height="23.0" class="lr d" style="stroke-width:1.4"/><rect x="212" y="147.5" width="10" height="22.5" class="lr d" style="stroke-width:1.4"/><rect x="225" y="148.1" width="10" height="21.9" class="lr d" style="stroke-width:1.4"/><rect x="238" y="145.7" width="10" height="24.3" class="lr d" style="stroke-width:1.4"/><rect x="251" y="148.1" width="10" height="21.9" class="lr d" style="stroke-width:1.4"/><rect x="264" y="150.0" width="10" height="20.0" class="lr d" style="stroke-width:1.4"/><rect x="277" y="148.4" width="10" height="21.6" class="lr d" style="stroke-width:1.4"/>
+  <line x1="26" y1="170" x2="292" y2="170" class="l"/>
+  <line x1="132.5" y1="30" x2="132.5" y2="174" class="lr d"/>
+  <text x="137.5" y="42" class="r">cut at m</text>
+  <text x="81" y="188" text-anchor="middle">×1 (keep)</text>
+  <text x="212" y="188" text-anchor="middle" class="r">×0 (drop)</text>
+  <text x="150" y="18" text-anchor="middle" class="h">Low-pass: smooth the shape</text>
+  <text x="150" y="208" text-anchor="middle" class="s">eigenvector index i →  (higher λ, higher frequency)</text>
+</svg>
+<svg viewBox="0 0 300 215" role="img" aria-label="Feature boosting: the coefficients in a middle band of eigenvectors are multiplied by two, the rest are kept, which exaggerates features of that size.">
+  <rect x="30" y="50.0" width="10" height="120.0" class="pgrey"/><rect x="43" y="64.8" width="10" height="105.2" class="pgrey"/><rect x="56" y="92.1" width="10" height="77.9" class="pgrey"/><rect x="69" y="120.0" width="10" height="50.0" class="pgrey"/><rect x="82" y="125.4" width="10" height="44.6" class="pgrey"/><rect x="95" y="70.4" width="10" height="99.6" class="pb"/><rect x="95" y="120.2" width="10" height="49.8" class="lt d"/><rect x="108" y="109.2" width="10" height="60.8" class="pb"/><rect x="108" y="139.6" width="10" height="30.4" class="lt d"/><rect x="121" y="90.9" width="10" height="79.1" class="pb"/><rect x="121" y="130.4" width="10" height="39.6" class="lt d"/><rect x="134" y="98.1" width="10" height="71.9" class="pb"/><rect x="134" y="134.0" width="10" height="36.0" class="lt d"/><rect x="147" y="111.2" width="10" height="58.8" class="pb"/><rect x="147" y="140.6" width="10" height="29.4" class="lt d"/><rect x="160" y="118.7" width="10" height="51.3" class="pb"/><rect x="160" y="144.3" width="10" height="25.7" class="lt d"/><rect x="173" y="146.1" width="10" height="23.9" class="pgrey"/><rect x="186" y="147.5" width="10" height="22.5" class="pgrey"/><rect x="199" y="147.0" width="10" height="23.0" class="pgrey"/><rect x="212" y="147.5" width="10" height="22.5" class="pgrey"/><rect x="225" y="148.1" width="10" height="21.9" class="pgrey"/><rect x="238" y="145.7" width="10" height="24.3" class="pgrey"/><rect x="251" y="148.1" width="10" height="21.9" class="pgrey"/><rect x="264" y="150.0" width="10" height="20.0" class="pgrey"/><rect x="277" y="148.4" width="10" height="21.6" class="pgrey"/>
+  <line x1="26" y1="170" x2="292" y2="170" class="l"/>
+  <polyline points="94,60 94,54 171,54 171,60" class="lb"/>
+  <text x="132" y="46" text-anchor="middle" class="b">×2 boost band</text>
+  <text x="150" y="188" text-anchor="middle">dashed = original height</text>
+  <text x="150" y="18" text-anchor="middle" class="h">Boost: exaggerate features</text>
+  <text x="150" y="208" text-anchor="middle" class="s">eigenvector index i →  (higher λ, higher frequency)</text>
+</svg>
+</div>
+<figcaption><span class="num">Fig. 3.8</span> <b>Draw:</b> a bar chart of coefficient sizes falling off from left (low frequency) to right. Left: a red cut line, bars to the right crossed out. Right: a bracket over a middle band, those bars doubled. <b>Say:</b> "Project the shape on the eigenvectors, edit the spectrum, project back. Zeroing the high end smooths, scaling a band up exaggerates features of that size."</figcaption>
+</figure>
+
+<p>This view ties the chapter together: every method so far multiplies coefficient $k$ by some <b>gain</b> $g(\lambda_k)$.</p>
+<div class="scroll"><table>
+<tr><th>Method</th><th>Gain on mode $k$</th></tr>
+<tr><td>One explicit smoothing step</td><td>$1 - \delta\lambda_k$</td></tr>
+<tr><td>One implicit smoothing step</td><td>$1/(1 + \delta\lambda_k)$</td></tr>
+<tr><td>Spectral low-pass</td><td>1 for $k &lt; m$, 0 otherwise</td></tr>
+<tr><td>Feature boost</td><td>between 1 and 2 on the chosen band, 1 elsewhere</td></tr>
+<tr><td>Heat diffusion for time $t$ (next section)</td><td>$e^{-t\lambda_k}$</td></tr>
+</table></div>
+
+<h2 id="heat"><span class="num">3.8</span> The heat kernel and the auto diffusion function</h2>
+<p>Touch one point of a metal statue with a hot needle and watch the heat spread. How much reaches a point $y$ after time $t$ depends on how far $y$ is along the surface. How much stays where you touched depends on the local shape: at the tip of a thin spike the heat has nowhere to go.</p>
+<p>Heat obeys the <b>heat equation</b> $\partial u/\partial t = \Delta u$: the temperature at a point rises if its neighbours are on average warmer, which is exactly "average of neighbours minus me". Start with all heat at vertex $x$, $u(0) = \boldsymbol\delta_x$, and solve in the eigenbasis:</p>
+<ol>
+  <li><b>Expand the start.</b> The coefficient of $\boldsymbol\delta_x$ on eigenvector $i$ is $\mathbf e_i^T\boldsymbol\delta_x = e_{i,x}$, the value of eigenvector $i$ at vertex $x$.</li>
+  <li><b>Let each mode decay on its own.</b> Since $\Delta\mathbf e_i = -\lambda_i\mathbf e_i$, the coefficient of mode $i$ obeys $\dot c = -\lambda_ic$, so it becomes $e^{-t\lambda_i}$ times its start value.</li>
+  <li><b>Add the modes back</b> and read off the value at vertex $y$.</li>
+</ol>
+<div class="key">
+$$u(t, x, y) = \sum_{i=0}^{N} e^{-t\lambda_i}\, e_{i,x}\, e_{i,y}\qquad\text{(eq. 10.58)}$$
+<p>The <b>heat kernel</b>: the amount of heat that has gone from $x$ to $y$ after time $t$. $\lambda_i$, $\mathbf e_i$: eigenpairs of $-L$; $e_{i,x}$: entry $x$ of eigenvector $i$.</p>
+</div>
+<p><b>Approximating with eigenvectors.</b> The factor $e^{-t\lambda_i}$ kills high-frequency modes quickly (wiggles even out first), so summing only the first $m$ eigenvectors is accurate unless $t$ is very small. That is how the heat kernel is computed in practice, and another reason why the smallest eigenpairs are the ones worth finding.</p>
+
+<h3><span class="num">3.8.1</span> The auto diffusion function (ADF)</h3>
+<div class="key">
+$$\mathrm{ADF}_t(x) = \sum_{i=0}^{N} e^{-t\lambda_i/\lambda_1}\, e_{i,x}^2 \qquad\text{(eq. 10.59)}$$
+<p>The heat kernel with $y = x$: <b>how much heat is still at $x$ after time $t$</b>. Dividing $t$ by $\lambda_1$ (the Fiedler eigenvalue) makes it <b>scale invariant</b>: scaling the object by $s$ multiplies every $\lambda_i$ by $1/s^2$, which leaves the ratios $\lambda_i/\lambda_1$ unchanged.</p>
+</div>
+<p>Why it finds features: heat leaving $x$ must cross the curve of points at geodesic distance $d$ from $x$. On a flat region that curve is a circle of perimeter $2\pi d$; at the tip of a thin feature (a finger, a horn) it is much shorter, so less heat escapes and more stays. The ADF is therefore <b>large on protruding features and small on flat regions</b>, and $t$ sets the scale of what counts as a feature. Large $t$ keeps only the first few modes, so the ADF is dominated by the Fiedler vector and lights up the extremities (tail, feet); small $t$ keeps many modes and picks out small features (horns, spikes). Book Fig. 10.13 shows exactly this, from $t = 1$ to $t = 0.002$. The ADF is a good "height function" on a surface; reader chapter 11 (book ch. 21) uses it to build Reeb-graph skeletons.</p>
+<div class="warn"><b>Book slip (p. 200):</b> the text says that <i>small</i> $t$ gives the Fiedler-like picture and <i>larger</i> $t$ the small features. The formula and the book's own Fig. 10.13 ($t = 1$ highlights the extremities, $t = 0.002$ the spikes) say the opposite. Argue from the formula.</div>
+
+<h2 id="distance"><span class="num">3.9</span> Distance from a point: the heat method</h2>
+<p>Goal: the <b>geodesic distance</b> (shortest path along the surface, not through the air) from one source vertex to every other vertex, a <b>distance map</b>. Idea: heat spreads evenly along the surface, so for a short time $t$ the heat kernel is a function of geodesic distance from the source, hot near and cold far. Its level lines are geodesic circles, so $\nabla u$ is parallel to the gradient of the distance (pointing the opposite way). Its <i>values</i>, though, are a poor distance (they fall off like a bell curve and depend on $t$). So keep the direction, discard the size, and rebuild a function with that direction and slope 1, because a distance function satisfies $|\nabla\varphi| = 1$.</p>
+<ol>
+  <li><b>Heat.</b> Compute the heat kernel from the source $s$ at a small time $t$ with the eigenvectors: $u_y = \sum_i e^{-t\lambda_i}e_{i,s}\,e_{i,y}$.</li>
+  <li><b>Unit vector field</b> (eq. 10.60). $u$ is linear on each triangle, so its gradient there is constant: $\nabla u = \frac{1}{2A}\sum_{i} u_i\,(\mathbf n\times\mathbf d_i)$, with $\mathbf d_i$ the edge vector opposite corner $i$ (taken counter-clockwise; the handout calls it $e_i$), $\mathbf n$ the triangle's normal and $A$ its area (gradient handout). Then normalise and flip:
+  $$\mathbf X = -\frac{\nabla u}{\|\nabla u\|}.$$
+  The minus is there because distance grows where heat drops.</li>
+  <li><b>Poisson solve</b> (eq. 10.61). $\mathbf X$ is only approximately a gradient field, so find the $\varphi$ whose gradient matches it best: take the divergence of both sides,
+  $$\Delta\varphi = \nabla\cdot\mathbf X ,$$
+  i.e. one sparse linear solve $L\varphi = \mathbf b$, where $b_i$ is the divergence of $\mathbf X$ at vertex $i$, computed from the triangles around it.</li>
+  <li><b>Fix the constant.</b> $L\mathbf 1 = \mathbf 0$, so $\varphi$ is only defined up to an added constant: subtract $\varphi$ at the source.</li>
+</ol>
+<p><b>Check:</b> colour the mesh by $\sin(300\varphi)$. Stripes of <b>even width</b> mean $\varphi$ grows at the same rate everywhere, i.e. it behaves like a distance (Fig. 10.14). <b>Geodesic paths</b> come for free: from any vertex, walk downhill along $-\nabla\varphi$ to the source.</p>
+
+<figure class="wb wide">
+<svg viewBox="0 0 810 300" role="img" aria-label="The heat method in three panels. One: heat u spread from the source for a short time; its level lines are unevenly spaced. Two: the normalised negative gradient X, unit arrows pointing away from the source. Three: the Poisson solution phi, whose stripes are evenly spaced because it is a distance.">
+  <rect x="15" y="35" width="220" height="220" rx="10" class="lt"/><rect x="295" y="35" width="220" height="220" rx="10" class="lt"/><rect x="575" y="35" width="220" height="220" rx="10" class="lt"/>
+  <circle cx="125" cy="145" r="100.0" class="fb" style="fill-opacity:.6"/><circle cx="125" cy="145" r="72.3" class="fb" style="fill-opacity:.6"/><circle cx="125" cy="145" r="54.9" class="fb" style="fill-opacity:.6"/><circle cx="125" cy="145" r="39.4" class="fb" style="fill-opacity:.6"/><circle cx="125" cy="145" r="21.4" class="fb" style="fill-opacity:.6"/><circle cx="125" cy="145" r="100.0" class="lb" style="stroke-width:1.3"/><circle cx="125" cy="145" r="72.3" class="lb" style="stroke-width:1.3"/><circle cx="125" cy="145" r="54.9" class="lb" style="stroke-width:1.3"/><circle cx="125" cy="145" r="39.4" class="lb" style="stroke-width:1.3"/><circle cx="125" cy="145" r="21.4" class="lb" style="stroke-width:1.3"/>
+  <circle cx="125" cy="145" r="5" class="pr"/><text x="133" y="139" class="r">s</text>
+  <g class="lb" style="stroke-width:2"><line x1="435.0" y1="145.0" x2="457.0" y2="145.0" marker-end="url(#ahb)"/><line x1="426.2" y1="166.2" x2="441.8" y2="181.8" marker-end="url(#ahb)"/><line x1="405.0" y1="175.0" x2="405.0" y2="197.0" marker-end="url(#ahb)"/><line x1="383.8" y1="166.2" x2="368.2" y2="181.8" marker-end="url(#ahb)"/><line x1="375.0" y1="145.0" x2="353.0" y2="145.0" marker-end="url(#ahb)"/><line x1="383.8" y1="123.8" x2="368.2" y2="108.2" marker-end="url(#ahb)"/><line x1="405.0" y1="115.0" x2="405.0" y2="93.0" marker-end="url(#ahb)"/><line x1="426.2" y1="123.8" x2="441.8" y2="108.2" marker-end="url(#ahb)"/><line x1="461.0" y1="160.0" x2="482.3" y2="165.7" marker-end="url(#ahb)"/><line x1="446.0" y1="186.0" x2="461.6" y2="201.6" marker-end="url(#ahb)"/><line x1="420.0" y1="201.0" x2="425.7" y2="222.3" marker-end="url(#ahb)"/><line x1="390.0" y1="201.0" x2="384.3" y2="222.3" marker-end="url(#ahb)"/><line x1="364.0" y1="186.0" x2="348.4" y2="201.6" marker-end="url(#ahb)"/><line x1="349.0" y1="160.0" x2="327.7" y2="165.7" marker-end="url(#ahb)"/><line x1="349.0" y1="130.0" x2="327.7" y2="124.3" marker-end="url(#ahb)"/><line x1="364.0" y1="104.0" x2="348.4" y2="88.4" marker-end="url(#ahb)"/><line x1="390.0" y1="89.0" x2="384.3" y2="67.7" marker-end="url(#ahb)"/><line x1="420.0" y1="89.0" x2="425.7" y2="67.7" marker-end="url(#ahb)"/><line x1="446.0" y1="104.0" x2="461.6" y2="88.4" marker-end="url(#ahb)"/><line x1="461.0" y1="130.0" x2="482.3" y2="124.3" marker-end="url(#ahb)"/><line x1="489.0" y1="145.0" x2="511.0" y2="145.0" marker-end="url(#ahb)"/><line x1="482.6" y1="177.1" x2="502.9" y2="185.6" marker-end="url(#ahb)"/><line x1="464.4" y1="204.4" x2="480.0" y2="220.0" marker-end="url(#ahb)"/><line x1="437.1" y1="222.6" x2="445.6" y2="242.9" marker-end="url(#ahb)"/><line x1="405.0" y1="229.0" x2="405.0" y2="251.0" marker-end="url(#ahb)"/><line x1="372.9" y1="222.6" x2="364.4" y2="242.9" marker-end="url(#ahb)"/><line x1="345.6" y1="204.4" x2="330.0" y2="220.0" marker-end="url(#ahb)"/><line x1="327.4" y1="177.1" x2="307.1" y2="185.6" marker-end="url(#ahb)"/><line x1="321.0" y1="145.0" x2="299.0" y2="145.0" marker-end="url(#ahb)"/><line x1="327.4" y1="112.9" x2="307.1" y2="104.4" marker-end="url(#ahb)"/><line x1="345.6" y1="85.6" x2="330.0" y2="70.0" marker-end="url(#ahb)"/><line x1="372.9" y1="67.4" x2="364.4" y2="47.1" marker-end="url(#ahb)"/><line x1="405.0" y1="61.0" x2="405.0" y2="39.0" marker-end="url(#ahb)"/><line x1="437.1" y1="67.4" x2="445.6" y2="47.1" marker-end="url(#ahb)"/><line x1="464.4" y1="85.6" x2="480.0" y2="70.0" marker-end="url(#ahb)"/><line x1="482.6" y1="112.9" x2="502.9" y2="104.4" marker-end="url(#ahb)"/></g>
+  <circle cx="405" cy="145" r="5" class="pr"/>
+  <circle cx="685" cy="145" r="100.0" class="fb"/><circle cx="685" cy="145" r="87.5" class="fw"/><circle cx="685" cy="145" r="75.0" class="fb"/><circle cx="685" cy="145" r="62.5" class="fw"/><circle cx="685" cy="145" r="50.0" class="fb"/><circle cx="685" cy="145" r="37.5" class="fw"/><circle cx="685" cy="145" r="25.0" class="fb"/><circle cx="685" cy="145" r="12.5" class="fw"/>
+  <circle cx="685" cy="145" r="5" class="pr"/>
+  <line x1="240" y1="145" x2="290" y2="145" class="l" marker-end="url(#ah)"/><text x="265" y="134" text-anchor="middle" class="s">normalise</text>
+  <line x1="520" y1="145" x2="570" y2="145" class="l" marker-end="url(#ah)"/><text x="545" y="134" text-anchor="middle" class="s">Poisson</text>
+  <text x="125" y="24" text-anchor="middle" class="h">1. heat u (short time t)</text>
+  <text x="405" y="24" text-anchor="middle" class="h">2. X = −∇u / |∇u|</text>
+  <text x="685" y="24" text-anchor="middle" class="h">3. solve Δφ = ∇·X</text>
+  <text x="125" y="278" text-anchor="middle" class="s">level lines unevenly spaced</text>
+  <text x="405" y="278" text-anchor="middle" class="s">unit arrows, pointing away from s</text>
+  <text x="685" y="278" text-anchor="middle" class="s">even stripes: φ grows like distance</text>
+</svg>
+<figcaption><span class="num">Fig. 3.9</span> <b>Draw:</b> three squares. (1) A red source dot with circles of equal heat; note they are unevenly spaced. (2) Short arrows of equal length pointing away from the source. (3) Evenly spaced stripes. Arrows between: "normalise", "Poisson". <b>Say:</b> "Heat gets the direction right but not the size. Normalise the gradient to unit length, then solve a Poisson equation for the function with that gradient: that function is the distance." (Panel 1 uses the exact level radii of a heat kernel on a flat patch, where geodesic distance is ordinary distance; on a curved mesh the circles bend but the stripes stay evenly spaced.)</figcaption>
+</figure>
+
+<p><b>Choosing $t$</b> (from the heat-method paper and the exercise, not the book): too large and the heat smears, so the distance comes out rounded; too small and far from the source the heat is numerically zero, so the gradient directions there are noise. A common choice is $t$ proportional to the squared mean edge length. As an aside, the original heat method gets $u$ without eigenvectors, from one implicit step $(I - tL)\,u = \boldsymbol\delta_s$: the same kind of system as implicit smoothing.</p>
+
+<div class="say" id="minute">
+<h3><span class="num">3.10</span> Say it in one minute</h3>
+<p>"The Laplacian measures how a value differs from the average of its neighbours; in 1D it is the second difference, and its eigenvectors are the vibration modes of a string. The umbrella operator uses only connectivity, so it even moves vertices on a flat patch. The Laplace–Beltrami operator uses geometry: applied to positions it gives minus twice the mean curvature normal, and the gradient of the 1-ring area gives the cotan matrix, cot α plus cot β per edge, divided by the vertex area. Smoothing is mean curvature flow. Explicit steps multiply each mode by 1 − δλ and blow up unless δ is tiny; implicit steps divide by 1 + δλ, so they are always stable, and I − δL is diagonally dominant, so always solvable. The smallest eigenvectors, found by shift-invert, form a Fourier basis: cut coefficients to smooth, scale them up to exaggerate. Their damped sum is the heat kernel, giving the auto diffusion function and, via normalised gradients and a Poisson solve, geodesic distance."</p>
+</div>
+
+<h2 id="qa"><span class="num">3.11</span> Questions they might ask</h2>
+<details><summary><span class="num">3.11.1</span> Why not just move each vertex to the average of its neighbours?</summary><p>That is the umbrella operator. It uses only connectivity and ignores the metric, so on a flat patch with irregular triangles it is not zero: vertices slide sideways, and the result depends on the triangulation rather than the surface. The cotan LBO weights each edge by the triangle angles and divides by an area; it is zero on a flat 1-ring and approximates the true Laplace–Beltrami operator.</p></details>
+<details><summary><span class="num">3.11.2</span> Where do the cotan weights come from, and what is $L\mathbf p$ geometrically?</summary><p>The LBO of the position is $-2H\mathbf n$, and the mean curvature normal is the gradient of area per unit area. The gradient of one triangle's area with respect to a corner is perpendicular to the opposite edge with length half that edge; written with angles it weights each edge by the cotangent of the opposite angle. Summing over the 1-ring gives $\cot\alpha_{ij} + \cot\beta_{ij}$ per spoke, and dividing by the vertex area $A_i$ gives a row of $L$. On a convex shape $L\mathbf p$ points inward.</p></details>
+<details><summary><span class="num">3.11.3</span> Why must explicit smoothing use such a small time step?</summary><p>One explicit step multiplies eigenmode $k$ by $1 - \delta\lambda_k$. If $\delta\lambda_{\max} &gt; 2$, the highest modes are multiplied by something below $-1$ and grow every step, so the mesh explodes. $\lambda_{\max}$ grows like one over the squared edge length, so $\delta$ has to shrink like $h^2$.</p></details>
+<details><summary><span class="num">3.11.4</span> Why is implicit smoothing stable, and why can you always solve the system?</summary><p>Solving $(I - \delta L)\mathbf p' = \mathbf p$ divides mode $k$ by $1 + \delta\lambda_k \ge 1$, so every factor lies in $(0, 1]$ whatever $\delta$ is. With non-negative weights, $I - \delta L$ has diagonal $1 + \delta S_i$ against off-diagonal absolute sum $\delta S_i$: strictly diagonally dominant, hence nonsingular. The price is a sparse linear solve per step instead of a matrix–vector product.</p></details>
+<details><summary><span class="num">3.11.5</span> What do the first eigenvectors of the LBO look like?</summary><p>$\mathbf e_0$ is constant with eigenvalue 0 (rows sum to zero), one per connected component. $\mathbf e_1$, the Fiedler vector, is orthogonal to it, so it sums to zero; it is the smoothest non-constant function and usually ramps from one end of the shape to the other. Higher eigenvalues give faster oscillations, like higher harmonics of a string.</p></details>
+<details><summary><span class="num">3.11.6</span> How do you get the 200 smallest eigenvectors of a 100,000-vertex mesh?</summary><p>Never densely (that is about 80 GB). Store $L$ sparse and use the symmetric version. Power iteration finds the largest eigenvalue, so invert the problem: $M^{-1}$ has the same eigenvectors with eigenvalues $1/\lambda$, and the smallest become the largest. Because $\lambda_0 = 0$, a small shift is used (shift-invert), and a sparse symmetric library such as ARPACK or Spectra extracts the subset.</p></details>
+<details><summary><span class="num">3.11.7</span> How do you smooth or exaggerate a mesh with eigenvectors?</summary><p>Project the coordinates: $\hat{\mathbf p} = \mathbf e^T\mathbf p$. Set the high-frequency coefficients to zero (or just use the first $m$ eigenvectors) to smooth; multiply a band by a factor of about 1 to 2 to boost features of that size. Reconstruct with $\mathbf p = \mathbf e\hat{\mathbf p}$. It works because the symmetric $L$ has orthonormal eigenvectors.</p></details>
+<details><summary><span class="num">3.11.8</span> Write down the heat kernel. Why can you truncate the sum?</summary><p>$u(t,x,y) = \sum_i e^{-t\lambda_i}e_{i,x}e_{i,y}$: expand a heat spike at $x$ in eigenvectors, let each mode decay as $e^{-t\lambda_i}$, and evaluate at $y$. High-frequency modes decay fastest, so for all but very small $t$ the first few hundred eigenvectors carry almost everything.</p></details>
+<details><summary><span class="num">3.11.9</span> What does the auto diffusion function measure, and why divide by $\lambda_1$?</summary><p>It is the heat kernel at $y = x$: how much heat stays at $x$ after time $t$. At the tip of a protrusion heat has a short "exit perimeter", so the ADF is high there and low on flat parts; $t$ sets the feature scale. Dividing $t$ by $\lambda_1$ makes it independent of the object's size, since scaling the object scales all eigenvalues by the same factor.</p></details>
+<details><summary><span class="num">3.11.10</span> Explain the heat method. Why normalise, and why a Poisson solve?</summary><p>Diffuse heat from the source for a short time, take the gradient on each triangle, normalise and flip it, then solve $\Delta\varphi = \nabla\cdot\mathbf X$ and subtract the source value. Heat gives the right direction but the wrong size, and a distance has unit gradient, hence the normalising. $\mathbf X$ is not exactly a gradient field, so the Poisson equation finds the function whose gradient fits it best; even stripes of $\sin(300\varphi)$ confirm it is a distance.</p></details>
+
+<h3><span class="num">3.12</span> Where it is in the material</h3>
+<p class="src">Book ch. 10 (chapter PDF, book pp. 175–202): §10.1 1D Laplacian, eq. 10.1, Figs. 10.1–10.2, umbrella eqs. 10.2–10.3, Fig. 10.4 (pp. 176–179); §10.2.2 mean curvature formulation, eqs. 10.27–10.32 (Lemma 1), area gradient eqs. 10.33–10.42 and Fig. 10.7, matrix eqs. 10.44–10.45 (pp. 184–189); §10.2.3 mean curvature flow, eqs. 10.46–10.49, Fig. 10.8 (pp. 189–191); §10.2.4 matrix form, eqs. 10.50–10.52 (p. 192); §10.2.5 eigendecomposition, Fig. 10.10, numerics §10.2.5.1 (pp. 193–195); §10.3.1 spectral analysis, eqs. 10.53–10.54, Fig. 10.12 (pp. 196–198); §10.3.3 heat kernel and ADF, eqs. 10.58–10.59, Fig. 10.13 (pp. 199–200); §10.3.4 heat method, eqs. 10.60–10.61, Fig. 10.14 (pp. 200–202). Ch. 9 eq. 9.12 for the mean curvature normal. Slides: <code>course_site/10 Laplace Beltrami Operator/02581-LBO-Smoothing.pdf</code> (1D p. 11–15, umbrella p. 18–19, mean curvature vector p. 20–25, explicit/implicit p. 34–35); <code>02581-spectral.pdf</code> (basis p. 2–7, reconstructions p. 14–18, boost p. 21–22, heat kernel p. 23, distance p. 24–25, ADF p. 26–31); Peter's <code>02580_LaplaceIntroPR_Handout.pdf</code> (string modes s. 3–6, discrete Laplacian s. 10–16, explicit/implicit spectral analysis s. 23–25); <code>gradient_formula.pdf</code>.</p>
+
+<div class="pager"><a href="02-curvature.html">← Prev: Discrete differential geometry</a><a href="04-simplification.html">Next: Simplifying and optimizing meshes →</a></div>
+</main>
+</body>
+</html>

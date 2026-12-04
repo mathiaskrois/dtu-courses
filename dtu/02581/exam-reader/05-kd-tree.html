@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>k-D trees and point location</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Literata:opsz,wght@7..72,400;7..72,600&display=swap">
+<link rel="stylesheet" href="assets/reader.css?v=6">
+<script>window.MathJax={tex:{inlineMath:[['$','$']],displayMath:[['$$','$$']]},svg:{fontCache:'global'}};</script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.min.js"></script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="p"/></marker>
+<marker id="ahb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="pb"/></marker>
+<marker id="ahr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="pr"/></marker>
+<marker id="ahg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="pg"/></marker>
+</defs></svg>
+
+<div class="top"><a href="index.html">← 02581 exam reader</a><span>Friday · chapter 5 of 5</span></div>
+<header class="hero"><div class="in">
+  <span class="chip">Friday</span><span class="chip">Book ch. 14 (§14.0–14.2)</span><span class="chip">≈ 30 min</span>
+  <h1>k-D trees and point location</h1>
+  <p class="lead">How to answer "which stored point is nearest to this one?" without looking at all of them: cut space in half at the median, again and again, then search only the halves that could still hold something closer.</p>
+  <p class="meta">This is the closest-point engine behind ICP (Saturday, chapter 6) and the neighbour searches in surface reconstruction (chapter 10). The book chapter has a different, database-flavoured tone; the search algorithm itself is only in the slides.</p>
+  <nav class="toc"><a href="#why"><span class="num">5.1</span> Why spatial indexing</a><a href="#build"><span class="num">5.2</span> Building a k-D tree</a><a href="#nn"><span class="num">5.3</span> Nearest-neighbour search</a><a href="#cost"><span class="num">5.4</span> What it costs</a><a href="#others"><span class="num">5.5</span> BSP, quadtree, octree</a><a href="#minute"><span class="num">5.6</span> One-minute version</a><a href="#qa"><span class="num">5.7</span> Questions</a></nav>
+</div></header>
+
+<main>
+<div class="scope">
+  <div class="on"><h4>On the exam (reading list)</h4><ul>
+    <li>§14.0–14.2 only. "We make much use of the k-D tree; have a fundamental appreciation of how it works"</li>
+    <li>Why spatial data structures; the §14.1 context (no 1-D order keeps neighbours together; space-driven vs object-driven models)</li>
+    <li>The k-D tree: median splits on alternating axes, what a node stores, balance, build cost</li>
+    <li>Nearest-neighbour search with descent, backtracking and pruning; typical vs worst-case cost</li>
+    <li>Brief contrast with the other space-driven structures: BSP tree, quadtree, octree</li></ul></div>
+  <div class="off"><h4>Skip</h4><ul>
+    <li>§14.3 object-driven methods (R-trees, bounding rectangles) and §14.4</li>
+    <li>Database details of §14.1 (keys, index files, disk blocks) beyond the idea</li>
+    <li>Generalized k-D trees and the slides' "relaxed" random-split tree beyond one line</li>
+    <li>The ICP, Kabsch and learned-feature parts of the same slide deck (ICP is chapter 6)</li></ul></div>
+</div>
+
+<h2 id="why"><span class="num">5.1</span> Why spatial indexing</h2>
+<p>Many algorithms in this course ask one question over and over: <b>which stored point is closest to this one?</b> ICP asks it for every point of one scan against every point of the other, in every iteration. Normal estimation and surface reconstruction ask "which points are near this one?" for every point. Checking all $n$ stored points costs $n$ distance computations per question, so answering it for $n$ points costs about $n^2$. For a million-point scan that is hopeless.</p>
+<p>In one dimension the fix is old: <b>sort</b> the data and use <b>binary search</b>, like finding a word in a dictionary. Databases do exactly this. An index file keeps the keys in sorted order, and binary search finds any key in logarithmic time (book §14.1.1).</p>
+<p><b>In two or three dimensions, sorting fails.</b> There is no ordering of the plane that keeps all nearby points nearby in the order. The book shows a <b>space-filling curve</b>, the Z-order (Fig. 14.1), which numbers square tiles in a recursive Z pattern. Then it gives an <b>adversary argument</b>: whatever order you choose, take two points just either side of a border between tiles that are far apart in the order. They are neighbours in space but far apart in memory. So <b>no spatial index is perfect</b>; some compromise is always needed.</p>
+
+<figure class="wb">
+<svg viewBox="0 0 600 240" role="img" aria-label="A 4 by 4 grid of tiles labelled 00 to 33 and visited by a Z-shaped space-filling curve. Two red points lie on either side of the border between tile 13 and tile 31: they almost touch in space but are 6 steps apart along the curve.">
+  <rect x="30" y="20" width="200" height="200" class="lt"/>
+  <g class="lt"><line x1="80" y1="20" x2="80" y2="220"/><line x1="180" y1="20" x2="180" y2="220"/><line x1="30" y1="70" x2="230" y2="70"/><line x1="30" y1="170" x2="230" y2="170"/></g>
+  <g class="l"><line x1="130" y1="20" x2="130" y2="220"/><line x1="30" y1="120" x2="230" y2="120"/></g>
+  <text x="35" y="35" class="s">00</text><text x="85" y="35" class="s">01</text><text x="35" y="85" class="s">02</text><text x="85" y="85" class="s">03</text><text x="135" y="35" class="s">10</text><text x="185" y="35" class="s">11</text><text x="135" y="85" class="s">12</text><text x="185" y="85" class="s">13</text><text x="35" y="135" class="s">20</text><text x="85" y="135" class="s">21</text><text x="35" y="185" class="s">22</text><text x="85" y="185" class="s">23</text><text x="135" y="135" class="s">30</text><text x="185" y="135" class="s">31</text><text x="135" y="185" class="s">32</text><text x="185" y="185" class="s">33</text>
+  <polyline points="55,45 105,45 55,95 105,95 155,45 205,45 155,95 205,95 55,145 105,145 55,195 105,195 155,145 205,145 155,195 205,195" class="lb" style="stroke-width:2" marker-end="url(#ahb)"/>
+  <circle cx="215" cy="112" r="5" class="pr"/><circle cx="215" cy="128" r="5" class="pr"/>
+  <text x="260" y="50" class="h">Z-order: a space-filling curve</text>
+  <text x="260" y="72">visits the 16 tiles in the order 00, 01, …, 33</text>
+  <text x="260" y="106" class="r">the two red points almost touch,</text>
+  <text x="260" y="124" class="r">but tiles 13 and 31 are</text>
+  <text x="260" y="142" class="r">6 steps apart along the curve</text>
+  <text x="260" y="178" class="s">every 1-D order has such seams,</text>
+  <text x="260" y="196" class="s">so no spatial index is perfect</text>
+</svg>
+<figcaption><span class="num">Fig. 5.1</span> <b>Draw:</b> a 4×4 grid, the Z curve through the tile centres, then two dots on either side of the middle line on the right. <b>Say:</b> "Sorting works in 1-D, but any 1-D order of the plane has seams: two points can be neighbours in space and far apart in the order. So instead of sorting, we cut space into regions and organize the regions in a tree."</figcaption>
+</figure>
+
+<h3><span class="num">5.1.1</span> Spatial data models (§14.1, in brief)</h3>
+<p>The book sorts ways of storing spatial data into two families.</p>
+<ul>
+  <li><b>Space-driven</b> models cut <i>space</i> into cells with no gaps: a regular grid (the raster model) or any other tiling. Neighbourhood comes for free from the tiling.</li>
+  <li><b>Object-driven</b> models store the <i>objects</i>, for example a polygon as the list of its boundary segments (the vector model). Space itself is not stored, and neighbour relations are not stored either unless you add them.</li>
+  <li>The Voronoi diagram is a hybrid: a tiling of space that adapts to the objects.</li>
+</ul>
+<p>Spatial indexes ("spatial access methods") follow the same split. The <b>space-driven</b> ones are the grid, the k-D tree, the BSP tree, the quadtree and the octree (§14.2, this chapter). The object-driven ones, R-trees, are §14.3 and not on the list. An index serves two kinds of question: <b>point location</b> (where is this point, which stored point is closest) and <b>range search</b> (all objects in a given region). The book's original motivation is data too big for RAM, where each region should fit in one disk block; for us the same structures simply make in-memory searches fast.</p>
+
+<h2 id="build"><span class="num">5.2</span> Building a k-D tree</h2>
+<p>The <b>k-D tree</b> (Bentley, 1975) is a binary tree in $k$ dimensions, a generalization of bisection to many dimensions. Each node holds <b>one point</b> and cuts its region in two with a line (2D) or plane (3D) through that point, perpendicular to one coordinate axis. The axis <b>alternates with the depth</b>: x at the root, y at the next level, then z, then x again. The root's region is the whole box of interest; every node corresponds to a box, and its two children to the two halves.</p>
+
+<h3><span class="num">5.2.1</span> Construction (slides p. 14)</h3>
+<ol>
+  <li><b>Pick the axis</b> from the depth: x, y, (z), x, …</li>
+  <li><b>Find the median point</b> along that axis. It becomes the node, and its coordinate on that axis is the splitting value.</li>
+  <li><b>Split the rest</b>: points before the median go to the left subtree, points after it to the right.</li>
+  <li><b>Recurse</b> on each half until a set is empty.</li>
+</ol>
+
+<figure class="wb">
+<svg viewBox="0 0 660 310" role="img" aria-label="Seven points a to g in a square. The root d splits at x equals 4.5. Its left child c splits the left half at y equals 4.3, its right child f splits the right half at y equals 3.0. The binary tree next to it has root d, children c and f, and leaves b, a, e, g.">
+  <rect x="30" y="28" width="272" height="272" class="lt"/>
+  <line x1="183" y1="28" x2="183" y2="300" class="l"/>
+  <line x1="30" y1="153.8" x2="183" y2="153.8" class="lb"/>
+  <line x1="183" y1="198" x2="302" y2="198" class="lb"/>
+  <g class="p"><circle cx="81" cy="68.8" r="5"/><circle cx="135.4" cy="187.8" r="5"/><circle cx="57.2" cy="153.8" r="5"/><circle cx="183" cy="55.2" r="5"/><circle cx="220.4" cy="245.6" r="5"/><circle cx="268" cy="198" r="5"/><circle cx="254.4" cy="116.4" r="5"/></g>
+  <text x="89" y="66" class="i">a</text><text x="143" y="190" class="i">b</text><text x="50" y="147" class="i" text-anchor="end">c</text><text x="190" y="52" class="i">d</text><text x="228" y="250" class="i">e</text><text x="274" y="192" class="i">f</text><text x="262" y="114" class="i">g</text>
+  <text x="188" y="294" class="s">x = 4.5</text>
+  <text x="104" y="147" class="b">y = 4.3</text>
+  <text x="240" y="216" class="b">y = 3.0</text>
+  <g class="l"><line x1="500" y1="50" x2="430" y2="130"/><line x1="500" y1="50" x2="570" y2="130"/><line x1="430" y1="130" x2="395" y2="215"/><line x1="430" y1="130" x2="465" y2="215"/><line x1="570" y1="130" x2="535" y2="215"/><line x1="570" y1="130" x2="605" y2="215"/></g>
+  <circle cx="500" cy="50" r="16" class="l fw"/><circle cx="430" cy="130" r="16" class="lb fw"/><circle cx="570" cy="130" r="16" class="lb fw"/>
+  <circle cx="395" cy="215" r="16" class="l fw"/><circle cx="465" cy="215" r="16" class="l fw"/><circle cx="535" cy="215" r="16" class="l fw"/><circle cx="605" cy="215" r="16" class="l fw"/>
+  <text x="500" y="55" class="i" text-anchor="middle">d</text><text x="430" y="135" class="i" text-anchor="middle">c</text><text x="570" y="135" class="i" text-anchor="middle">f</text>
+  <text x="395" y="220" class="i" text-anchor="middle">b</text><text x="465" y="220" class="i" text-anchor="middle">a</text><text x="535" y="220" class="i" text-anchor="middle">e</text><text x="605" y="220" class="i" text-anchor="middle">g</text>
+  <text x="522" y="46">x = 4.5</text>
+  <text x="408" y="126" class="b" text-anchor="end">y = 4.3</text>
+  <text x="592" y="126" class="b">y = 3.0</text>
+  <text x="500" y="258" class="s" text-anchor="middle">leaves b, a, e, g have no children</text>
+  <text x="500" y="276" class="s" text-anchor="middle">left child = smaller coordinate</text>
+  <text x="500" y="294" class="s" text-anchor="middle">7 points → 3 levels</text>
+</svg>
+<figcaption><span class="num">Fig. 5.2</span> <b>Draw:</b> scatter seven points; draw a vertical line through the median-x point (d); in each half, a horizontal line through the median-y point (c, f); then the tree with d on top, c and f below, the four leaves at the bottom. <b>Say:</b> "Each node is a point plus a cut through it; the axis alternates with depth; cutting at the median sends half of the points to each side, so the tree is balanced."</figcaption>
+</figure>
+
+<h3><span class="num">5.2.2</span> What a node stores</h3>
+<p>In the course's version, each node stores its <b>point</b>, its <b>splitting axis</b> (which follows from the depth), the <b>splitting value</b> (the point's coordinate on that axis) and pointers to its <b>left and right child</b>. A <b>leaf</b> is a node without children. Implicitly each node owns a box, the part of space that reaches it when you walk down from the root. Many libraries use a variant: they stop splitting when only a few points are left and store those as a small "bucket" in the leaf (the slides' "leaf criteria").</p>
+
+<h3><span class="num">5.2.3</span> Why the median?</h3>
+<p>The book first describes the tree built by <b>inserting points one at a time</b>: walk down to a leaf and let the new point split that leaf's box (Fig. 14.2). The trouble is that the tree's shape depends on the order of insertion. In the worst case $n$ points give $n$ levels, and a search takes linear time, no better than a list.</p>
+<p>The <b>adaptive k-D tree</b> splits every set at its median instead, so each child gets half of the points. The tree is <b>balanced</b>, with depth about $\log_2 n$. The median can be found in linear time without fully sorting, which gives a build time of $O(n\log n)$ (book p. 265; the slides quote $O(kn\log n)$ when you presort along all $k$ axes). The price: a balanced tree is hard to update. Inserting or deleting points unbalances it, and the usual tree rotations cannot fix that, because they would break the rule that all nodes at one depth split along the same axis. (The book mentions that a "generalized" k-D tree relaxes this rule, and that the axes can first be rotated to the principal component axes of the data.)</p>
+
+<figure class="wb wide">
+<div class="grid2">
+<svg viewBox="0 0 320 300" role="img" aria-label="Points (1,1) to (7,7) inserted in sorted order: every new point goes to the right child, so the tree is a chain of 7 levels.">
+  <text x="160" y="22" text-anchor="middle" class="h">Inserted in sorted order</text>
+  <polyline points="40,48 80,82 120,116 160,150 200,184 240,218 280,252" class="l"/>
+  <g class="l fw"><circle cx="40" cy="48" r="13"/><circle cx="80" cy="82" r="13"/><circle cx="120" cy="116" r="13"/><circle cx="160" cy="150" r="13"/><circle cx="200" cy="184" r="13"/><circle cx="240" cy="218" r="13"/><circle cx="280" cy="252" r="13"/></g>
+  <text x="40" y="53" text-anchor="middle">1</text><text x="80" y="87" text-anchor="middle">2</text><text x="120" y="121" text-anchor="middle">3</text><text x="160" y="155" text-anchor="middle">4</text><text x="200" y="189" text-anchor="middle">5</text><text x="240" y="223" text-anchor="middle">6</text><text x="280" y="257" text-anchor="middle">7</text>
+  <text x="20" y="292" class="r">7 levels: a search may walk all of them</text>
+</svg>
+<svg viewBox="0 0 320 300" role="img" aria-label="The same seven points split at the median: root 4, children 2 and 6, leaves 1, 3, 5, 7. Three levels.">
+  <text x="160" y="22" text-anchor="middle" class="h">Split at the median</text>
+  <g class="l"><line x1="160" y1="60" x2="90" y2="140"/><line x1="160" y1="60" x2="230" y2="140"/><line x1="90" y1="140" x2="55" y2="220"/><line x1="90" y1="140" x2="125" y2="220"/><line x1="230" y1="140" x2="195" y2="220"/><line x1="230" y1="140" x2="265" y2="220"/></g>
+  <g class="l fw"><circle cx="160" cy="60" r="13"/><circle cx="90" cy="140" r="13"/><circle cx="230" cy="140" r="13"/><circle cx="55" cy="220" r="13"/><circle cx="125" cy="220" r="13"/><circle cx="195" cy="220" r="13"/><circle cx="265" cy="220" r="13"/></g>
+  <text x="160" y="65" text-anchor="middle">4</text><text x="90" y="145" text-anchor="middle">2</text><text x="230" y="145" text-anchor="middle">6</text><text x="55" y="225" text-anchor="middle">1</text><text x="125" y="225" text-anchor="middle">3</text><text x="195" y="225" text-anchor="middle">5</text><text x="265" y="225" text-anchor="middle">7</text>
+  <text x="160" y="292" class="g" text-anchor="middle">3 levels = log₂(7 + 1)</text>
+</svg>
+</div>
+<figcaption><span class="num">Fig. 5.3</span> <b>Draw:</b> the points $(1,1),(2,2),\dots,(7,7)$ inserted one by one give a diagonal chain; the same points split at medians give a bushy tree. <b>Say:</b> "Insertion order can turn the tree into a list, and then search is linear. Median splits guarantee about $\log_2 n$ levels."</figcaption>
+</figure>
+
+<div class="key">
+<p><b>k-D tree in one sentence.</b> A binary tree where each node is a point plus an axis-aligned cut through it, the axis alternating with depth; splitting at the median makes it balanced, about $\log_2 n$ deep, and it is built in $O(n\log n)$.</p>
+</div>
+
+<h2 id="nn"><span class="num">5.3</span> Nearest-neighbour search</h2>
+<p><b>The idea.</b> Imagine looking for the nearest petrol station on a map folded into halves, quarters and so on. You open the fold you are standing in and find the best station there. Then you only open the neighbouring folds that could hold something closer than that. Most of the map stays folded.</p>
+<p>The geometry behind "could hold something closer": draw a circle (a ball, in 3D) around the query $\mathbf q$ with radius $d_{\text{best}}$, the distance to the best point found so far. Any better point must lie inside that circle. The region on the other side of a splitting plane can only contain such a point if the circle <b>reaches across the plane</b>, that is, if the distance from $\mathbf q$ to the plane is smaller than $d_{\text{best}}$.</p>
+
+<h3><span class="num">5.3.1</span> The algorithm</h3>
+<ol>
+  <li><b>Descend.</b> Start at the root. At each node compare $\mathbf q$'s coordinate on the node's axis with the splitting value and go to the side containing $\mathbf q$, until you reach a leaf. That leaf's point is the first guess: set best to it and $d_{\text{best}}$ to its distance. <i>Why:</i> the cell containing $\mathbf q$ is the likeliest place for a close point, and a good first guess makes the circle small early.</li>
+  <li><b>Back up</b> one node at a time. At each node:
+    <ol type="a">
+      <li>If the node's own point is closer than $d_{\text{best}}$, it becomes the best.</li>
+      <li>Compute the distance from $\mathbf q$ to the node's splitting plane. For a node with point $\mathbf s$ and axis $a$ that is simply $|q_a - s_a|$.</li>
+      <li>If $|q_a-s_a| &lt; d_{\text{best}}$, the circle crosses the plane: <b>search the other child's subtree</b> the same way (descend in it, then back up).</li>
+      <li>Otherwise <b>prune</b>: skip the other subtree entirely.</li>
+    </ol></li>
+  <li><b>Stop</b> when you are back at the root. Best is now the exact nearest neighbour.</li>
+</ol>
+<p><b>Why pruning is safe.</b> Every point on the far side of a plane is at least as far from $\mathbf q$ as the plane itself is. If the plane is already at distance $\ge d_{\text{best}}$, nothing over there can beat the current best, so the whole subtree can be skipped without ever looking at it.</p>
+<div class="warn"><b>Slide error (2026 deck, p. 27).</b> Step 7 of the pseudo-code says "if [the distance to the splitting plane is] larger than $d_{\text{best}}$, go to 2 [search down], otherwise go to 5 [keep going up]". That is backwards. You search the other side when the distance is <b>smaller</b> than $d_{\text{best}}$, and prune when it is larger. The 2022 version of the deck (p. 26) states it correctly.</div>
+
+<h3><span class="num">5.3.2</span> A worked query</h3>
+<p>Same seven points as above, query $\mathbf q=(2.6,\,4.7)$:</p>
+<ol>
+  <li>Descend: at d, $2.6&lt;4.5$, go left to c; at c, $4.7&gt;4.3$, go to c's right (larger-$y$) child a. First guess: a, at distance 2.37.</li>
+  <li>Back at c: c itself is at 1.84, so c becomes best. The distance to c's plane is $|4.7-4.3| = 0.40 &lt; 1.84$: the circle crosses it, so search the other side, which is b.</li>
+  <li>b is at 1.49, the new best.</li>
+  <li>Back at d: d is at 3.14, no better. The distance to d's plane is $|2.6-4.5| = 1.90 \ge 1.49$: <b>prune</b>. The points e, f and g are never even looked at.</li>
+</ol>
+<p>The answer is b. Notice that pruning gets stronger as $d_{\text{best}}$ shrinks. With only the first guess (2.37) the circle did cross d's plane, and the right half could not have been skipped.</p>
+
+<figure class="wb">
+<svg viewBox="0 0 660 310" role="img" aria-label="Nearest-neighbour query q in the k-D tree. The search first reaches a's cell (blue), with a large dashed circle of radius 2.37. The circle crosses c's splitting line at distance 0.40, so b's cell (green) is searched and b at distance 1.49 becomes the best; the final blue circle of radius 1.49 does not reach d's splitting line at distance 1.90, so the whole right half (red) with e, f, g is pruned. The tree on the right shows the same: d, c, a, b visited, the subtree under f pruned.">
+  <rect x="30" y="28" width="153" height="125.8" class="fb"/>
+  <rect x="30" y="153.8" width="153" height="146.2" class="fg"/>
+  <rect x="183" y="28" width="119" height="272" class="fr"/>
+  <rect x="30" y="28" width="272" height="272" class="lt"/>
+  <line x1="183" y1="28" x2="183" y2="300" class="l"/>
+  <line x1="30" y1="153.8" x2="183" y2="153.8" class="l"/>
+  <line x1="183" y1="198" x2="302" y2="198" class="lt"/>
+  <circle cx="118.4" cy="140.2" r="80.6" class="lt d"/>
+  <circle cx="118.4" cy="140.2" r="50.5" class="lb"/>
+  <line x1="118.4" y1="140.2" x2="183" y2="140.2" class="lr"/>
+  <line x1="118.4" y1="140.2" x2="118.4" y2="153.8" class="lg"/>
+  <line x1="118.4" y1="140.2" x2="135.4" y2="187.8" class="lb" style="stroke-width:1.6"/>
+  <g class="p"><circle cx="81" cy="68.8" r="5"/><circle cx="57.2" cy="153.8" r="5"/><circle cx="183" cy="55.2" r="5"/></g>
+  <g class="pgrey"><circle cx="220.4" cy="245.6" r="5"/><circle cx="268" cy="198" r="5"/><circle cx="254.4" cy="116.4" r="5"/></g>
+  <circle cx="135.4" cy="187.8" r="6" class="pg"/>
+  <circle cx="118.4" cy="140.2" r="6" class="pb"/>
+  <text x="89" y="66" class="i">a</text><text x="143" y="194" class="i">b</text><text x="50" y="147" class="i" text-anchor="end">c</text><text x="190" y="52" class="i">d</text>
+  <text x="228" y="250" class="s">e</text><text x="274" y="192" class="s">f</text><text x="262" y="114" class="s">g</text>
+  <text x="108" y="134" class="b" text-anchor="end">q</text>
+  <text x="150" y="133" class="r" text-anchor="middle">1.90</text>
+  <text x="113" y="150" class="g" text-anchor="end">0.40</text>
+  <text x="134" y="164" class="b">1.49</text>
+  <text x="243" y="80" class="r" text-anchor="middle">pruned</text>
+  <text x="243" y="96" class="s" text-anchor="middle">1.90 ≥ 1.49</text>
+  <g class="l"><line x1="500" y1="50" x2="430" y2="130"/><line x1="430" y1="130" x2="395" y2="215"/><line x1="430" y1="130" x2="465" y2="215"/></g>
+  <g class="lt"><line x1="500" y1="50" x2="570" y2="130"/><line x1="570" y1="130" x2="535" y2="215"/><line x1="570" y1="130" x2="605" y2="215"/></g>
+  <rect x="513" y="106" width="114" height="128" rx="10" class="lr d"/>
+  <circle cx="500" cy="50" r="16" class="l fw"/><circle cx="430" cy="130" r="16" class="l fw"/><circle cx="465" cy="215" r="16" class="lb fb"/><circle cx="395" cy="215" r="16" class="lg fg"/>
+  <circle cx="570" cy="130" r="16" class="lt fw"/><circle cx="535" cy="215" r="16" class="lt fw"/><circle cx="605" cy="215" r="16" class="lt fw"/>
+  <text x="500" y="55" class="i" text-anchor="middle">d</text><text x="430" y="135" class="i" text-anchor="middle">c</text><text x="465" y="220" class="i" text-anchor="middle">a</text><text x="395" y="220" class="i" text-anchor="middle">b</text>
+  <text x="570" y="135" class="s" text-anchor="middle">f</text><text x="535" y="220" class="s" text-anchor="middle">e</text><text x="605" y="220" class="s" text-anchor="middle">g</text>
+  <text x="522" y="40" class="s">point d: 3.14</text>
+  <text x="522" y="58" class="r">1.90 ≥ 1.49: prune</text>
+  <text x="408" y="112" class="s" text-anchor="end">point c: 1.84</text>
+  <text x="408" y="130" class="g" text-anchor="end">0.40 &lt; 1.84: go</text>
+  <text x="465" y="250" class="b" text-anchor="middle">2.37</text>
+  <text x="395" y="250" class="g" text-anchor="middle">1.49 best</text>
+  <text x="570" y="252" class="r" text-anchor="middle">pruned</text>
+  <text x="500" y="282" class="s" text-anchor="middle">visited: d, c, a, b (4 of 7 points)</text>
+</svg>
+<figcaption><span class="num">Fig. 5.4</span> <b>Draw:</b> the partition from before; put $q$ in a's cell; draw the big dashed circle to a; then the smaller blue circle to b; then the two short distances to the splitting lines, green (crosses: go) and red (does not cross: prune); shade the pruned half. <b>Say:</b> "Go down to q's cell for a first guess, then walk back up. At each cut ask: is the plane closer than my best distance? If yes, look on the other side; if no, skip that whole subtree." All distances computed for this drawing.</figcaption>
+</figure>
+
+<h3><span class="num">5.3.3</span> Other queries on the same tree</h3>
+<p>The same descend-and-prune pattern answers the other questions you need. A <b>range search</b> (all points in a box or ball) visits a subtree only if its region overlaps the query region. A <b>radius search</b> prunes with a fixed radius $r$ instead of $d_{\text{best}}$. For the <b>$k$ nearest neighbours</b>, keep the $k$ best points found so far and prune with the distance to the $k$-th. Normal estimation and surface reconstruction use these neighbourhood queries.</p>
+
+<h2 id="cost"><span class="num">5.4</span> What it costs</h2>
+<div class="scroll"><table>
+<tr><th></th><th>Brute force</th><th>Balanced k-D tree</th></tr>
+<tr><td>Preparation</td><td>none</td><td>build once, $O(n\log n)$</td></tr>
+<tr><td>One nearest-neighbour query</td><td>$O(n)$ always</td><td>typically $O(\log n)$ in 2D/3D; worst case $O(n)$</td></tr>
+<tr><td>$m$ queries against $n$ points</td><td>$O(mn)$</td><td>typically $O(n\log n + m\log n)$</td></tr>
+</table></div>
+<ul>
+  <li><b>Typical case.</b> In a balanced tree the descent takes about $\log_2 n$ steps, and in 2D or 3D only a few nearby branches need backtracking.</li>
+  <li><b>Worst case.</b> An unbalanced tree degrades to linear search (book p. 264). The slides add that search time depends on the tree's balance, the data distribution and where the query is: if the circle crosses many splitting planes, many branches must be visited. The book's claim that a search in an adaptive tree is "logarithmic in the worst case" is true for walking down to a cell; a nearest-neighbour search with backtracking can visit more.</li>
+  <li><b>High dimensions.</b> As $k$ grows, the ball around $\mathbf q$ crosses almost every splitting plane, so hardly anything is pruned and the search drifts towards brute force. The slides warn that k-D trees are usually poor beyond about 3 dimensions. For our 2D and 3D geometry they are ideal.</li>
+  <li><b>Overhead.</b> Building the tree costs something, so it pays off only with many queries (slides p. 40). ICP is the perfect case: the target point set never moves, so the tree is built once and then queried for every source point in every iteration. The tree gives <b>exactly the same</b> nearest neighbours as brute force; it only makes ICP fast.</li>
+</ul>
+
+<h2 id="others"><span class="num">5.5</span> BSP tree, quadtree, octree</h2>
+<p>The other space-driven structures of §14.2, each in one line of difference:</p>
+<ul>
+  <li><b>BSP tree</b> (binary space partitioning; Fuchs, Kedem and Naylor, for 3D graphics). Space is cut recursively by <i>arbitrary</i> planes, typically the planes of input polygons or line segments, so the cells are convex polyhedra. <b>The k-D tree is a special BSP tree</b>: its planes are axis-aligned and the axis alternates level by level.</li>
+  <li><b>Quadtree</b> (2D; Finkel and Bentley). Each node splits its square into <b>four</b> quadrants, SW, NW, NE, SE. In a <i>point-region</i> quadtree the split is always at the centre of the cell and continues until each cell holds one point; in a <i>point</i> quadtree the split lines pass through an input point; a <i>region</i> quadtree marks cells as inside or outside a region to approximate it. Quadtrees are not balanced, so a search can take linear time in the worst case, but they are simple and popular in spatial databases.</li>
+  <li><b>Octree</b> (3D; Meagher). The same idea with <b>eight</b> children (octants) per node, natural for volumes. Again worst-case linear search.</li>
+</ul>
+
+<figure class="wb wide">
+<div class="grid2">
+<svg viewBox="0 0 300 330" role="img" aria-label="k-D tree cells for the seven points: three cuts through median points give four rectangles of different shapes.">
+  <text x="150" y="18" text-anchor="middle" class="h">k-D tree</text>
+  <rect x="22" y="28" width="256" height="256" class="lt"/>
+  <line x1="166" y1="28" x2="166" y2="284" class="l"/>
+  <line x1="22" y1="146.4" x2="166" y2="146.4" class="lb"/><line x1="166" y1="188" x2="278" y2="188" class="lb"/>
+  <g class="p"><circle cx="70" cy="66.4" r="4.5"/><circle cx="121.2" cy="178.4" r="4.5"/><circle cx="47.6" cy="146.4" r="4.5"/><circle cx="166" cy="53.6" r="4.5"/><circle cx="201.2" cy="232.8" r="4.5"/><circle cx="246" cy="188" r="4.5"/><circle cx="233.2" cy="111.2" r="4.5"/></g>
+  <text x="77" y="61" class="s">a</text><text x="128" y="174" class="s">b</text><text x="54" y="140" class="s">c</text><text x="173" y="49" class="s">d</text><text x="208" y="228" class="s">e</text><text x="253" y="182" class="s">f</text><text x="240" y="106" class="s">g</text>
+  <text x="150" y="306" text-anchor="middle">2 children, cut at a median point</text>
+  <text x="150" y="324" text-anchor="middle" class="s">rectangles · 4 leaf cells · balanced</text>
+</svg>
+<svg viewBox="0 0 300 330" role="img" aria-label="Point-region quadtree cells for the same seven points: the square is split at its centre into four, and three of the quadrants are split again, giving 13 square cells of which 6 are empty.">
+  <text x="150" y="18" text-anchor="middle" class="h">Point-region quadtree</text>
+  <rect x="22" y="28" width="256" height="256" class="lt"/>
+  <g class="l"><line x1="150" y1="28" x2="150" y2="284"/><line x1="22" y1="156" x2="278" y2="156"/></g>
+  <g class="lb"><line x1="86" y1="28" x2="86" y2="156"/><line x1="22" y1="92" x2="278" y2="92"/><line x1="214" y1="28" x2="214" y2="284"/><line x1="150" y1="220" x2="278" y2="220"/></g>
+  <g class="p"><circle cx="70" cy="66.4" r="4.5"/><circle cx="121.2" cy="178.4" r="4.5"/><circle cx="47.6" cy="146.4" r="4.5"/><circle cx="166" cy="53.6" r="4.5"/><circle cx="201.2" cy="232.8" r="4.5"/><circle cx="246" cy="188" r="4.5"/><circle cx="233.2" cy="111.2" r="4.5"/></g>
+  <text x="77" y="61" class="s">a</text><text x="128" y="174" class="s">b</text><text x="54" y="141" class="s">c</text><text x="173" y="49" class="s">d</text><text x="194" y="228" class="s" text-anchor="end">e</text><text x="253" y="183" class="s">f</text><text x="240" y="106" class="s">g</text>
+  <text x="150" y="306" text-anchor="middle">4 children, cut at the cell centre</text>
+  <text x="150" y="324" text-anchor="middle" class="s">squares · 13 cells, 6 of them empty</text>
+</svg>
+</div>
+<figcaption><span class="num">Fig. 5.5</span> <b>Draw:</b> the same points twice. Left: one vertical cut through the median-x point, then one horizontal cut on each side. Right: a cross through the centre of the square, then a smaller cross in every quadrant that still holds two points. <b>Say:</b> "The k-D tree adapts by where it cuts (always through a median point), so it stays balanced. The quadtree always cuts in the middle and adapts by cutting deeper where points crowd, which leaves empty cells and can make it deep and unbalanced."</figcaption>
+</figure>
+
+<div class="scroll"><table>
+<tr><th></th><th>k-D tree</th><th>BSP tree</th><th>Quadtree / octree</th></tr>
+<tr><td>Dimension</td><td>any $k$</td><td>any</td><td>2D / 3D</td></tr>
+<tr><td>Children per node</td><td>2</td><td>2</td><td>4 / 8</td></tr>
+<tr><td>Cut</td><td>axis-aligned, through the median point, axis alternates</td><td>any plane (often an input polygon's plane)</td><td>at the cell centre (or through a point)</td></tr>
+<tr><td>Cells</td><td>boxes</td><td>convex polyhedra</td><td>squares / cubes</td></tr>
+<tr><td>Balanced?</td><td>yes, with median splits</td><td>depends on the input</td><td>no; worst-case search linear</td></tr>
+</table></div>
+
+<div class="say" id="minute">
+<h3><span class="num">5.6</span> Say it in one minute</h3>
+<p>"Nearest-neighbour queries are everywhere in this course, in ICP, normal estimation and reconstruction, and brute force costs a full pass over the data per query. In 1-D we would sort and binary-search, but no 1-D order keeps neighbours in the plane together, so instead we partition space. A k-D tree is a binary tree where each node holds a point and cuts its box with an axis-aligned plane through it, with the axis alternating x, y, z. Cutting at the median keeps the tree balanced, about log n deep, and building it costs n log n. To find the nearest neighbour of q, walk down to q's leaf for a first guess, then walk back up; at each node check the node's point, and search the other side only if the distance from q to the splitting plane is smaller than the best distance so far. Otherwise prune the subtree. In 2D and 3D that is typically logarithmic per query; worst case, or in high dimensions, it degrades to linear."</p>
+</div>
+
+<h2 id="qa"><span class="num">5.7</span> Questions they might ask</h2>
+<details><summary><span class="num">5.7.1</span> Why can't we just sort the points, like a database index?</summary><p>Sorting plus binary search works because a 1-D order keeps neighbours together. In 2D or 3D no ordering does: with any order, such as a Z-order space-filling curve, two points just either side of a tile border can be close in space but far apart in the order. So we partition space into regions instead and organize the regions in a tree.</p></details>
+<details><summary><span class="num">5.7.2</span> How do you build a k-D tree, and what does it cost?</summary><p>Choose the axis from the depth (x, y, z, x, …), take the median point along that axis as the node, put the points before it in the left subtree and those after it in the right, and recurse. Median finding is linear, so the build is $O(n\log n)$; with presorting along every axis the slides quote $O(kn\log n)$.</p></details>
+<details><summary><span class="num">5.7.3</span> Why split at the median?</summary><p>So that each child gets half of the points and the tree is balanced, about $\log_2 n$ levels deep. A tree built by inserting points in a bad order, for example already sorted, can degenerate into a chain of $n$ levels, and then search is linear.</p></details>
+<details><summary><span class="num">5.7.4</span> What does a node store?</summary><p>One point, the splitting axis (given by the depth), the splitting value (the point's coordinate on that axis) and its two children. Implicitly it owns a box of space. Leaves have no children; many libraries keep a small bucket of points in each leaf instead.</p></details>
+<details><summary><span class="num">5.7.5</span> Walk me through a nearest-neighbour query. When do you look on the other side?</summary><p>Descend to the leaf whose cell contains $\mathbf q$ and take its point as the first best. Then go back up; at each node check the node's own point, and compute the distance $|q_a-s_a|$ from $\mathbf q$ to the node's splitting plane. If it is smaller than the best distance, the ball around $\mathbf q$ crosses the plane and the other subtree must be searched; otherwise that subtree is pruned.</p></details>
+<details><summary><span class="num">5.7.6</span> Why is it safe to prune?</summary><p>Every point on the far side of a plane is at least as far from $\mathbf q$ as the plane is. If the plane is already at least $d_{\text{best}}$ away, nothing on that side can be closer than the current best.</p></details>
+<details><summary><span class="num">5.7.7</span> What is the cost of a query, and what is the worst case?</summary><p>For a balanced tree in 2D or 3D a query is typically $O(\log n)$, compared with $O(n)$ for brute force. The worst case is $O(n)$: an unbalanced tree, or a query whose ball crosses many splitting planes. In high dimensions this happens almost always, so k-D trees work best in low dimensions.</p></details>
+<details><summary><span class="num">5.7.8</span> Why is the k-D tree used in ICP? Does it change the result?</summary><p>Every ICP iteration needs the closest target point for every source point. The target set is fixed, so the tree is built once in $O(n\log n)$ and each query is then about $O(\log n)$ instead of $O(n)$. The answers are exactly the brute-force nearest neighbours; only the speed changes.</p></details>
+<details><summary><span class="num">5.7.9</span> How does a k-D tree differ from a quadtree, an octree and a BSP tree?</summary><p>A k-D tree is binary and cuts through median points along alternating axes, so it is balanced and works in any dimension. A quadtree (octree) splits each square (cube) at its centre into 4 (8) children, which is simple but not balanced. A BSP tree cuts with arbitrary planes; the k-D tree is the special case with axis-aligned, alternating planes.</p></details>
+
+<h3><span class="num">5.8</span> Where it is in the material</h3>
+<p class="src">Book ch. 14: §14.0 Z-order and adversary argument (p. 259, Fig. 14.1, discussed on p. 261); §14.1 databases, spatial data handling, spatial data models (pp. 260–262); §14.2 space-driven access methods (pp. 262–263); §14.2.1 k-D tree, insertion-order tree, adaptive (median) tree, $O(n\log n)$ (pp. 263–265, Figs. 14.2–14.4); §14.2.2 BSP tree (p. 266); §14.2.3 quadtrees (pp. 267–268); §14.2.4 octrees (p. 269). The book does not write out the nearest-neighbour search; it is in the slides: <code>course_site/03 Spatial Data Structures and Registration/02580_SpaceAndRegistration_pluslearned.pdf</code>, construction pp. 13–26, search pseudo-code p. 27 (with the reversed test), worked search pp. 28–37, cost pp. 38–40. The 2022 deck <code>02581_SpaceAndRegistration_24032022.pdf</code> p. 26 has the correct test.</p>
+
+<div class="pager"><a href="04-simplification.html">← Simplifying and optimizing meshes</a><a href="06-icp.html">Next: Registration with ICP →</a></div>
+</main>
+</body>
+</html>

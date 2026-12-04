@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Surface reconstruction from points</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Literata:opsz,wght@7..72,400;7..72,600&display=swap">
+<link rel="stylesheet" href="assets/reader.css?v=6">
+<script>window.MathJax={tex:{inlineMath:[['$','$']],displayMath:[['$$','$$']]},svg:{fontCache:'global'}};</script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.min.js"></script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="p"/></marker>
+<marker id="ahb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="pb"/></marker>
+<marker id="ahr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="pr"/></marker>
+<marker id="ahg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="pg"/></marker>
+</defs></svg>
+
+<div class="top"><a href="index.html">← 02581 exam reader</a><span>Saturday · chapter 5 of 6</span></div>
+<header class="hero"><div class="in">
+  <span class="chip">Saturday</span><span class="chip">Book ch. 19 (course note)</span><span class="chip">≈ 45 min</span>
+  <h1>Surface reconstruction from points</h1>
+  <p class="lead">A scanner gives you dots, not a surface. Either you connect the dots into triangles, or you let every dot vote for an inside/outside function and cut that function at its zero level. This chapter is about those two ideas and the normals they need.</p>
+  <p class="meta">Builds on the previous chapter (isosurface polygonization extracts the final mesh) and on k-D trees (neighbour queries). Learn from the newer course note "chap19_new"; the older book chapter 19 is a subset of it.</p>
+  <nav class="toc"><a href="#families"><span class="num">10.1</span> Two families</a><a href="#normals"><span class="num">10.2</span> Point normals</a><a href="#bfs"><span class="num">10.3</span> Summing basis functions</a><a href="#poisson"><span class="num">10.4</span> Poisson</a><a href="#bpa"><span class="num">10.5</span> Ball pivoting</a><a href="#compare"><span class="num">10.6</span> Trade-offs</a><a href="#minute"><span class="num">10.7</span> One-minute version</a><a href="#qa"><span class="num">10.8</span> Questions</a></nav>
+</div></header>
+
+<main>
+<div class="scope">
+  <div class="on"><h4>On the exam (reading list)</h4><ul>
+    <li>The two classes: <b>volumetric</b> (find a characteristic function, extract an isocontour) vs <b>combinatorial</b> (find triangles that connect the points)</li>
+    <li>Volumetric reconstruction by <b>summing basis functions</b> (the note's main method) and <b>Poisson reconstruction</b></li>
+    <li>The <b>Ball-Pivoting Algorithm</b>, the only combinatorial method in the curriculum</li>
+    <li>Point <b>normals</b> from the covariance matrix of a local neighbourhood (and how to orient them)</li></ul></div>
+  <div class="off"><h4>Skip</h4><ul>
+    <li>Co3Ne and Rotation System Reconstruction (§19.1.3–19.1.4): supplementary</li>
+    <li>Delaunay-tetrahedralization methods that label tetrahedra inside/outside (§19.1.2)</li>
+    <li>Reconstruction with radial basis functions: see chapter "Radial basis functions"</li>
+    <li>Octree and screened-Poisson implementation details beyond one sentence</li></ul></div>
+</div>
+
+<h2 id="families"><span class="num">10.1</span> The problem and the two families</h2>
+<p>A laser scanner, a structured-light rig or photogrammetry gives you a <b>point cloud</b>: thousands or millions of 3D points on the surface of an object, often with a normal at each point. We want a surface, usually a triangle mesh. If there is only one scan taken from one direction, the points form a height field, and the 2D Delaunay triangulation from the Delaunay chapter does the job. Once several scans are merged, the points wrap around the object and we have a genuinely 3D problem.</p>
+<p>The note calls this an <b>ill-posed inverse problem</b>: many different triangle meshes pass through the same points, and we only want the valid (manifold) ones of good quality. Searching all triangulations would explode combinatorially, so every method needs a clever shortcut. There are two fundamentally different shortcuts:</p>
+<ul>
+  <li><b>Combinatorial methods</b> connect the input points directly into triangles. Think connect-the-dots. The output vertices <i>are</i> the input points, so the result interpolates the data, noise included. Such methods are hard to make robust.</li>
+  <li><b>Volumetric methods</b> first build a <b>characteristic function</b> $\Phi:\mathbb R^3\to\mathbb R$ with $\Phi(\mathbf x)&lt;0$ inside the object and $\Phi(\mathbf x)&gt;0$ outside, and then extract the surface as an isosurface. Think of every point voting "inside is this way" and drawing the border where the votes balance. They are simple and smooth away noise, but they never quite pass through the points, and almost all of them need <b>normals</b>.</li>
+</ul>
+<p>For the volumetric family the surface is a level set, exactly as in the previous chapter:</p>
+$$S=\{\mathbf x \mid \Phi(\mathbf x)=\tau\}\qquad(19.1)$$
+<p>where $\tau$ is the <b>isovalue</b>. Its value depends on how $\Phi$ was built: $\tau=0$ for a function that is negative inside and positive outside, $\tau=0.5$ for one that goes from 0 inside to 1 outside. We want $\Phi$ to be <i>smooth</i>, not just to have the right sign, because a smooth $\Phi$ gives a smooth isosurface. Turning $\Phi$ into triangles is then "trivial" in the note's words: run Marching Cubes or dual contouring.</p>
+
+<figure class="wb wide">
+<div class="grid2">
+<svg viewBox="0 0 420 360" role="img" aria-label="Volumetric reconstruction in 2D: oriented sample points define a field Phi, negative inside and positive outside; the surface is the blue zero contour, which passes close to but not exactly through the points.">
+  <text x="210" y="18" text-anchor="middle" class="h">Volumetric: points → field Φ → contour Φ = 0</text>
+  <path d="M176.9,294.4 L161,292.3 L147.5,288.7 L136.5,283.6 L126.7,276.6 L113.2,262.5 L98.2,242.3 L93.1,231.6 L92.2,221 L95,211.5 L108.9,184.3 L115.9,165.3 L120.7,144 L128.5,92 L131.5,81.3 L135.1,74.2 L138.9,69.7 L144.1,65.9 L158.6,60.2 L184.3,55.2 L203.9,54.9 L213.7,56.7 L222.2,59.6 L240.6,69.6 L254.1,80 L283.5,105.7 L323.9,137.1 L331.4,146.4 L335.3,155.9 L336.7,168.9 L335.6,186.7 L332.5,204.4 L327.5,217.4 L319,229 L306.8,239.2 L295.8,245.8 L284.8,250.6 L252.9,259 L240.6,263.7 L229,270.7 L208.8,286.7 L200.2,291.4 L189.2,294.2 L176.9,294.4 Z" class="lt d"/>
+  <path d="M173.2,245.9 L161,241.7 L154.9,237.7 L150,233.2 L146.3,228.1 L144.3,223.3 L144.1,213.9 L146.9,205.6 L158.2,183.1 L162.4,171.3 L165.3,155.9 L167.6,126.3 L170.9,114.5 L175.7,107.8 L181.8,104 L190.4,102.1 L200.2,102.8 L210,105.9 L219.8,111.6 L248,135.9 L278.6,157.8 L284.1,164.2 L287.1,170.1 L288.5,177.2 L287.9,184.3 L285.5,191.4 L281.7,197.3 L276.1,202.7 L270,206.6 L259,210.8 L236.9,215.5 L226.9,218.6 L214.9,225.2 L191.6,242.7 L183.1,245.8 L173.2,245.9 Z" class="lt d"/>
+  <path d="M176.9,270.7 L165.9,269.1 L156.1,266 L146.3,260.9 L137.4,254.1 L128.2,244.7 L121.6,235.2 L118.4,226.9 L118,218.6 L120.4,210.3 L133.5,184.3 L139.5,167.7 L143.4,148.8 L147.9,109.7 L150,101 L152.9,94.3 L159.8,86.5 L169.6,81.5 L184.3,78.4 L199,78.4 L214.9,82.4 L229.6,90.4 L239.4,97.9 L266.4,121.5 L299.9,146.4 L306.4,153.5 L310.9,161.8 L313,171.3 L312.9,183.1 L310.4,195 L305.6,206.1 L298.6,215.1 L289.6,222.4 L273.7,230 L245.5,236.9 L234.5,240.6 L222.2,247.4 L203.9,262 L196.5,266.7 L186.7,270.1 L176.9,270.7 Z" class="lb"/>
+  <line x1="305.9" y1="185.6" x2="332.6" y2="188.4" class="l" marker-end="url(#ah)"/><line x1="287.3" y1="141.5" x2="306" y2="122.2" class="l" marker-end="url(#ah)"/><line x1="248.4" y1="110.7" x2="266.1" y2="90.5" class="l" marker-end="url(#ah)"/><line x1="218.8" y1="89" x2="230.4" y2="64.7" class="l" marker-end="url(#ah)"/><line x1="185.2" y1="84.5" x2="179.2" y2="58.3" class="l" marker-end="url(#ah)"/><line x1="149.6" y1="120.7" x2="123.9" y2="112.9" class="l" marker-end="url(#ah)"/><line x1="143.1" y1="159.2" x2="116.9" y2="153.4" class="l" marker-end="url(#ah)"/><line x1="133.2" y1="188.4" x2="107.7" y2="179.6" class="l" marker-end="url(#ah)"/><line x1="138.3" y1="247.2" x2="117.1" y2="263.8" class="l" marker-end="url(#ah)"/><line x1="167" y1="263.6" x2="163.1" y2="290.2" class="l" marker-end="url(#ah)"/><line x1="217" y1="249.4" x2="231.2" y2="272.2" class="l" marker-end="url(#ah)"/><line x1="250.1" y1="233.7" x2="257.3" y2="259.6" class="l" marker-end="url(#ah)"/><line x1="287" y1="218.1" x2="303.4" y2="239.3" class="l" marker-end="url(#ah)"/>
+  <circle cx="305.9" cy="185.6" r="4.5" class="p"/><circle cx="287.3" cy="141.5" r="4.5" class="p"/><circle cx="248.4" cy="110.7" r="4.5" class="p"/><circle cx="218.8" cy="89" r="4.5" class="p"/><circle cx="185.2" cy="84.5" r="4.5" class="p"/><circle cx="149.6" cy="120.7" r="4.5" class="p"/><circle cx="143.1" cy="159.2" r="4.5" class="p"/><circle cx="133.2" cy="188.4" r="4.5" class="p"/><circle cx="138.3" cy="247.2" r="4.5" class="p"/><circle cx="167" cy="263.6" r="4.5" class="p"/><circle cx="217" cy="249.4" r="4.5" class="p"/><circle cx="250.1" cy="233.7" r="4.5" class="p"/><circle cx="287" cy="218.1" r="4.5" class="p"/>
+  <text x="210" y="181" text-anchor="middle" class="b">Φ &lt; 0 inside</text>
+  <text x="400" y="62" class="b" text-anchor="end">Φ &gt; 0 outside</text>
+  <text x="14" y="334">grey dashed: Φ = ±0.28</text>
+  <text x="14" y="352">blue: Φ = 0, the output surface</text>
+</svg>
+<svg viewBox="0 0 420 360" role="img" aria-label="Combinatorial reconstruction in 2D: the same sample points are connected directly by blue edges, so the output passes exactly through the input points.">
+  <text x="210" y="18" text-anchor="middle" class="h">Combinatorial: connect the points</text>
+  <polygon points="287.3,141.5 248.4,110.7 218.8,89 185.2,84.5 149.6,120.7 143.1,159.2 133.2,188.4 138.3,247.2 167,263.6 217,249.4 250.1,233.7 287,218.1 305.9,185.6" class="lb"/>
+  <circle cx="305.9" cy="185.6" r="4.5" class="p"/><circle cx="287.3" cy="141.5" r="4.5" class="p"/><circle cx="248.4" cy="110.7" r="4.5" class="p"/><circle cx="218.8" cy="89" r="4.5" class="p"/><circle cx="185.2" cy="84.5" r="4.5" class="p"/><circle cx="149.6" cy="120.7" r="4.5" class="p"/><circle cx="143.1" cy="159.2" r="4.5" class="p"/><circle cx="133.2" cy="188.4" r="4.5" class="p"/><circle cx="138.3" cy="247.2" r="4.5" class="p"/><circle cx="167" cy="263.6" r="4.5" class="p"/><circle cx="217" cy="249.4" r="4.5" class="p"/><circle cx="250.1" cy="233.7" r="4.5" class="p"/><circle cx="287" cy="218.1" r="4.5" class="p"/>
+  <text x="210" y="172" text-anchor="middle">no field,</text>
+  <text x="210" y="190" text-anchor="middle">no isosurfacing</text>
+  <text x="14" y="334">output vertices = input points</text>
+  <text x="14" y="352">(in 3D: edges become triangles)</text>
+</svg>
+</div>
+<figcaption><span class="num">Fig. 10.1</span> <b>Draw:</b> the same dozen dots twice. Left: add an arrow (normal) at each dot, then a smooth blue curve near the dots, with "−" inside and "+" outside. Right: join the dots with straight blue segments. <b>Say:</b> "Volumetric: points vote for a field and we contour its zero level, so the surface is smooth but only passes <i>near</i> the points. Combinatorial: we connect the points themselves, so we keep every point, and every bit of noise."</figcaption>
+</figure>
+
+<h2 id="normals"><span class="num">10.2</span> Point normals from a local covariance matrix</h2>
+<p>Almost every reconstruction method wants a <b>normal</b> $\mathbf n$ at each point: together with the point it is a tiny planar piece of the unknown surface. Scanners do not measure normals, so we estimate them. The idea: look at the point's neighbours and fit the plane that best explains them. The normal of that plane is our normal.</p>
+<p><b>Step 1: the neighbourhood.</b> Use a k-D tree to find the points within a radius, or the $N$ nearest points. Call them $\mathbf p_1,\dots,\mathbf p_N$.</p>
+<p><b>Step 2: the plane.</b> A plane through a point $\mathbf p_o$ with unit normal $\mathbf n$ has signed distance</p>
+$$d_P(\mathbf p)=\mathbf n^T(\mathbf p-\mathbf p_o)\qquad(19.8)$$
+<p>and we want to minimise $\sum_i d_P(\mathbf p_i)^2$ over both $\mathbf p_o$ and $\mathbf n$. The note splits this into two lemmas.</p>
+<ol>
+  <li><b>Where the plane sits (Lemma 1).</b> For any normal, the best $\mathbf p_o$ is the <b>centroid</b> $\bar{\mathbf p}=\frac1N\sum_i\mathbf p_i$. Reason: with $d=\mathbf n^T\mathbf p_o$ the sum $\sum_i(\mathbf n^T\mathbf p_i-d)^2$ is a parabola in the single number $d$, minimised at the average $d=\mathbf n^T\bar{\mathbf p}$.</li>
+  <li><b>Which way it faces (Lemma 2).</b> With the plane through $\bar{\mathbf p}$,
+  $$\sum_i\big(\mathbf n^T(\mathbf p_i-\bar{\mathbf p})\big)^2=\mathbf n^T\Big(\underbrace{\sum_i(\mathbf p_i-\bar{\mathbf p})(\mathbf p_i-\bar{\mathbf p})^T}_{M}\Big)\mathbf n=\mathbf n^TM\mathbf n .$$
+  $M$ is the $3\times3$ <b>covariance matrix</b> of the neighbourhood. Minimise $\mathbf n^TM\mathbf n$ subject to $\|\mathbf n\|=1$: the answer is the <b>eigenvector of the smallest eigenvalue</b> of $M$.</li>
+</ol>
+<p><b>Why the smallest eigenvector?</b> $M$ is symmetric and positive semidefinite, so it has orthonormal eigenvectors $\mathbf e_1,\mathbf e_2,\mathbf e_3$ with eigenvalues $\xi_1\ge\xi_2\ge\xi_3\ge0$. Write any unit vector as $\mathbf n=\sum_k\alpha_k\mathbf e_k$ with $\sum_k\alpha_k^2=1$. Then</p>
+$$\mathbf n^TM\mathbf n=\sum_k\alpha_k^2\,\xi_k\;\ge\;\xi_3\sum_k\alpha_k^2=\xi_3 ,$$
+<p>with equality only when all the weight is on $\mathbf e_3$. In words: $\mathbf n^TM\mathbf n$ is the spread of the points along direction $\mathbf n$, and the normal is the direction in which the points are flattest. This is <b>principal component analysis</b>: the two large eigenvectors span the tangent plane, the smallest one is the normal. In practice one often computes the two largest eigenvectors and takes their cross product, which gives the same line.</p>
+
+<figure class="wb">
+<svg viewBox="0 0 600 300" role="img" aria-label="A local neighbourhood of points with its centroid and covariance ellipse. The long axis, the eigenvector with the largest eigenvalue, is the tangent direction; the short axis, the eigenvector with the smallest eigenvalue, is the normal n. Minus n fits equally well; the sign is chosen so that n points towards the camera o.">
+  <polygon points="361.2,156.9 360.6,155.6 359.2,154.5 356.9,153.5 353.8,152.6 349.9,151.9 345.3,151.4 339.9,150.9 333.9,150.7 327.2,150.6 319.9,150.7 312.1,150.9 303.8,151.3 295.1,151.9 286.1,152.6 276.8,153.5 267.3,154.5 257.6,155.6 247.9,156.8 238.3,158.2 228.7,159.7 219.2,161.3 210,162.9 201.1,164.6 192.6,166.4 184.5,168.2 176.9,170.1 169.9,172 163.5,173.8 157.7,175.7 152.7,177.5 148.3,179.3 144.8,181 142.1,182.7 140.1,184.2 139,185.7 138.8,187.1 139.4,188.4 140.8,189.5 143.1,190.5 146.2,191.4 150.1,192.1 154.7,192.6 160.1,193.1 166.1,193.3 172.8,193.4 180.1,193.3 187.9,193.1 196.2,192.7 204.9,192.1 213.9,191.4 223.2,190.5 232.7,189.5 242.4,188.4 252.1,187.2 261.7,185.8 271.3,184.3 280.8,182.7 290,181.1 298.9,179.4 307.4,177.6 315.5,175.8 323.1,173.9 330.1,172 336.5,170.2 342.3,168.3 347.3,166.5 351.7,164.7 355.2,163 357.9,161.3 359.9,159.8 361,158.3 361.2,156.9" class="fb"/>
+  <polyline points="361.2,156.9 360.6,155.6 359.2,154.5 356.9,153.5 353.8,152.6 349.9,151.9 345.3,151.4 339.9,150.9 333.9,150.7 327.2,150.6 319.9,150.7 312.1,150.9 303.8,151.3 295.1,151.9 286.1,152.6 276.8,153.5 267.3,154.5 257.6,155.6 247.9,156.8 238.3,158.2 228.7,159.7 219.2,161.3 210,162.9 201.1,164.6 192.6,166.4 184.5,168.2 176.9,170.1 169.9,172 163.5,173.8 157.7,175.7 152.7,177.5 148.3,179.3 144.8,181 142.1,182.7 140.1,184.2 139,185.7 138.8,187.1 139.4,188.4 140.8,189.5 143.1,190.5 146.2,191.4 150.1,192.1 154.7,192.6 160.1,193.1 166.1,193.3 172.8,193.4 180.1,193.3 187.9,193.1 196.2,192.7 204.9,192.1 213.9,191.4 223.2,190.5 232.7,189.5 242.4,188.4 252.1,187.2 261.7,185.8 271.3,184.3 280.8,182.7 290,181.1 298.9,179.4 307.4,177.6 315.5,175.8 323.1,173.9 330.1,172 336.5,170.2 342.3,168.3 347.3,166.5 351.7,164.7 355.2,163 357.9,161.3 359.9,159.8 361,158.3 361.2,156.9" class="lb"/>
+  <line x1="250" y1="172" x2="409" y2="47.4" class="lg d"/>
+  <circle cx="129.3" cy="184.6" r="4.5" class="p"/><circle cx="157.7" cy="192.7" r="4.5" class="p"/><circle cx="180.6" cy="192" r="4.5" class="p"/><circle cx="191.2" cy="175.2" r="4.5" class="p"/><circle cx="212.2" cy="164.5" r="4.5" class="p"/><circle cx="246.6" cy="175" r="4.5" class="p"/><circle cx="256.3" cy="172" r="4.5" class="p"/><circle cx="274.9" cy="153.6" r="4.5" class="p"/><circle cx="311.6" cy="172.7" r="4.5" class="p"/><circle cx="330.5" cy="179.8" r="4.5" class="p"/><circle cx="341.4" cy="144.5" r="4.5" class="p"/><circle cx="367.8" cy="157.3" r="4.5" class="p"/>
+  <line x1="250" y1="172" x2="381.8" y2="154.1" class="l" marker-end="url(#ah)"/>
+  <line x1="250" y1="172" x2="239.9" y2="97.3" class="lb" marker-end="url(#ahb)"/>
+  <line x1="250" y1="172" x2="260.1" y2="246.7" class="lr d" marker-end="url(#ahr)"/>
+  <circle cx="250" cy="172" r="6" class="pb"/>
+  <rect x="410" y="30.4" width="18" height="18" rx="3" class="lg"/>
+  <text x="435" y="44.4" class="g">camera o</text>
+  <text x="234" y="224" class="b" text-anchor="end">p̄ = centroid</text>
+  <text x="389.8" y="159.1">e₁: largest eigenvalue</text>
+  <text x="389.8" y="176.1">(tangent direction)</text>
+  <text x="227.9" y="101.3" class="b" text-anchor="end">n = e₂: smallest eigenvalue</text>
+  <text x="270.1" y="250.7" class="r">−n fits just as well</text>
+  <text x="410" y="73.4" class="g">keep n if nᵀ(o − p) &gt; 0</text>
+  <text x="20" y="290">black dots: the N nearest neighbours of p; blue ellipse: their covariance</text>
+</svg>
+<figcaption><span class="num">Fig. 10.2</span> <b>Draw:</b> a flat, slightly noisy cloud of dots; a thin ellipse around it; a long arrow along the ellipse and a short arrow across it from the centre; then the opposite short arrow dashed, and a camera box. <b>Say:</b> "The covariance ellipse is long along the surface and thin across it. The thin direction, the smallest eigenvalue, is the normal. PCA cannot tell $\mathbf n$ from $-\mathbf n$, so we pick the sign that faces the scanner." (Shown in 2D; in 3D the ellipse is an ellipsoid shaped like a pancake and the normal is $\mathbf e_3$.)</figcaption>
+</figure>
+
+<div class="key">
+<p><b>PCA normal in one line</b></p>
+<p>Centroid $\bar{\mathbf p}$ of the $N$ neighbours, covariance $M=\sum_i(\mathbf p_i-\bar{\mathbf p})(\mathbf p_i-\bar{\mathbf p})^T$, normal $\mathbf n=$ eigenvector of the smallest eigenvalue of $M$ (the direction of least variance).</p>
+</div>
+
+<p><b>Neighbourhood size</b> is a trade-off: too few points and the noise dominates, too many and the plane averages over curved regions, rounding off sharp features. The slides advise trying several sizes and choosing the best.</p>
+
+<h3><span class="num">10.2.1</span> Orienting the normals</h3>
+<p>PCA gives a line, not an arrow: $-\mathbf n$ fits exactly as well. Volumetric methods need <b>consistently oriented</b> normals (all pointing out), so the sign must be fixed.</p>
+<ul>
+  <li><b>Use the scanner.</b> Every point was seen from the camera at $\mathbf o$, so the outward normal faces the camera: keep $\mathbf n_i$ if $\mathbf n_i^T(\mathbf o-\mathbf p_i)&gt;0$, otherwise flip it.</li>
+  <li><b>Propagate (Hoppe).</b> If the scan positions are unknown, build a k-nearest-neighbour graph, take its <b>minimum spanning tree</b>, and walk the tree from a root. For every edge, flip the child's normal if its dot product with the parent's normal is negative (they disagree by more than 90°).</li>
+  <li><b>Where it fails.</b> On a thin sheet a tree edge can jump through the surface from front to back, and propagation then flips a correct normal. The note makes such "tunnel" edges look longer when the MST is built (up to 3× longer when the edge runs along both normals, eq. 19.12), which makes them unlikely but not impossible. Objects with interior voids make even the meaning of "consistent" unclear.</li>
+</ul>
+<div class="warn">Two typos in the note's Lemma proofs, in case you rederive them: the derivative is $f'(d)=2dN-2\sum_i\mathbf n^T\mathbf p_i$ (the note prints "+"; its conclusion $d=\mathbf n^T\bar{\mathbf p}$ is right), and $\mathbf n$ is expanded in the <i>eigenvectors</i> of $M$, not its eigenvalues.</div>
+
+<h2 id="bfs"><span class="num">10.3</span> Volumetric: summing basis functions</h2>
+<p>This is the course note's own method, and the one you implemented in the exercise. The idea: every oriented point says "near me, the surface is my tangent plane". We turn each such statement into a little function and average them.</p>
+
+<h3><span class="num">10.3.1</span> Why not radial basis functions?</h3>
+<p>The RBF chapter can also reconstruct surfaces, but it has two problems here. It needs a linear system as big as the number of points, which does not scale to millions. And a radial function changes equally in all directions, so it has no "inside/outside" direction by itself: you must add extra points off the surface, inside and outside, to create a gradient across it. The fix is to use basis functions that are <b>oriented</b> and whose gradient points along the normal, and to blend them without solving any system.</p>
+
+<h3><span class="num">10.3.2</span> The formula</h3>
+<p>For a point $\mathbf p$ with unit normal $\mathbf n$, the basis function is the signed distance to its tangent plane:</p>
+$$d_{\mathbf p,\mathbf n}(\mathbf x)=\mathbf n^T(\mathbf x-\mathbf p)\qquad(19.5)$$
+<p>It is zero on the plane, positive on the side the normal points to (outside), negative behind (inside), and its gradient is exactly $\mathbf n$. A plane goes on forever, so each one should only be trusted near its point. That is the job of a Gaussian <b>weight</b>:</p>
+$$w_{\mathbf p}(\mathbf x)=\exp\!\big(-\alpha\|\mathbf x-\mathbf p\|^2\big)\qquad(19.6)$$
+<p>which is 1 at $\mathbf p$ and falls off at a rate set by $\alpha$. The characteristic function is the weighted average of all the plane distances:</p>
+$$\Phi(\mathbf x)=\frac{\sum_i w_{\mathbf p_i}(\mathbf x)\,d_{\mathbf p_i,\mathbf n_i}(\mathbf x)}{\sum_i w_{\mathbf p_i}(\mathbf x)}\qquad(19.7)$$
+<ul>
+  <li><b>Numerator:</b> each point's plane distance, counted strongly near the point and weakly far away.</li>
+  <li><b>Denominator:</b> the total weight. Dividing by it makes the weights sum to one, a <b>partition of unity</b>. So $\Phi$ is a true weighted average: it always lies between the smallest and the largest of the plane distances, close to a point it is almost that point's own plane distance, and it does not grow just because the points are dense somewhere.</li>
+  <li><b>The surface</b> is the zero level, $\tau=0$: there the plane distances of the nearby points balance.</li>
+</ul>
+
+<figure class="wb wide">
+<div class="grid2">
+<svg viewBox="0 0 420 340" role="img" aria-label="One oriented point p with normal n. Its plane distance d = n transposed times (x minus p) is zero on the tangent line, positive on the normal side and negative behind; its Gaussian weight w falls off in circles around p.">
+  <text x="210" y="18" text-anchor="middle" class="h">One point: plane distance and weight</text>
+  <line x1="24" y1="254" x2="404" y2="254" class="lt"/><text x="404" y="249" text-anchor="end">d = −2</text><line x1="24" y1="216" x2="404" y2="216" class="lt"/><text x="404" y="211" text-anchor="end">d = −1</text><line x1="24" y1="140" x2="404" y2="140" class="lt"/><text x="404" y="135" text-anchor="end">d = +1</text><line x1="24" y1="102" x2="404" y2="102" class="lt"/><text x="404" y="97" text-anchor="end">d = +2</text>
+  <line x1="24" y1="178" x2="404" y2="178" class="l d"/>
+  <text x="24" y="172">tangent plane</text>
+  <text x="404" y="173" text-anchor="end">d = 0</text>
+  <circle cx="210" cy="178" r="31.6" class="lb d"/><circle cx="210" cy="178" r="57.7" class="lb d"/>
+  <line x1="210" y1="178" x2="210" y2="119.1" class="lb" marker-end="url(#ahb)"/>
+  <circle cx="210" cy="178" r="5.5" class="p"/>
+  <text x="201" y="197" class="i" text-anchor="end">p</text>
+  <text x="201" y="116" class="b" text-anchor="end">n</text>
+  <text x="24" y="90" class="g">outside: d &gt; 0</text>
+  <text x="24" y="276" class="r">inside: d &lt; 0</text>
+  <text x="24" y="314">grey lines: level lines of d = nᵀ(x − p)</text>
+  <text x="24" y="332" class="b">blue circles: weight w = 0.5 and 0.1</text>
+</svg>
+<svg viewBox="0 0 420 330" role="img" aria-label="Six oriented points on an arc. Inside the dashed support circles the weighted average of their plane distances gives a field Phi whose zero contour, in blue, runs through the points; outside every support the weights sum to zero and Phi is undefined.">
+  <text x="210" y="18" text-anchor="middle" class="h">Many points: the weighted average Φ</text>
+  <circle cx="311" cy="142.9" r="67" class="lt d"/><circle cx="271.8" cy="129.2" r="67" class="lt d"/><circle cx="230.8" cy="122.3" r="67" class="lt d"/><circle cx="189.2" cy="122.3" r="67" class="lt d"/><circle cx="148.2" cy="129.2" r="67" class="lt d"/><circle cx="109" cy="142.9" r="67" class="lt d"/>
+  <path d="M377.4,142.9 L310.4,112.6 L295.3,107 L255.4,97.2 L225.1,94.2 L210,93.4 L194.9,94.2 L164.6,97.2 L124.7,107 L109.6,112.6 L42.6,142.9" class="lt"/>
+  <path d="M354.7,191.9 L292.1,163.5 L278,158.3 L245.6,150.4 L210,147.5 L174.4,150.4 L142,158.3 L127.9,163.5 L65.3,191.9" class="lt"/>
+  <path d="M48,170 L118.2,138.3 L133.3,132.6 L170,123.7 L210,120.5 L250,123.7 L286.7,132.6 L301.8,138.3 L372,170" class="lb"/>
+  <line x1="311" y1="142.9" x2="324.2" y2="113.3" class="l" marker-end="url(#ah)"/><line x1="271.8" y1="129.2" x2="279.8" y2="97.8" class="l" marker-end="url(#ah)"/><line x1="230.8" y1="122.3" x2="233.5" y2="90" class="l" marker-end="url(#ah)"/><line x1="189.2" y1="122.3" x2="186.5" y2="90" class="l" marker-end="url(#ah)"/><line x1="148.2" y1="129.2" x2="140.2" y2="97.8" class="l" marker-end="url(#ah)"/><line x1="109" y1="142.9" x2="95.8" y2="113.3" class="l" marker-end="url(#ah)"/>
+  <circle cx="311" cy="142.9" r="4.5" class="p"/><circle cx="271.8" cy="129.2" r="4.5" class="p"/><circle cx="230.8" cy="122.3" r="4.5" class="p"/><circle cx="189.2" cy="122.3" r="4.5" class="p"/><circle cx="148.2" cy="129.2" r="4.5" class="p"/><circle cx="109" cy="142.9" r="4.5" class="p"/>
+  <text x="377" y="175" class="b">Φ = 0</text>
+  <text x="382.4" y="144.9">+0.25</text>
+  <text x="359.7" y="201.9">−0.25</text>
+  <text x="14" y="282" class="r">out here Σw = 0, so Φ = 0/0: undefined</text>
+  <text x="14" y="300">dashed circles: support of each weight</text>
+  <text x="14" y="318">grey: Φ = ±0.25 (values of the field)</text>
+</svg>
+</div>
+<figcaption><span class="num">Fig. 10.3</span> <b>Draw:</b> left, one dot with an up arrow, a dashed horizontal line through it (d = 0), parallel lines above (+1, +2) and below (−1, −2), and two dashed circles for the Gaussian. Right, a row of dots on an arc, each with a normal and a dashed support circle; draw the blue zero curve through them and write "0/0" outside all circles. <b>Say:</b> "Each point contributes a plane distance, weighted by a Gaussian. Their weighted average is $\Phi$, and the surface is where it is zero. Where no point is in reach, the weights sum to zero and $\Phi$ is simply not defined." (Computed: the right panel is (19.7) with the weights cut off at the dashed circles.)</figcaption>
+</figure>
+
+<h3><span class="num">10.3.3</span> The algorithm: two grids and a division</h3>
+<p>Evaluating (19.7) at every point of space would be slow, so $\Phi$ is computed once on a regular <b>voxel grid</b>. The weight is clamped to zero outside a small <b>support</b> region around each point. Then (Algorithm 1 in the note, Algorithm 15 in the older book chapter):</p>
+<ol>
+  <li>Make two grids, $G_d$ for the numerator and $G_w$ for the denominator, filled with zeros.</li>
+  <li><b>Loop over the points</b>, not the voxels. For each point $(\mathbf p_i,\mathbf n_i)$ and each grid point $\mathbf x$ in its support (e.g. the 5×5×5 voxels around it): add $w_{\mathbf p_i}(\mathbf x)\,d_{\mathbf p_i,\mathbf n_i}(\mathbf x)$ to $G_d[\mathbf x]$ and $w_{\mathbf p_i}(\mathbf x)$ to $G_w[\mathbf x]$. <i>Why this way round:</i> asking a k-D tree "which points are near this voxel?" for every voxel is too slow (slides); each point touching its own few voxels is cheap.</li>
+  <li>For every grid point: $\Phi[\mathbf x]=G_d[\mathbf x]/G_w[\mathbf x]$.</li>
+  <li>Extract the isosurface $\Phi=0$ with Marching Cubes or dual contouring.</li>
+</ol>
+<p><b>The 0/0 voxels.</b> A voxel that no point reached has $G_w=0$, so $\Phi$ is undefined there. This is deliberate: we have no data there, so we should not invent a surface. The polygonizer must recognise undefined voxels and produce no triangles in those cells. As a result the method <b>does not close holes</b>. The note argues this is the right choice for dense modern scans: closing holes means "hallucinating" geometry, and holes are easy to close in the mesh afterwards. If you do want a closed surface, you can spread values into the empty region by repeatedly smoothing the volume (diffusion), keeping the voxels near points fixed.</p>
+<p>One practical detail: the point cloud has its own coordinates, so we map its (slightly enlarged) bounding box onto the grid with one translation and one scaling.</p>
+
+<h3><span class="num">10.3.4</span> The parameters, and what the width does</h3>
+<ul>
+  <li><b>Grid resolution.</b> Finer grids give more detail, but there is no point going finer than the average spacing between points; you would get more output vertices than input points.</li>
+  <li><b>Support size.</b> It decides how far each point reaches. If it is too small, $\Phi$ is only defined in a thin shell around the points, which is a problem for the contouring step. The note suggests a 5×5×5-voxel box.</li>
+  <li><b>Width $\alpha$ of the Gaussian.</b> The width is about $1/\sqrt{\alpha}$. A wide Gaussian (small $\alpha$) blends many points: a smoother surface that bridges small gaps but blurs detail. A narrow one (large $\alpha$) lets each point dominate near itself: sharp detail, but more noise and less overlap between neighbours. With a 5×5×5 box the note uses $\alpha=4$ (in voxel units), so the weight is practically zero at the edge of the box and details stay sharp.</li>
+</ul>
+
+<h2 id="poisson"><span class="num">10.4</span> Volumetric: Poisson reconstruction</h2>
+<p>Poisson reconstruction (Kazhdan et al.) is the best-known volumetric method and, in the note's words, arguably the most elegant. <b>Analogy:</b> suppose you are told the slope of a landscape everywhere and asked to rebuild the landscape. Here the landscape is flat inside the object, flat outside, and has one cliff exactly at the surface. The slope is zero everywhere except at the cliff, where it points straight across it. And the normals tell us exactly that.</p>
+
+<h3><span class="num">10.4.1</span> From normals to an equation</h3>
+<p>Let $\chi$ be the <b>indicator function</b> of the object: $\chi=0$ inside, $\chi=1$ outside, with a jump at the surface. Its gradient is zero everywhere except on the surface, where it is an infinitely thin spike pointing outward, along the normal. So the oriented normals are samples of $\nabla\chi$. Let $N$ be the vector field that equals the normal of the nearest point when we are close to a point, and zero elsewhere. Then roughly</p>
+$$\nabla\Phi\approx N\qquad(19.2)$$
+<p>To get rid of the infinite spike, smooth both sides with a kernel $\psi$ (a blur):</p>
+$$\nabla(\chi*\psi)=N*\psi,\qquad\text{i.e.}\qquad\nabla\Phi=V\qquad(19.3)$$
+<p>where $\Phi=\chi*\psi$ is the smoothed indicator and $V=N*\psi$ the smoothed normal field. Now we need to "undo" a gradient. The catch: not every vector field is the gradient of some function (only curl-free fields are), and a field made from noisy estimated normals generally is not. So we ask for the $\Phi$ whose gradient is <i>as close as possible</i> to $V$, in the least-squares sense. Taking the divergence of both sides gives exactly the condition for that best fit:</p>
+$$\nabla\!\cdot\!\nabla\Phi=\nabla\!\cdot V\quad\Longleftrightarrow\quad\Delta\Phi=\nabla\!\cdot V\qquad(19.4)$$
+<p>On the left is the <b>Laplacian</b> of the unknown $\Phi$ (the ordinary 3D Laplacian, not the Laplace–Beltrami operator of a mesh); on the right, the <b>divergence</b> of the smoothed normal field, which is a known scalar field. An equation of this form is a <b>Poisson equation</b>, hence the name. It plays the same role as the normal equations in ordinary least squares.</p>
+
+<figure class="wb wide">
+<div class="grid2">
+<svg viewBox="0 0 420 360" role="img" aria-label="The indicator function chi is 0 inside the shape and 1 outside. Its smoothed gradient is zero everywhere except in a thin band around the boundary, where it points outward along the sample normals.">
+  <text x="210" y="18" text-anchor="middle" class="h">Indicator χ: where its gradient lives</text>
+  <polygon points="305.8,176 305.3,172.7 304.6,169.4 303.6,166.2 302.4,163 301,159.9 299.5,157 297.7,154.1 295.9,151.4 293.9,148.7 291.8,146.2 289.6,143.8 287.3,141.6 285,139.4 282.7,137.4 280.3,135.4 278,133.5 275.6,131.7 273.3,130 271,128.4 268.7,126.7 266.5,125.1 264.3,123.5 262.2,122 260.1,120.4 258,118.8 256,117.2 254,115.5 251.9,113.8 249.9,112.1 247.9,110.3 245.9,108.5 243.8,106.7 241.7,104.8 239.5,103 237.3,101.1 234.9,99.2 232.5,97.4 230,95.6 227.5,93.8 224.8,92.2 222,90.6 219.1,89.1 216.2,87.8 213.1,86.6 210,85.6 206.8,84.7 203.6,84.1 200.3,83.6 197,83.4 193.7,83.4 190.4,83.6 187.1,84.1 183.9,84.8 180.7,85.8 177.6,87 174.6,88.4 171.7,90 169,91.9 166.4,94 163.9,96.2 161.6,98.6 159.5,101.1 157.6,103.8 155.8,106.6 154.2,109.5 152.7,112.4 151.5,115.4 150.4,118.4 149.4,121.4 148.6,124.5 147.9,127.5 147.3,130.4 146.8,133.4 146.4,136.2 146,139 145.7,141.8 145.3,144.5 145,147.1 144.7,149.6 144.4,152.1 144,154.6 143.6,157 143.1,159.3 142.5,161.7 141.9,164 141.2,166.3 140.5,168.7 139.6,171.1 138.7,173.5 137.8,176 136.8,178.6 135.8,181.2 134.8,183.9 133.7,186.7 132.7,189.6 131.8,192.6 130.9,195.7 130.1,198.9 129.4,202.2 128.8,205.5 128.4,209 128.1,212.4 128.1,216 128.2,219.5 128.5,223 129.1,226.6 129.9,230 130.9,233.5 132.2,236.8 133.7,240 135.4,243.1 137.4,246.1 139.6,248.9 142.1,251.4 144.7,253.8 147.5,256 150.5,257.9 153.6,259.5 156.9,261 160.3,262.1 163.7,263 167.3,263.6 170.8,264 174.4,264.1 178,264 181.5,263.7 185,263.2 188.5,262.4 191.8,261.5 195.1,260.5 198.3,259.3 201.4,257.9 204.4,256.5 207.2,255.1 210,253.6 212.7,252 215.2,250.5 217.7,249 220,247.5 222.3,246 224.6,244.6 226.8,243.3 228.9,242 231.1,240.9 233.2,239.8 235.4,238.8 237.5,237.8 239.7,237 242,236.1 244.3,235.4 246.7,234.7 249.1,234 251.6,233.3 254.2,232.6 256.8,231.8 259.6,231 262.3,230.2 265.2,229.3 268,228.3 270.9,227.1 273.8,225.9 276.7,224.5 279.6,222.9 282.4,221.3 285.2,219.4 287.8,217.4 290.4,215.2 292.8,212.9 295.1,210.4 297.2,207.7 299.1,204.9 300.8,202 302.3,199 303.5,195.9 304.5,192.7 305.3,189.4 305.8,186.1 306.1,182.7 306.1,179.4 305.8,176" class="fb"/>
+  <polyline points="316.6,174.8 316,170.7 315.1,166.6 313.9,162.7 312.5,158.9 310.8,155.2 309,151.6 306.9,148.2 304.7,145 302.4,141.9 300,139 297.5,136.3 294.9,133.7 292.3,131.3 289.8,129 287.2,126.9 284.6,124.9 282.2,123 279.7,121.2 277.4,119.5 275.1,117.9 272.9,116.3 270.8,114.7 268.7,113.2 266.7,111.7 264.8,110.2 262.8,108.7 260.9,107.1 259,105.5 257.1,103.8 255.1,102.1 253.1,100.3 251,98.5 248.8,96.6 246.6,94.6 244.2,92.7 241.7,90.7 239.1,88.6 236.3,86.6 233.4,84.7 230.4,82.8 227.2,81 223.9,79.3 220.4,77.7 216.8,76.3 213.1,75.1 209.3,74.1 205.4,73.3 201.4,72.7 197.4,72.5 193.3,72.5 189.2,72.8 185.1,73.4 181.1,74.3 177.1,75.5 173.3,76.9 169.5,78.7 166,80.8 162.5,83.1 159.3,85.6 156.3,88.4 153.5,91.3 150.9,94.4 148.5,97.7 146.4,101 144.5,104.4 142.8,107.9 141.3,111.4 140,114.9 138.9,118.4 138,121.8 137.2,125.2 136.5,128.4 136,131.6 135.5,134.7 135.1,137.7 134.8,140.5 134.5,143.2 134.2,145.8 133.9,148.2 133.6,150.6 133.2,152.8 132.9,154.9 132.4,157 132,159 131.4,161 130.8,163.1 130.1,165.2 129.4,167.4 128.5,169.7 127.6,172.1 126.6,174.6 125.6,177.3 124.5,180.1 123.5,183.1 122.4,186.2 121.3,189.5 120.4,192.9 119.5,196.4 118.7,200.1 118,203.9 117.5,207.9 117.2,211.9 117.1,216 117.3,220.2 117.7,224.4 118.4,228.6 119.3,232.8 120.6,237 122.1,241.1 124,245 126.2,248.9 128.6,252.5 131.4,256 134.4,259.2 137.7,262.2 141.3,264.9 145,267.3 148.9,269.4 153,271.1 157.1,272.6 161.4,273.7 165.7,274.4 170,274.9 174.4,275.1 178.6,274.9 182.9,274.5 187,273.9 191,273 194.9,272 198.7,270.8 202.4,269.4 205.9,267.9 209.2,266.3 212.4,264.7 215.4,263.1 218.2,261.4 220.9,259.8 223.5,258.2 225.9,256.7 228.1,255.3 230.3,253.9 232.3,252.7 234.3,251.5 236.2,250.5 238,249.6 239.9,248.7 241.7,247.9 243.6,247.2 245.5,246.5 247.6,245.8 249.7,245.1 252,244.5 254.5,243.8 257.1,243.1 259.8,242.3 262.6,241.5 265.6,240.6 268.7,239.6 271.8,238.5 275.1,237.2 278.4,235.8 281.7,234.2 285,232.4 288.3,230.5 291.5,228.3 294.7,225.9 297.7,223.3 300.6,220.5 303.4,217.5 306,214.2 308.3,210.8 310.4,207.2 312.3,203.4 313.8,199.6 315.1,195.5 316,191.5 316.7,187.3 317,183.1 317,178.9 316.6,174.8" class="lt d"/>
+  <polyline points="294.9,177.2 294.6,174.7 294,172.2 293.2,169.7 292.3,167.2 291.2,164.7 290,162.4 288.6,160 287,157.8 285.3,155.6 283.6,153.4 281.7,151.4 279.7,149.4 277.7,147.5 275.6,145.7 273.4,143.9 271.3,142.2 269.1,140.5 266.8,138.8 264.6,137.2 262.3,135.6 260.1,134 257.9,132.4 255.7,130.7 253.5,129.1 251.3,127.4 249.1,125.6 247,123.9 244.9,122.1 242.8,120.3 240.7,118.5 238.7,116.7 236.6,114.9 234.5,113.1 232.4,111.3 230.3,109.5 228.2,107.8 226,106.1 223.8,104.5 221.5,103 219.2,101.5 216.8,100.2 214.4,99 211.9,97.8 209.4,96.9 206.9,96 204.3,95.3 201.8,94.8 199.2,94.5 196.6,94.3 194.1,94.3 191.5,94.5 189.1,94.8 186.6,95.4 184.2,96.1 181.9,97 179.7,98.1 177.5,99.3 175.4,100.7 173.4,102.3 171.6,104 169.8,105.9 168.1,107.9 166.6,110 165.1,112.2 163.9,114.5 162.7,116.9 161.6,119.4 160.7,121.9 159.9,124.5 159.2,127.1 158.6,129.8 158,132.4 157.6,135.1 157.2,137.7 156.8,140.4 156.5,143.1 156.2,145.7 155.9,148.4 155.6,151 155.2,153.7 154.8,156.3 154.3,159 153.8,161.7 153.1,164.3 152.4,167 151.7,169.6 150.8,172.2 149.9,174.8 149,177.3 148,179.9 147,182.5 146,185.1 145,187.7 144,190.4 143.1,193.1 142.2,195.8 141.4,198.6 140.7,201.4 140.1,204.3 139.6,207.1 139.3,210.1 139,213 139,215.9 139.1,218.8 139.4,221.7 139.8,224.5 140.4,227.3 141.2,229.9 142.2,232.5 143.4,235 144.7,237.4 146.2,239.6 147.9,241.7 149.7,243.6 151.7,245.4 153.8,247 156,248.4 158.4,249.7 160.9,250.8 163.4,251.7 166.1,252.3 168.8,252.8 171.6,253.1 174.4,253.2 177.3,253.1 180.1,252.9 183,252.4 185.9,251.8 188.7,251.1 191.5,250.1 194.2,249.1 196.9,248 199.6,246.7 202.1,245.4 204.6,244 207.1,242.6 209.5,241.2 211.9,239.7 214.2,238.2 216.5,236.8 218.9,235.3 221.2,233.9 223.6,232.5 226,231.2 228.4,230 230.9,228.8 233.4,227.7 235.9,226.7 238.4,225.8 241,225 243.6,224.2 246.1,223.4 248.7,222.7 251.3,222 253.9,221.3 256.5,220.6 259.1,219.8 261.7,218.9 264.2,218 266.8,217 269.3,215.9 271.8,214.7 274.2,213.4 276.6,212 278.8,210.5 281,208.9 283.1,207.1 285,205.3 286.8,203.3 288.4,201.2 289.9,199.1 291.2,196.9 292.3,194.6 293.2,192.2 294,189.8 294.6,187.3 295,184.8 295.1,182.3 295.1,179.8 294.9,177.2" class="lt d"/>
+  <polyline points="305.8,176 305.3,172.7 304.6,169.4 303.6,166.2 302.4,163 301,159.9 299.5,157 297.7,154.1 295.9,151.4 293.9,148.7 291.8,146.2 289.6,143.8 287.3,141.6 285,139.4 282.7,137.4 280.3,135.4 278,133.5 275.6,131.7 273.3,130 271,128.4 268.7,126.7 266.5,125.1 264.3,123.5 262.2,122 260.1,120.4 258,118.8 256,117.2 254,115.5 251.9,113.8 249.9,112.1 247.9,110.3 245.9,108.5 243.8,106.7 241.7,104.8 239.5,103 237.3,101.1 234.9,99.2 232.5,97.4 230,95.6 227.5,93.8 224.8,92.2 222,90.6 219.1,89.1 216.2,87.8 213.1,86.6 210,85.6 206.8,84.7 203.6,84.1 200.3,83.6 197,83.4 193.7,83.4 190.4,83.6 187.1,84.1 183.9,84.8 180.7,85.8 177.6,87 174.6,88.4 171.7,90 169,91.9 166.4,94 163.9,96.2 161.6,98.6 159.5,101.1 157.6,103.8 155.8,106.6 154.2,109.5 152.7,112.4 151.5,115.4 150.4,118.4 149.4,121.4 148.6,124.5 147.9,127.5 147.3,130.4 146.8,133.4 146.4,136.2 146,139 145.7,141.8 145.3,144.5 145,147.1 144.7,149.6 144.4,152.1 144,154.6 143.6,157 143.1,159.3 142.5,161.7 141.9,164 141.2,166.3 140.5,168.7 139.6,171.1 138.7,173.5 137.8,176 136.8,178.6 135.8,181.2 134.8,183.9 133.7,186.7 132.7,189.6 131.8,192.6 130.9,195.7 130.1,198.9 129.4,202.2 128.8,205.5 128.4,209 128.1,212.4 128.1,216 128.2,219.5 128.5,223 129.1,226.6 129.9,230 130.9,233.5 132.2,236.8 133.7,240 135.4,243.1 137.4,246.1 139.6,248.9 142.1,251.4 144.7,253.8 147.5,256 150.5,257.9 153.6,259.5 156.9,261 160.3,262.1 163.7,263 167.3,263.6 170.8,264 174.4,264.1 178,264 181.5,263.7 185,263.2 188.5,262.4 191.8,261.5 195.1,260.5 198.3,259.3 201.4,257.9 204.4,256.5 207.2,255.1 210,253.6 212.7,252 215.2,250.5 217.7,249 220,247.5 222.3,246 224.6,244.6 226.8,243.3 228.9,242 231.1,240.9 233.2,239.8 235.4,238.8 237.5,237.8 239.7,237 242,236.1 244.3,235.4 246.7,234.7 249.1,234 251.6,233.3 254.2,232.6 256.8,231.8 259.6,231 262.3,230.2 265.2,229.3 268,228.3 270.9,227.1 273.8,225.9 276.7,224.5 279.6,222.9 282.4,221.3 285.2,219.4 287.8,217.4 290.4,215.2 292.8,212.9 295.1,210.4 297.2,207.7 299.1,204.9 300.8,202 302.3,199 303.5,195.9 304.5,192.7 305.3,189.4 305.8,186.1 306.1,182.7 306.1,179.4 305.8,176" class="l"/>
+  <line x1="305.9" y1="185.6" x2="335.9" y2="188.7" class="lb" marker-end="url(#ahb)"/><line x1="287.3" y1="141.5" x2="308.3" y2="119.8" class="lb" marker-end="url(#ahb)"/><line x1="248.4" y1="110.7" x2="268.3" y2="88" class="lb" marker-end="url(#ahb)"/><line x1="218.8" y1="89" x2="231.8" y2="61.7" class="lb" marker-end="url(#ahb)"/><line x1="185.2" y1="84.5" x2="178.5" y2="55" class="lb" marker-end="url(#ahb)"/><line x1="149.6" y1="120.7" x2="120.7" y2="111.9" class="lb" marker-end="url(#ahb)"/><line x1="143.1" y1="159.2" x2="113.6" y2="152.7" class="lb" marker-end="url(#ahb)"/><line x1="133.2" y1="188.4" x2="104.6" y2="178.6" class="lb" marker-end="url(#ahb)"/><line x1="138.3" y1="247.2" x2="114.5" y2="265.8" class="lb" marker-end="url(#ahb)"/><line x1="167" y1="263.6" x2="162.6" y2="293.5" class="lb" marker-end="url(#ahb)"/><line x1="217" y1="249.4" x2="233" y2="275.1" class="lb" marker-end="url(#ahb)"/><line x1="250.1" y1="233.7" x2="258.2" y2="262.8" class="lb" marker-end="url(#ahb)"/><line x1="287" y1="218.1" x2="305.5" y2="242" class="lb" marker-end="url(#ahb)"/>
+  <circle cx="305.9" cy="185.6" r="4.5" class="p"/><circle cx="287.3" cy="141.5" r="4.5" class="p"/><circle cx="248.4" cy="110.7" r="4.5" class="p"/><circle cx="218.8" cy="89" r="4.5" class="p"/><circle cx="185.2" cy="84.5" r="4.5" class="p"/><circle cx="149.6" cy="120.7" r="4.5" class="p"/><circle cx="143.1" cy="159.2" r="4.5" class="p"/><circle cx="133.2" cy="188.4" r="4.5" class="p"/><circle cx="138.3" cy="247.2" r="4.5" class="p"/><circle cx="167" cy="263.6" r="4.5" class="p"/><circle cx="217" cy="249.4" r="4.5" class="p"/><circle cx="250.1" cy="233.7" r="4.5" class="p"/><circle cx="287" cy="218.1" r="4.5" class="p"/>
+  <text x="210" y="172" text-anchor="middle" class="h">χ = 0 inside</text>
+  <text x="210" y="190" text-anchor="middle">∇χ = 0 here</text>
+  <text x="400" y="62" text-anchor="end" class="h">χ = 1 outside</text>
+  <text x="14" y="334" class="b">blue: sample normals ≈ ∇χ at the boundary</text>
+  <text x="14" y="352">dashed band: where ∇(χ∗ψ) is essentially nonzero</text>
+</svg>
+<svg viewBox="0 0 420 360" role="img" aria-label="Profile across the boundary: chi jumps from 0 to 1; smoothing with a kernel psi gives the blue S-curve Phi; its derivative, in red, is a bump centred on the boundary. The level one half crosses at the boundary.">
+  <text x="210" y="18" text-anchor="middle" class="h">Profile along the normal</text>
+  <line x1="22" y1="230" x2="404" y2="230" class="lt" marker-end="url(#ah)"/>
+  <text x="95.2" y="250" text-anchor="middle">inside</text>
+  <text x="324.8" y="250" text-anchor="middle">outside</text>
+  <text x="404" y="270" text-anchor="end">position along n →</text>
+  <line x1="210" y1="234" x2="210" y2="52" class="lt d"/>
+  <text x="210" y="46" text-anchor="middle">surface</text>
+  <polyline points="29.6,230 210,230 210,110 390.4,110" class="l"/>
+  <polyline points="29.6,230 31.2,230 32.9,230 34.5,230 36.2,230 37.8,230 39.4,230 41.1,230 42.7,230 44.4,230 46,230 47.6,230 49.3,230 50.9,230 52.6,230 54.2,230 55.8,230 57.5,230 59.1,230 60.8,230 62.4,230 64,230 65.7,230 67.3,230 69,230 70.6,230 72.2,230 73.9,230 75.5,230 77.2,230 78.8,230 80.4,230 82.1,230 83.7,230 85.4,230 87,230 88.6,230 90.3,230 91.9,230 93.6,230 95.2,230 96.8,230 98.5,230 100.1,230 101.8,230 103.4,230 105,230 106.7,230 108.3,230 110,230 111.6,230 113.2,230 114.9,229.9 116.5,229.9 118.2,229.9 119.8,229.9 121.4,229.9 123.1,229.9 124.7,229.8 126.4,229.8 128,229.7 129.6,229.7 131.3,229.6 132.9,229.6 134.6,229.5 136.2,229.4 137.8,229.3 139.5,229.2 141.1,229 142.8,228.9 144.4,228.7 146,228.4 147.7,228.2 149.3,227.9 151,227.6 152.6,227.3 154.2,226.9 155.9,226.4 157.5,226 159.2,225.4 160.8,224.8 162.4,224.2 164.1,223.4 165.7,222.6 167.4,221.8 169,220.8 170.6,219.8 172.3,218.7 173.9,217.5 175.6,216.2 177.2,214.8 178.8,213.3 180.5,211.8 182.1,210.1 183.8,208.4 185.4,206.5 187,204.6 188.7,202.5 190.3,200.4 192,198.2 193.6,195.9 195.2,193.6 196.9,191.1 198.5,188.7 200.2,186.1 201.8,183.5 203.4,180.8 205.1,178.2 206.7,175.5 208.4,172.7 210,170 211.6,167.3 213.3,164.5 214.9,161.8 216.6,159.2 218.2,156.5 219.8,153.9 221.5,151.3 223.1,148.9 224.8,146.4 226.4,144.1 228,141.8 229.7,139.6 231.3,137.5 233,135.4 234.6,133.5 236.2,131.6 237.9,129.9 239.5,128.2 241.2,126.7 242.8,125.2 244.4,123.8 246.1,122.5 247.7,121.3 249.4,120.2 251,119.2 252.6,118.2 254.3,117.4 255.9,116.6 257.6,115.8 259.2,115.2 260.8,114.6 262.5,114 264.1,113.6 265.8,113.1 267.4,112.7 269,112.4 270.7,112.1 272.3,111.8 274,111.6 275.6,111.3 277.2,111.1 278.9,111 280.5,110.8 282.2,110.7 283.8,110.6 285.4,110.5 287.1,110.4 288.7,110.4 290.4,110.3 292,110.3 293.6,110.2 295.3,110.2 296.9,110.1 298.6,110.1 300.2,110.1 301.8,110.1 303.5,110.1 305.1,110.1 306.8,110 308.4,110 310,110 311.7,110 313.3,110 315,110 316.6,110 318.2,110 319.9,110 321.5,110 323.2,110 324.8,110 326.4,110 328.1,110 329.7,110 331.4,110 333,110 334.6,110 336.3,110 337.9,110 339.6,110 341.2,110 342.8,110 344.5,110 346.1,110 347.8,110 349.4,110 351,110 352.7,110 354.3,110 356,110 357.6,110 359.2,110 360.9,110 362.5,110 364.2,110 365.8,110 367.4,110 369.1,110 370.7,110 372.4,110 374,110 375.6,110 377.3,110 378.9,110 380.6,110 382.2,110 383.8,110 385.5,110 387.1,110 388.8,110 390.4,110" class="lb"/>
+  <polyline points="29.6,230 31.2,230 32.9,230 34.5,230 36.2,230 37.8,230 39.4,230 41.1,230 42.7,230 44.4,230 46,230 47.6,230 49.3,230 50.9,230 52.6,230 54.2,230 55.8,230 57.5,230 59.1,230 60.8,230 62.4,230 64,230 65.7,230 67.3,230 69,230 70.6,230 72.2,230 73.9,230 75.5,230 77.2,230 78.8,230 80.4,230 82.1,230 83.7,230 85.4,230 87,230 88.6,230 90.3,230 91.9,230 93.6,230 95.2,230 96.8,230 98.5,230 100.1,230 101.8,229.9 103.4,229.9 105,229.9 106.7,229.9 108.3,229.9 110,229.8 111.6,229.8 113.2,229.7 114.9,229.7 116.5,229.6 118.2,229.6 119.8,229.5 121.4,229.4 123.1,229.2 124.7,229.1 126.4,228.9 128,228.7 129.6,228.5 131.3,228.3 132.9,228 134.6,227.6 136.2,227.3 137.8,226.8 139.5,226.4 141.1,225.8 142.8,225.2 144.4,224.5 146,223.8 147.7,223 149.3,222 151,221 152.6,219.9 154.2,218.7 155.9,217.4 157.5,216 159.2,214.5 160.8,212.9 162.4,211.2 164.1,209.3 165.7,207.4 167.4,205.3 169,203.2 170.6,200.9 172.3,198.6 173.9,196.2 175.6,193.8 177.2,191.3 178.8,188.7 180.5,186.2 182.1,183.6 183.8,181 185.4,178.5 187,176 188.7,173.5 190.3,171.2 192,168.9 193.6,166.8 195.2,164.8 196.9,163 198.5,161.3 200.2,159.8 201.8,158.6 203.4,157.5 205.1,156.7 206.7,156.1 208.4,155.7 210,155.6 211.6,155.7 213.3,156.1 214.9,156.7 216.6,157.5 218.2,158.6 219.8,159.8 221.5,161.3 223.1,163 224.8,164.8 226.4,166.8 228,168.9 229.7,171.2 231.3,173.5 233,176 234.6,178.5 236.2,181 237.9,183.6 239.5,186.2 241.2,188.7 242.8,191.3 244.4,193.8 246.1,196.2 247.7,198.6 249.4,200.9 251,203.2 252.6,205.3 254.3,207.4 255.9,209.3 257.6,211.2 259.2,212.9 260.8,214.5 262.5,216 264.1,217.4 265.8,218.7 267.4,219.9 269,221 270.7,222 272.3,223 274,223.8 275.6,224.5 277.2,225.2 278.9,225.8 280.5,226.4 282.2,226.8 283.8,227.3 285.4,227.6 287.1,228 288.7,228.3 290.4,228.5 292,228.7 293.6,228.9 295.3,229.1 296.9,229.2 298.6,229.4 300.2,229.5 301.8,229.6 303.5,229.6 305.1,229.7 306.8,229.7 308.4,229.8 310,229.8 311.7,229.9 313.3,229.9 315,229.9 316.6,229.9 318.2,229.9 319.9,230 321.5,230 323.2,230 324.8,230 326.4,230 328.1,230 329.7,230 331.4,230 333,230 334.6,230 336.3,230 337.9,230 339.6,230 341.2,230 342.8,230 344.5,230 346.1,230 347.8,230 349.4,230 351,230 352.7,230 354.3,230 356,230 357.6,230 359.2,230 360.9,230 362.5,230 364.2,230 365.8,230 367.4,230 369.1,230 370.7,230 372.4,230 374,230 375.6,230 377.3,230 378.9,230 380.6,230 382.2,230 383.8,230 385.5,230 387.1,230 388.8,230 390.4,230" class="lr"/>
+  <polyline points="29.6,170 390.4,170" class="lg d"/>
+  <text x="33.7" y="102">χ: step 0 → 1</text>
+  <text x="251" y="134" class="b">Φ = χ∗ψ (smooth)</text>
+  <text x="33.7" y="162" class="g">isovalue (½ here)</text>
+  <text x="271.5" y="186.8" class="r">∇Φ: one bump,</text>
+  <text x="271.5" y="203.8" class="r">at the surface</text>
+  <text x="14" y="334">ψ: Gaussian smoothing kernel</text>
+  <text x="14" y="352">red: derivative of Φ (vertical scale arbitrary)</text>
+</svg>
+</div>
+<figcaption><span class="num">Fig. 10.4</span> <b>Draw:</b> left, a blob shaded inside ("χ = 0"), "χ = 1" outside, outward arrows on the boundary, and a thin dashed band around it. Right, a step from 0 to 1, a smooth S-curve through it, and a bump under the S-curve centred at the jump. <b>Say:</b> "The indicator is flat inside and outside, so its gradient lives only on the surface and points along the normals. Smooth everything, and the normals become the gradient of a smooth function. Poisson finds that function, and the surface is where it crosses the middle value." (Computed: the S-curve is a step blurred by a Gaussian, the bump its derivative.)</figcaption>
+</figure>
+
+<h3><span class="num">10.4.2</span> Isovalue, implementation and character</h3>
+<ul>
+  <li><b>Isovalue.</b> In theory you would deconvolve $\Phi$ to find where $\chi$ jumps. In practice Kazhdan et al. take the <b>average of $\Phi$ at the input points</b> as the isovalue and run isosurface polygonization.</li>
+  <li><b>Implementation.</b> $\Phi$ is represented adaptively, with a hierarchy of compactly supported basis functions on an <b>octree</b> (fine only near the surface). The paper used depths up to 10, comparable to a $1024^3$ voxel grid.</li>
+  <li><b>Why it is liked.</b> Clear intuition (find the function whose gradient matches the normals), one global linear problem that uses all points at once so noise averages out, an efficient adaptive implementation, and public code.</li>
+  <li><b>What to watch.</b> It <b>always produces a closed surface</b>, also where nothing was scanned: in the note's owl example the unscanned back is closed off by the boundary of the domain. The isosurface is usually, but not guaranteed to be, close to the true surface. <b>Screened Poisson</b> adds a term that penalises $\Phi$ for deviating from the isovalue at the input points, so the surface comes closer to interpolating them. Like all volumetric methods it is sensitive to wrongly oriented normals.</li>
+</ul>
+
+<h2 id="bpa"><span class="num">10.5</span> Combinatorial: the Ball-Pivoting Algorithm</h2>
+<p><b>Analogy:</b> roll a ball of fixed size over the point cloud as if the points were the only solid things there. Whenever the ball rests on three points at once, those three points become a triangle. The ball has a fixed radius $r$, which has to suit the spacing between the points.</p>
+<ol>
+  <li><b>Seed.</b> Find a starting triangle whose circumcircle has radius less than $r$, and place the ball so it touches its three points. (A ball of radius $r$ can only rest on three points if their circumradius is at most $r$.)</li>
+  <li><b>Pivot.</b> Take one edge of the mesh boundary built so far. Rotate the ball about that edge as an axis, keeping it in contact with the edge's two endpoints, until it hits another point. That point and the edge form a new triangle, and its two new edges are added to the list of edges to pivot around.</li>
+  <li><b>Boundary.</b> If the ball rotates all the way round and comes back to a vertex of the triangle it started from without touching any new point, the edge is a <b>boundary edge</b>: a hole, or the edge of the scanned region.</li>
+  <li><b>Repeat</b> until every edge has been pivoted around. Points the ball never touched are treated as <b>outliers</b>.</li>
+</ol>
+
+<figure class="wb wide">
+<div class="grid2">
+<svg viewBox="0 0 420 320" role="img" aria-label="Ball pivoting in 2D: a circle of radius r rests on two points; it rotates about the second point until it touches the next point, which creates the new blue edge.">
+  <text x="210" y="18" text-anchor="middle" class="h">Pivot until the ball touches a point</text>
+  <line x1="50" y1="210" x2="123.2" y2="184" class="l"/>
+  <line x1="123.2" y1="184" x2="203.4" y2="188.8" class="l"/>
+  <circle cx="165.8" cy="143.3" r="59" class="l"/>
+  <circle cx="200.1" cy="129.9" r="59" class="lt d"/><circle cx="235.6" cy="139.3" r="59" class="lt d"/>
+  <circle cx="259" cy="169.1" r="59" class="lb"/>
+  <polyline points="165.8,143.3 168.9,140.9 172.2,138.7 175.5,136.8 179,135 182.6,133.5 186.4,132.3 190.1,131.3 194,130.5 197.8,130 201.7,129.8 205.6,129.8 209.5,130.1 213.4,130.6 217.2,131.4 221,132.4 224.7,133.7 228.3,135.3 231.8,137 235.1,139 238.4,141.2 241.4,143.7 244.3,146.3 247.1,149.1 249.6,152.1 251.9,155.2 254,158.5 255.9,161.9 257.6,165.4 259,169.1" class="lg" marker-end="url(#ahg)"/>
+  <line x1="203.4" y1="188.8" x2="280.1" y2="224.2" class="lb"/>
+  <line x1="165.8" y1="143.3" x2="106.8" y2="143.3" class="lt"/>
+  <text x="136.3" y="137.3" class="i" text-anchor="middle">r</text>
+  <circle cx="50" cy="210" r="5" class="p"/><circle cx="123.2" cy="184" r="5" class="p"/><circle cx="203.4" cy="188.8" r="5" class="p"/><circle cx="280.1" cy="224.2" r="5" class="p"/><circle cx="350.9" cy="204.1" r="5" class="p"/>
+  <text x="199.4" y="230.8" text-anchor="end">pivot point</text>
+  <line x1="195.4" y1="216.8" x2="201.4" y2="197.8" class="lt"/>
+  <text x="290.1" y="248.2" class="b">new point</text>
+  <text x="14" y="296" class="g">green: path of the ball's centre,</text>
+  <text x="14" y="313" class="g">a circle of radius r around the pivot</text>
+</svg>
+<svg viewBox="0 0 420 320" role="img" aria-label="When the next point is farther than 2r from the pivot, the ball rotates all the way round without touching it, so the edge becomes a boundary edge and a hole is left in the reconstruction.">
+  <text x="210" y="18" text-anchor="middle" class="h">Gap wider than 2r: the ball falls through</text>
+  <line x1="36" y1="144.6" x2="100.8" y2="133.8" class="l"/>
+  <line x1="100.8" y1="133.8" x2="165.6" y2="141.4" class="l"/>
+  <line x1="311.4" y1="139.2" x2="365.4" y2="150" class="l"/>
+  <circle cx="138.2" cy="94.8" r="54" class="l"/>
+  <circle cx="199.9" cy="99.7" r="54" class="lt d"/><circle cx="216.5" cy="159.4" r="54" class="lt d"/><circle cx="166.1" cy="195.4" r="54" class="lt d"/>
+  <polyline points="138.2,94.8 141.7,93 145.3,91.3 149,90 152.8,88.9 156.7,88.1 160.6,87.6 164.5,87.4 168.5,87.4 172.4,87.8 176.3,88.4 180.1,89.4 183.9,90.6 187.6,92 191.1,93.8 194.5,95.8 197.8,98 200.9,100.5 203.8,103.2 206.5,106.1 208.9,109.1 211.2,112.4 213.2,115.8 214.9,119.4 216.4,123 217.6,126.8 218.5,130.6 219.2,134.5 219.5,138.5 219.6,142.4 219.4,146.4 218.9,150.3 218.1,154.2 217,158 215.6,161.7 214,165.3 212.1,168.8 210,172.1 207.6,175.3 205,178.2 202.2,181 199.2,183.6 196.1,185.9 192.7,188.1 189.2,189.9 185.6,191.5 181.9,192.8 178.1,193.9 174.2,194.7 170.3,195.2 166.3,195.4 162.4,195.3 158.5,194.9 154.6,194.2 150.7,193.3 147,192 143.3,190.5 139.8,188.8 136.4,186.8 133.1,184.5" class="lg" marker-end="url(#ahg)"/>
+  <circle cx="165.6" cy="141.4" r="108" class="lr d"/>
+  <circle cx="36" cy="144.6" r="5" class="p"/><circle cx="100.8" cy="133.8" r="5" class="p"/><circle cx="165.6" cy="141.4" r="5" class="p"/><circle cx="311.4" cy="139.2" r="5" class="p"/><circle cx="365.4" cy="150" r="5" class="p"/>
+  <text x="307.4" y="99.2" text-anchor="middle" class="r">gap &gt; 2r</text>
+  <text x="307.4" y="117.2" text-anchor="middle" class="r">= hole</text>
+  <text x="14" y="296" class="r">red dashed: everything the ball can reach,</text>
+  <text x="14" y="313" class="r">radius 2r around the pivot</text>
+</svg>
+</div>
+<figcaption><span class="num">Fig. 10.5</span> <b>Draw:</b> left, a chain of dots; a circle resting on two of them; the same circle drawn again after rotating about the second dot until it lands on the next dot; join the two dots. Right, a wide gap: draw the reach circle of radius 2r around the pivot and show the ball rotating all the way round without finding anything. <b>Say:</b> "In 2D the ball pivots around a point, in 3D around an edge. It stops at the first point it hits, which becomes the next vertex. If the next point is out of reach, the ball falls through and we get a boundary, i.e. a hole." (Computed: each blue circle really has radius r and passes through both of its points.)</figcaption>
+</figure>
+
+<p><b>The radius against the sampling density.</b> In the 2D picture the ball pivoting about a point can only reach points closer than $2r$; in 3D the ball must be able to rest on three points, which needs a circumradius of at most $r$. So if the points are sparse compared to $r$ (or a region was not scanned), the ball falls through and leaves holes. If $r$ is very large, the ball cannot get into small concave details and rolls over them. The note sums it up: BPA is sensitive to the <b>starting triangle</b>, the <b>radius</b>, <b>noise</b>, and struggles with <b>small details and sharp edges</b>.</p>
+<p><b>Scale-space meshing (SSM-BPA)</b>, due to Digne et al., is the standard fix: smooth the point cloud first so the ball makes good contact everywhere, run BPA on the smoothed points, then move every vertex back to its original position, keeping the connectivity. It captures creases much better than plain BPA.</p>
+<p><b>Character.</b> BPA needs no normals in the note's description, and because the output vertices are the input points, it keeps all the detail and also the scanner noise. It is slow in comparison: on the note's owl scan, SSM-BPA took about half an hour on one core against about 15 seconds for basis function summation or screened Poisson.</p>
+
+<h2 id="compare"><span class="num">10.6</span> Volumetric versus combinatorial</h2>
+<div class="scroll"><table>
+<tr><th></th><th>Volumetric (summation, Poisson)</th><th>Combinatorial (BPA)</th></tr>
+<tr><td>Output vertices</td><td>new vertices from the isosurface; never exactly the input points</td><td>the input points themselves (interpolates)</td></tr>
+<tr><td>Noise</td><td>averaged away; smooths more</td><td>kept; smooth before (SSM) or after</td></tr>
+<tr><td>Normals</td><td>needed, and consistently oriented</td><td>not needed</td></tr>
+<tr><td>Holes</td><td>summation: left open (0/0 voxels); Poisson: always closed</td><td>left open where the ball falls through</td></tr>
+<tr><td>Implementation</td><td>simple (plus an isosurface polygonizer)</td><td>algorithmically complex, many corner cases</td></tr>
+<tr><td>Typical failure</td><td>blobs or odd pieces near wrongly oriented normals</td><td>holes, missed points, sensitivity to $r$ and the seed</td></tr>
+</table></div>
+<p>The note's conclusion: in well-covered regions both kinds do a good job; they differ in their artefacts, so the choice is a trade-off rather than a winner.</p>
+
+<div class="say" id="minute">
+<h3><span class="num">10.7</span> Say it in one minute</h3>
+<p>"Surface reconstruction turns a point cloud into a surface. There are two families. Combinatorial methods connect the points into triangles; in the curriculum that's the Ball-Pivoting Algorithm: a ball of radius r sits on a seed triangle and pivots around each boundary edge until it hits the next point, giving a new triangle. If it hits nothing, the edge is a boundary, so sparse sampling gives holes. Volumetric methods build a characteristic function, negative inside and positive outside, and extract its zero level with Marching Cubes. In basis function summation each point contributes its tangent-plane distance, weighted by a Gaussian, and we divide by the total weight, so Φ is a weighted average; voxels no point reaches stay undefined, so holes stay open. Poisson reconstruction wants a function whose gradient matches the normals; in the least-squares sense that gives Laplacian of Φ equals divergence of V. Both need normals: the smallest eigenvector of the local covariance matrix, oriented towards the scanner."</p>
+</div>
+
+<h2 id="qa"><span class="num">10.8</span> Questions they might ask</h2>
+<details><summary><span class="num">10.8.1</span> What are the two classes of reconstruction methods, and how do they differ?</summary><p>Combinatorial methods connect the input points into triangles (BPA), so the output interpolates the points and keeps their noise; they are hard to make robust. Volumetric methods compute a characteristic function that is negative inside and positive outside and extract an isosurface; they are simple and smooth, but need oriented normals and never exactly pass through the points.</p></details>
+<details><summary><span class="num">10.8.2</span> How do you estimate the normal at a point? Why is it the smallest eigenvector?</summary><p>Take the point's neighbours (k-D tree), compute their centroid and covariance matrix $M=\sum_i(\mathbf p_i-\bar{\mathbf p})(\mathbf p_i-\bar{\mathbf p})^T$. The least-squares plane passes through the centroid, and its normal minimises $\mathbf n^TM\mathbf n$ with $\|\mathbf n\|=1$. Expanding $\mathbf n$ in the eigenvectors gives $\sum_k\alpha_k^2\xi_k\ge\xi_{\min}$, so the minimum is the eigenvector of the smallest eigenvalue: the direction in which the points vary least.</p></details>
+<details><summary><span class="num">10.8.3</span> PCA gives the normal only up to sign. How do you orient it?</summary><p>If the scanner position $\mathbf o$ is known, flip $\mathbf n_i$ whenever $\mathbf n_i^T(\mathbf o-\mathbf p_i)&lt;0$. Otherwise build a k-nearest-neighbour graph and its minimum spanning tree, and propagate from a root, flipping a child whose normal has a negative dot product with its parent's. This can fail on thin structures where tree edges tunnel through the surface; the note penalises such edges in the MST (eq. 19.12).</p></details>
+<details><summary><span class="num">10.8.4</span> Write the basis-function-summation formula and explain every part.</summary><p>$\Phi(\mathbf x)=\sum_i w_i(\mathbf x)\,\mathbf n_i^T(\mathbf x-\mathbf p_i)\,/\,\sum_i w_i(\mathbf x)$ with Gaussian weights $w_i=\exp(-\alpha\|\mathbf x-\mathbf p_i\|^2)$. The plane distance is each point's local guess of the signed distance; the weight makes the guess count only near the point; dividing by the sum of weights makes it a weighted average (partition of unity), so near a point $\Phi$ is about that point's plane distance. The surface is $\Phi=0$.</p></details>
+<details><summary><span class="num">10.8.5</span> Why use oriented plane distances rather than radial basis functions?</summary><p>RBFs need a linear solve the size of the point set, which does not scale, and being radial they have no built-in inside/outside direction, so extra off-surface points are needed. A plane distance already has its gradient along the normal, and the blending needs no system at all, just two accumulation grids.</p></details>
+<details><summary><span class="num">10.8.6</span> What do the Gaussian width and the support size do?</summary><p>They set how many points blend at each voxel. Wide (small $\alpha$, large support): smoother, bridges small gaps, blurs details. Narrow: sharper details but more noise, and with too small a support $\Phi$ exists only in a thin shell, which is bad for contouring. The note uses a 5×5×5 voxel support with $\alpha=4$.</p></details>
+<details><summary><span class="num">10.8.7</span> What happens in voxels far from all points?</summary><p>Both sums are zero, so $\Phi=0/0$ is undefined. The polygonizer must skip those cells, so the surface is left open where there is no data. That is intended: it avoids inventing geometry, and holes can be closed later or by diffusing values into the empty region.</p></details>
+<details><summary><span class="num">10.8.8</span> Explain Poisson reconstruction. Why a Poisson equation, and what is the isovalue?</summary><p>The indicator function is constant inside and outside, so its (smoothed) gradient equals the (smoothed) normal field: $\nabla\Phi=V$. A general $V$ is not a gradient field, so we solve in the least-squares sense; taking the divergence gives $\Delta\Phi=\nabla\cdot V$, a Poisson equation. The isovalue is the average of $\Phi$ at the input points. The result is always a closed surface; screened Poisson pulls it closer to the points.</p></details>
+<details><summary><span class="num">10.8.9</span> Explain the Ball-Pivoting Algorithm. What goes wrong when the radius does not fit the data?</summary><p>Seed a triangle with circumradius below $r$, put the ball on it, pivot the ball around each boundary edge until it touches a new point and add that triangle; an edge where the ball comes all the way round without touching anything is a boundary edge, and untouched points are outliers. If points are farther apart than the ball can bridge, it falls through and leaves holes; a very large ball misses small concave details. Noise and sharp edges also hurt, which scale-space meshing (smooth, mesh, move vertices back) fixes.</p></details>
+
+<h3><span class="num">10.9</span> Where it is in the material</h3>
+<p class="src">Course note <code>course_site/07 …/surface_reconstruction_chap19_new.pdf</code>: §19.1 ill-posedness p. 1–2; §19.1.1 BPA p. 2–3, Figs. 19.1–19.3; §19.2 characteristic function, eq. 19.1, p. 10; §19.2.1 Poisson, eqs. 19.2–19.4, p. 11–12; §19.2.2 basis function summation, eqs. 19.5–19.7, Algorithm 1, Figs. 19.13–19.14, p. 12–15; §19.2.2.1 practical issues and parameters p. 15–17; §19.3 normals, eqs. 19.8–19.12, Lemmas 1–2, p. 17–20; §19.4 comparison, Fig. 19.15, p. 20–22. The older book chapter 19 (pp. 335–350) has the same equation numbers but other figure numbers, calls the algorithm "Algorithm 15", and lacks eq. 19.12. Slides <code>course_site/07 …/02581-surface_reconstruction.key.pdf</code>: p. 8–9 two classes, p. 10–11 normals, p. 15–16 BPA and scale-space meshing, p. 23–24 Poisson, p. 26–31 basis function summation.</p>
+
+<div class="pager"><a href="09-isosurfaces.html">← Isosurface polygonization</a><a href="11-skeletons.html">Next: Medial axis and curve skeletons →</a></div>
+</main>
+</body>
+</html>

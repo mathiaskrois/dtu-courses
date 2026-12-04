@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Isosurface polygonization</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Literata:opsz,wght@7..72,400;7..72,600&display=swap">
+<link rel="stylesheet" href="assets/reader.css?v=6">
+<script>window.MathJax={tex:{inlineMath:[['$','$']],displayMath:[['$$','$$']]},svg:{fontCache:'global'}};</script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.min.js"></script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="p"/></marker>
+<marker id="ahb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="pb"/></marker>
+<marker id="ahr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="pr"/></marker>
+<marker id="ahg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="pg"/></marker>
+</defs></svg>
+
+<div class="top"><a href="index.html">← 02581 exam reader</a><span>Saturday · chapter 4 of 6</span></div>
+<header class="hero"><div class="in">
+  <span class="chip">Saturday</span><span class="chip">Book ch. 20</span><span class="chip">≈ 35 min</span>
+  <h1>Isosurface polygonization</h1>
+  <p class="lead">Turning a 3D grid of numbers into a triangle mesh: find where the field equals a chosen value τ, either cell by cell (Marching Cubes) or face by face (dual contouring).</p>
+  <p class="meta">The second half of the "points → implicit function → mesh" pipeline. The previous chapter (RBFs) and the next (reconstruction) build the function; this chapter turns it into polygons.</p>
+  <nav class="toc"><a href="#voxels"><span class="num">9.1</span> Voxels and the field</a><a href="#cells"><span class="num">9.2</span> Cell-based polygonization</a><a href="#mc"><span class="num">9.3</span> Marching Cubes</a><a href="#dc"><span class="num">9.4</span> Dual contouring</a><a href="#project"><span class="num">9.5</span> Projecting vertices</a><a href="#compare"><span class="num">9.6</span> MC vs DC</a><a href="#minute"><span class="num">9.7</span> One-minute version</a><a href="#qa"><span class="num">9.8</span> Questions</a></nav>
+</div></header>
+
+<main>
+<div class="scope">
+  <div class="on"><h4>On the exam (reading list)</h4><ul>
+    <li>A voxel seen as a grid point or as a cube (like pixels); usually a grid point carrying a value (intensity, distance, density), interpolated into a continuous field</li>
+    <li>The isosurface: where that field equals a constant τ</li>
+    <li>Cell-based polygonization: a piecewise planar approximation in each cell; Marching Cubes</li>
+    <li>Dual contouring: one cube per voxel, output the face between an inside and an outside voxel, then project the vertices onto the isosurface (eq. 20.5; the list's "eq. 18.5" is old numbering)</li></ul></div>
+  <div class="off"><h4>Skip</h4><ul>
+    <li>Distance fields (chapter 7) beyond "e.g. a signed distance field"</li>
+    <li>Slice-by-slice contour stitching, surface growing, Bloomenthal's table-free variant</li>
+    <li>Marching tetrahedra and the asymptotic decider beyond one sentence</li>
+    <li>Stitching quads into a manifold mesh, Frisken's relaxation for binary data, sharp features (Ju et al.), speed-ups (§20.4)</li></ul></div>
+</div>
+
+<h2 id="voxels"><span class="num">9.1</span> Voxels: points or little cubes?</h2>
+<p>Zoom far into a photo and you see coloured squares. But a pixel can be thought of in two ways: as a <b>tiny square</b> of colour, or as a <b>sample</b> of the scene taken at one point. A <b>voxel</b> ("volume pixel") has the same double life in 3D: a little cube, or a grid point.</p>
+<p>The course mostly uses the <b>grid-point view</b>. A voxel is a point $(i,j,k)$ of a regular 3D grid carrying a value $\Phi(i,j,k)$: an <b>intensity</b> (a CT or MRI scan), a <b>distance</b> (e.g. a signed distance field) or a <b>density</b>. Between the grid points we can <b>interpolate</b> (linear interpolation is "often sufficient", slides p. 2) and obtain a continuous field $\Phi:\mathbb R^3\to\mathbb R$.</p>
+
+<figure class="wb wide">
+<div class="grid2">
+<svg viewBox="0 0 300 270" role="img" aria-label="A 3 by 3 voxel grid seen as grid points carrying values; the squares between four grid points are cells, with voxels at their corners.">
+  <text x="150" y="24" text-anchor="middle" class="h">voxel = grid point (a sample)</text>
+  <rect x="150" y="142" width="64" height="64" class="fb"/>
+  <line x1="86" y1="78" x2="214" y2="78" class="lt"/>
+  <line x1="86" y1="78" x2="86" y2="206" class="lt"/>
+  <line x1="86" y1="142" x2="214" y2="142" class="lt"/>
+  <line x1="150" y1="78" x2="150" y2="206" class="lt"/>
+  <line x1="86" y1="206" x2="214" y2="206" class="lt"/>
+  <line x1="214" y1="78" x2="214" y2="206" class="lt"/>
+  <circle cx="86" cy="78" r="6.5" class="l fw"/>
+  <text x="95" y="69">1</text>
+  <circle cx="150" cy="78" r="6.5" class="l fw"/>
+  <text x="159" y="69">4</text>
+  <circle cx="214" cy="78" r="7" class="p"/>
+  <text x="223" y="69">6</text>
+  <circle cx="86" cy="142" r="6.5" class="l fw"/>
+  <text x="95" y="133">3</text>
+  <circle cx="150" cy="142" r="7" class="p"/>
+  <text x="159" y="133">7</text>
+  <circle cx="214" cy="142" r="7" class="p"/>
+  <text x="223" y="133">9</text>
+  <circle cx="86" cy="206" r="6.5" class="l fw"/>
+  <text x="95" y="197">2</text>
+  <circle cx="150" cy="206" r="6.5" class="l fw"/>
+  <text x="159" y="197">4</text>
+  <circle cx="214" cy="206" r="7" class="p"/>
+  <text x="223" y="197">8</text>
+  <text x="182" y="179" text-anchor="middle" class="b">cell</text>
+  <text x="150" y="258" text-anchor="middle" class="s">value lives at the point; a cell has voxels at its corners</text>
+</svg>
+<svg viewBox="0 0 300 270" role="img" aria-label="The same 3 by 3 grid seen as squares, like pixels: each voxel is a little square centred on its sample, and neighbouring squares share exactly one side.">
+  <text x="150" y="24" text-anchor="middle" class="h">voxel = little square (a pixel)</text>
+  <rect x="54" y="46" width="64" height="64" class="lt fw"/>
+  <text x="86" y="83" text-anchor="middle">1</text>
+  <rect x="118" y="46" width="64" height="64" class="lt fw"/>
+  <text x="150" y="83" text-anchor="middle">4</text>
+  <rect x="182" y="46" width="64" height="64" class="lt fb"/>
+  <text x="214" y="83" text-anchor="middle">6</text>
+  <rect x="54" y="110" width="64" height="64" class="lt fw"/>
+  <text x="86" y="147" text-anchor="middle">3</text>
+  <rect x="118" y="110" width="64" height="64" class="lt fb"/>
+  <text x="150" y="147" text-anchor="middle">7</text>
+  <rect x="182" y="110" width="64" height="64" class="lt fb"/>
+  <text x="214" y="147" text-anchor="middle">9</text>
+  <rect x="54" y="174" width="64" height="64" class="lt fw"/>
+  <text x="86" y="211" text-anchor="middle">2</text>
+  <rect x="118" y="174" width="64" height="64" class="lt fw"/>
+  <text x="150" y="211" text-anchor="middle">4</text>
+  <rect x="182" y="174" width="64" height="64" class="lt fb"/>
+  <text x="214" y="211" text-anchor="middle">8</text>
+  <text x="150" y="258" text-anchor="middle" class="s">shaded: value &gt; τ = 5 (inside)</text>
+</svg>
+</div>
+<figcaption><span class="num">Fig. 9.1</span> <b>Draw:</b> the same 3×3 grid twice: once as dots with numbers, once as squares with the numbers inside. <b>Say:</b> "As points, a voxel is a sample and the squares between samples are cells with voxels at their corners: Marching Cubes uses that. As squares, each voxel owns a little cube, and neighbours share exactly one face: dual contouring uses that."</figcaption>
+</figure>
+
+<p>The surface we want is a <b>level set</b> of that field (eq. 20.1):</p>
+<div class="key">
+$$S = \Phi^{-1}(\tau) = \{\, \mathbf x \in \mathbb R^3 \;:\; \Phi(\mathbf x) = \tau \,\}.$$
+<p>$\tau$ is the <b>isovalue</b>, and $S$ is the <b>isosurface</b>. It separates the region where $\Phi &gt; \tau$ from the region where $\Phi &lt; \tau$.</p>
+</div>
+<p>It is the 3D version of a contour line on a map: the coastline is where height = 0, and an isosurface is where "height" = $\tau$ in a 3D field. Which side counts as <b>inside</b> is a convention. For a CT density, high values are inside; for a signed distance field, negative values are inside. In the figures here (and in the book's dual contouring example) inside means $\Phi &gt; \tau$. The book also notes the condition for $S$ to be a proper surface: if $\nabla\Phi \ne \mathbf 0$ wherever $\Phi=\tau$, then $S$ is a 2-manifold.</p>
+<p><b>Isosurface polygonization</b> converts such an implicit surface into polygons, usually triangles. It matters because most robust reconstruction pipelines go "point cloud → implicit function → mesh", and renderers and mesh algorithms want triangles.</p>
+
+<h2 id="cells"><span class="num">9.2</span> Cell-based polygonization</h2>
+<p>The methods in this chapter are <b>cell based</b>: cut space into cells, and inside each cell approximate the surface by one or a few flat polygons. The result is a <b>piecewise planar</b> approximation. Cubes are the obvious cells: they tile space, finding the cube that contains a point is trivial, and a voxel grid already comes divided into cubes with voxels at their corners.</p>
+<p>The key assumption: <b>the corners tell the story</b>. If one end of a cell edge is above $\tau$ and the other below, the surface crosses that edge. So we only need to classify corners as inside or outside. (A consequence: details smaller than a cell can slip through unseen.)</p>
+
+<h2 id="mc"><span class="num">9.3</span> Marching Cubes</h2>
+<p>Think of a catalogue of rubber stamps. For every possible pattern of inside and outside corners on a cube, someone has drawn the triangles that separate them. You read off the pattern, pick the stamp, and nudge its corners to the right spots on the edges. Then you march on to the next cube.</p>
+<p>The 2D version, <b>marching squares</b>, shows everything you need. It is easy to draw on a whiteboard:</p>
+
+<figure class="wb wide">
+<svg viewBox="0 0 640 340" role="img" aria-label="Marching squares on a 6 by 5 grid of values with isovalue 5. Grid points above 5 are inside. On every grid edge whose ends disagree, a crossing point is placed by linear interpolation, and the crossings are joined cell by cell into a closed contour. A zoomed cell shows the crossings at t equals 0.5 and 0.2 from the outside corners.">
+  <line x1="40" y1="56" x2="360" y2="56" class="lt"/>
+  <line x1="40" y1="120" x2="360" y2="120" class="lt"/>
+  <line x1="40" y1="184" x2="360" y2="184" class="lt"/>
+  <line x1="40" y1="248" x2="360" y2="248" class="lt"/>
+  <line x1="40" y1="312" x2="360" y2="312" class="lt"/>
+  <line x1="40" y1="56" x2="40" y2="312" class="lt"/>
+  <line x1="104" y1="56" x2="104" y2="312" class="lt"/>
+  <line x1="168" y1="56" x2="168" y2="312" class="lt"/>
+  <line x1="232" y1="56" x2="232" y2="312" class="lt"/>
+  <line x1="296" y1="56" x2="296" y2="312" class="lt"/>
+  <line x1="360" y1="56" x2="360" y2="312" class="lt"/>
+  <rect x="232" y="120" width="64" height="64" class="fb"/>
+  <text x="33" y="48" text-anchor="end">0</text>
+  <circle cx="40" cy="56" r="5.5" class="l fw"/>
+  <text x="97" y="48" text-anchor="end">1</text>
+  <circle cx="104" cy="56" r="5.5" class="l fw"/>
+  <text x="161" y="48" text-anchor="end">2</text>
+  <circle cx="168" cy="56" r="5.5" class="l fw"/>
+  <text x="225" y="48" text-anchor="end">2</text>
+  <circle cx="232" cy="56" r="5.5" class="l fw"/>
+  <text x="289" y="48" text-anchor="end">1</text>
+  <circle cx="296" cy="56" r="5.5" class="l fw"/>
+  <text x="353" y="48" text-anchor="end">1</text>
+  <circle cx="360" cy="56" r="5.5" class="l fw"/>
+  <text x="33" y="112" text-anchor="end">1</text>
+  <circle cx="40" cy="120" r="5.5" class="l fw"/>
+  <text x="97" y="112" text-anchor="end">4</text>
+  <circle cx="104" cy="120" r="5.5" class="l fw"/>
+  <text x="161" y="139" text-anchor="end">6</text>
+  <circle cx="168" cy="120" r="6" class="p"/>
+  <text x="225" y="139" text-anchor="end">6</text>
+  <circle cx="232" cy="120" r="6" class="p"/>
+  <text x="289" y="112" text-anchor="end">4</text>
+  <circle cx="296" cy="120" r="5.5" class="l fw"/>
+  <text x="353" y="139" text-anchor="end">1</text>
+  <circle cx="360" cy="120" r="5.5" class="l fw"/>
+  <text x="33" y="176" text-anchor="end">2</text>
+  <circle cx="40" cy="184" r="5.5" class="l fw"/>
+  <text x="111" y="176" text-anchor="start">6</text>
+  <circle cx="104" cy="184" r="6" class="p"/>
+  <text x="161" y="176" text-anchor="end">10</text>
+  <circle cx="168" cy="184" r="6" class="p"/>
+  <text x="225" y="176" text-anchor="end">9</text>
+  <circle cx="232" cy="184" r="6" class="p"/>
+  <text x="303" y="176" text-anchor="start">4</text>
+  <circle cx="296" cy="184" r="5.5" class="l fw"/>
+  <text x="353" y="176" text-anchor="end">1</text>
+  <circle cx="360" cy="184" r="5.5" class="l fw"/>
+  <text x="33" y="240" text-anchor="end">2</text>
+  <circle cx="40" cy="248" r="5.5" class="l fw"/>
+  <text x="97" y="240" text-anchor="end">4</text>
+  <circle cx="104" cy="248" r="5.5" class="l fw"/>
+  <text x="161" y="240" text-anchor="end">6</text>
+  <circle cx="168" cy="248" r="6" class="p"/>
+  <text x="225" y="267" text-anchor="end">4</text>
+  <circle cx="232" cy="248" r="5.5" class="l fw"/>
+  <text x="289" y="240" text-anchor="end">2</text>
+  <circle cx="296" cy="248" r="5.5" class="l fw"/>
+  <text x="353" y="240" text-anchor="end">0</text>
+  <circle cx="360" cy="248" r="5.5" class="l fw"/>
+  <text x="33" y="304" text-anchor="end">1</text>
+  <circle cx="40" cy="312" r="5.5" class="l fw"/>
+  <text x="97" y="304" text-anchor="end">1</text>
+  <circle cx="104" cy="312" r="5.5" class="l fw"/>
+  <text x="161" y="304" text-anchor="end">1</text>
+  <circle cx="168" cy="312" r="5.5" class="l fw"/>
+  <text x="225" y="304" text-anchor="end">1</text>
+  <circle cx="232" cy="312" r="5.5" class="l fw"/>
+  <text x="289" y="304" text-anchor="end">0</text>
+  <circle cx="296" cy="312" r="5.5" class="l fw"/>
+  <text x="353" y="304" text-anchor="end">0</text>
+  <circle cx="360" cy="312" r="5.5" class="l fw"/>
+  <line x1="168" y1="104" x2="136" y2="120" class="lb"/>
+  <line x1="232" y1="104" x2="168" y2="104" class="lb"/>
+  <line x1="264" y1="120" x2="232" y2="104" class="lb"/>
+  <line x1="104" y1="152" x2="88" y2="184" class="lb"/>
+  <line x1="136" y1="120" x2="104" y2="152" class="lb"/>
+  <line x1="264" y1="120" x2="283.2" y2="184" class="lb"/>
+  <line x1="88" y1="184" x2="104" y2="216" class="lb"/>
+  <line x1="136" y1="248" x2="104" y2="216" class="lb"/>
+  <line x1="232" y1="235.2" x2="200" y2="248" class="lb"/>
+  <line x1="283.2" y1="184" x2="232" y2="235.2" class="lb"/>
+  <line x1="136" y1="248" x2="168" y2="260.8" class="lb"/>
+  <line x1="200" y1="248" x2="168" y2="260.8" class="lb"/>
+  <circle cx="168" cy="104" r="4" class="pb"/>
+  <circle cx="136" cy="120" r="4" class="pb"/>
+  <circle cx="232" cy="104" r="4" class="pb"/>
+  <circle cx="264" cy="120" r="4" class="pb"/>
+  <circle cx="104" cy="152" r="4" class="pb"/>
+  <circle cx="88" cy="184" r="4" class="pb"/>
+  <circle cx="283.2" cy="184" r="4" class="pb"/>
+  <circle cx="104" cy="216" r="4" class="pb"/>
+  <circle cx="136" cy="248" r="4" class="pb"/>
+  <circle cx="232" cy="235.2" r="4" class="pb"/>
+  <circle cx="200" cy="248" r="4" class="pb"/>
+  <circle cx="168" cy="260.8" r="4" class="pb"/>
+  <line x1="296" y1="120" x2="448" y2="92" class="lt d"/>
+  <line x1="296" y1="184" x2="448" y2="232" class="lt d"/>
+  <rect x="448" y="92" width="140" height="140" class="lt fb"/>
+  <line x1="518" y1="92" x2="560" y2="232" class="lb"/>
+  <circle cx="518" cy="92" r="5" class="pb"/><circle cx="560" cy="232" r="5" class="pb"/>
+  <circle cx="448" cy="92" r="7" class="p"/>
+  <circle cx="588" cy="92" r="6.5" class="l fw"/>
+  <circle cx="588" cy="232" r="6.5" class="l fw"/>
+  <circle cx="448" cy="232" r="7" class="p"/>
+  <text x="436" y="84" text-anchor="end">6 (+)</text>
+  <text x="600" y="84" text-anchor="start">4 (−)</text>
+  <text x="600" y="250" text-anchor="start">4 (−)</text>
+  <text x="436" y="250" text-anchor="end">9 (+)</text>
+  <text x="518" y="80" text-anchor="middle" class="b">t = 0.5</text>
+  <text x="560" y="252" text-anchor="middle" class="b">t = 0.2</text>
+  <text x="518.0" y="280" text-anchor="middle">t from the outside corner (va &lt; τ &lt; vb):</text>
+  <text x="518.0" y="299" text-anchor="middle">top (5 − 4)/(6 − 4) = 0.5</text>
+  <text x="518.0" y="318" text-anchor="middle">bottom (5 − 4)/(9 − 4) = 0.2</text>
+  <circle cx="46" cy="16" r="6" class="p"/><text x="58" y="20">inside (value &gt; τ = 5)</text>
+  <circle cx="226" cy="16" r="5.5" class="l fw"/><text x="238" y="20">outside</text>
+  <circle cx="316" cy="16" r="4" class="pb"/><text x="326" y="20">edge crossing (eq. 20.3)</text>
+</svg>
+<figcaption><span class="num">Fig. 9.2</span> <b>Draw:</b> a grid with a number at each point; fill the dots above $\tau = 5$; on every edge whose ends disagree, put a blue dot at the interpolated crossing; join the two dots in each cell. <b>Say:</b> "Classify the corners, find the edges that change sign, place a vertex on each by linear interpolation, connect them per cell from a table." (All crossings computed from the printed values with eq. 20.3; there are no ambiguous cells here.)</figcaption>
+</figure>
+
+<p>In 3D the cell is a cube with 8 voxel corners. For each cell:</p>
+<ol>
+  <li><b>Classify</b> the 8 corners as inside or outside ($\Phi$ above or below $\tau$). <i>Why:</i> the surface must separate inside corners from outside corners.</li>
+  <li><b>Look up the case.</b> One bit per corner gives an 8-bit number, 0 to 255, which indexes a <b>table of 256 template polygonizations</b>: which edges are cut, and which triangles join the cut points. <i>Why it works:</i> two cells with the same corner classification have the same surface structure; only the exact vertex positions along the edges differ. By symmetry there are far fewer distinct cases (15 in the original paper), but implementations keep the full 256-entry table because the lookup is then trivial.</li>
+  <li><b>Place the vertices</b> on the cut edges. For an edge between voxels with values $v_a &lt; \tau &lt; v_b$, put the vertex where linear interpolation equals $\tau$ (below). If $\Phi$ is known as a formula, a root finder on the edge can be used instead.</li>
+  <li><b>Output the triangles</b> and move to the next cell. A vertex on an edge shared by neighbouring cells is computed from the same two values, so the pieces meet up. A grid of $(L+1)\times(N+1)\times(M+1)$ voxels has $L\times N\times M$ cells.</li>
+</ol>
+
+<div class="key">
+<p><b>Where the surface crosses an edge</b> (eqs. 20.2–20.3)</p>
+$$v(t) = \frac{v_a(\Delta - t) + t\, v_b}{\Delta} \qquad\xrightarrow{\ v(t)\,=\,\tau\ }\qquad t = \Delta\,\frac{\tau - v_a}{v_b - v_a}.$$
+<p>$\Delta$ is the voxel spacing, and $t\in[0,\Delta]$ is the distance from the $v_a$ end. The first formula blends the two end values linearly; setting it equal to $\tau$ and solving gives $t$. Example: from $v_a=4$ to $v_b=9$ with $\tau=5$ gives $t = 0.2\,\Delta$, close to the 4, because 5 is close to 4.</p>
+</div>
+
+<figure class="wb wide">
+<svg viewBox="0 0 660 290" role="img" aria-label="One marching cubes cell: one corner with value 8 is inside, the other seven are outside. The table gives one triangle whose three vertices lie on the three edges at the inside corner, at the linearly interpolated crossing points.">
+  <line x1="220" y1="255" x2="220" y2="105" class="l"/>
+  <line x1="220" y1="255" x2="292" y2="207" class="l"/>
+  <line x1="70" y1="255" x2="220" y2="255" class="l"/>
+  <line x1="70" y1="255" x2="70" y2="105" class="l"/>
+  <line x1="70" y1="255" x2="142" y2="207" class="lt d"/>
+  <line x1="220" y1="105" x2="292" y2="57" class="l"/>
+  <line x1="292" y1="207" x2="292" y2="57" class="l"/>
+  <line x1="70" y1="105" x2="220" y2="105" class="l"/>
+  <line x1="70" y1="105" x2="142" y2="57" class="l"/>
+  <line x1="142" y1="207" x2="292" y2="207" class="lt d"/>
+  <line x1="142" y1="207" x2="142" y2="57" class="lt d"/>
+  <line x1="142" y1="57" x2="292" y2="57" class="l"/>
+  <polygon points="130,255 220,142.5 256,231" class="lb fb"/>
+  <circle cx="130" cy="255" r="4.5" class="pb"/>
+  <circle cx="220" cy="142.5" r="4.5" class="pb"/>
+  <circle cx="256" cy="231" r="4.5" class="pb"/>
+  <circle cx="220" cy="255" r="7.5" class="p"/>
+  <circle cx="70" cy="255" r="6" class="l fw"/>
+  <circle cx="220" cy="105" r="6" class="l fw"/>
+  <circle cx="292" cy="207" r="6" class="l fw"/>
+  <circle cx="70" cy="105" r="6" class="l fw"/>
+  <circle cx="142" cy="207" r="6" class="lt fw"/>
+  <circle cx="292" cy="57" r="6" class="l fw"/>
+  <circle cx="142" cy="57" r="6" class="l fw"/>
+  <text x="230" y="275" text-anchor="start" class="h">8</text>
+  <text x="60" y="275" text-anchor="end" class="s">3</text>
+  <text x="210" y="95" text-anchor="end" class="s">4</text>
+  <text x="304" y="213" text-anchor="start" class="s">2</text>
+  <text x="60" y="95" text-anchor="end" class="s">1</text>
+  <text x="130" y="201" text-anchor="end" class="s">1</text>
+  <text x="302" y="47" text-anchor="start" class="s">2</text>
+  <text x="132" y="47" text-anchor="end" class="s">0</text>
+  <text x="345" y="40">1. Classify the 8 corners against τ = 5:</text>
+  <text x="362" y="60">only the corner with value 8 is inside.</text>
+  <text x="345" y="80">2. 8 inside/outside bits give an index</text>
+  <text x="362" y="100">into a table of 2⁸ = 256 cases.</text>
+  <text x="345" y="120">3. This case: one triangle, its vertices</text>
+  <text x="362" y="140">on the 3 edges that meet at that corner.</text>
+  <text x="345" y="160">4. Put each vertex where the interpolated</text>
+  <text x="362" y="180">value along its edge is τ (eq. 20.3):</text>
+  <text x="362" y="200">t = (5 − 3)/(8 − 3) = 0.4</text>
+  <text x="362" y="220">t = (5 − 4)/(8 − 4) = 0.25</text>
+  <text x="362" y="240">t = (5 − 2)/(8 − 2) = 0.5</text>
+  <text x="362" y="260">(t measured from the outside corner)</text>
+</svg>
+<figcaption><span class="num">Fig. 9.3</span> <b>Draw:</b> a cube in perspective with one filled corner; mark the three edges at that corner; put a dot on each and join them into a triangle. <b>Say:</b> "One inside corner is the simplest case: the table gives a single triangle cutting that corner off, and interpolation slides its vertices along the three edges." (Vertex positions computed with eq. 20.3 from the printed corner values.)</figcaption>
+</figure>
+
+<p><b>Weak spot.</b> The vertices are stuck on cell edges. When the surface passes very close to a corner, $t$ is nearly 0 or $\Delta$, and the triangles near it become tiny or thin slivers (book Fig. 20.4 has many). This is what dual contouring improves.</p>
+
+<h3><span class="num">9.3.1</span> Part of Marching Cubes: the ambiguity</h3>
+<p>On a cube face where two diagonally opposite corners are inside and the other two outside, the corners allow two readings: two separate pieces, or one connected piece with a tunnel between them (the 2D picture is the same saddle, Fig. 20.5). The two cells sharing that face must choose the <b>same</b> reading, or the surface gets holes and is not watertight. Fixes: always choose consistently, decide with the bilinear "asymptotic decider", or split the cubes into tetrahedra, which have no ambiguous cases but give more triangles.</p>
+
+<h2 id="dc"><span class="num">9.4</span> Dual contouring</h2>
+<p>Now use the other view of a voxel. Build the shape from <b>sugar cubes</b>: one little cube for every inside voxel. Keep only the walls where an inside cube touches an outside one. That gives a blocky shell. Then shrink-wrap it: pull each corner of the shell onto the true surface.</p>
+<ol>
+  <li><b>A cube per voxel.</b> Centre a cube on every voxel, with side length equal to the voxel spacing. Neighbouring voxels' cubes share exactly one face. These cubes are <b>dual</b> to Marching Cubes' cells: a voxel sits at the <i>centre</i> of a cube instead of at the <i>corners</i> of a cell.</li>
+  <li><b>Output the shared faces.</b> For each inside voxel, look at its 6 neighbours ($\pm x$, $\pm y$, $\pm z$). For every neighbour that is outside, output the face between them, a <b>quad</b>. Example (book p. 357): voxel $(i,j,k)$ inside and $(i+1,j,k)$ outside gives the quad with corners $[i+\tfrac12,\ j,\ k] + [0,\ \pm\tfrac12,\ \pm\tfrac12]$.</li>
+  <li><b>Connect.</b> The result is the "sugar cube" model (Fig. 20.6), at first a soup of separate quads. Merge corners that sit at the same position into one vertex to get a connected mesh.</li>
+  <li><b>Project the vertices</b> onto the isosurface with the Newton step in the next section, a few iterations each. A vertex is not tied to an edge: it may move anywhere within its cell. That freedom gives much better shaped polygons.</li>
+  <li>If triangles are wanted, <b>split each quad along its shorter diagonal</b> (Fig. 20.9).</li>
+</ol>
+
+<figure class="wb wide">
+<div class="grid2">
+<svg viewBox="0 0 330 336" role="img" aria-label="Dual contouring in 2D: a square is centred on every voxel. Wherever an inside voxel and an outside voxel share a side, that side is output, giving a staircase contour.">
+  <text x="165" y="24" text-anchor="middle" class="h">1. Emit inside | outside faces</text>
+  <rect x="15.0" y="39.0" width="50" height="50" class="lt fw"/>
+  <rect x="65.0" y="39.0" width="50" height="50" class="lt fw"/>
+  <rect x="115.0" y="39.0" width="50" height="50" class="lt fw"/>
+  <rect x="165.0" y="39.0" width="50" height="50" class="lt fw"/>
+  <rect x="215.0" y="39.0" width="50" height="50" class="lt fw"/>
+  <rect x="265.0" y="39.0" width="50" height="50" class="lt fw"/>
+  <rect x="15.0" y="89.0" width="50" height="50" class="lt fw"/>
+  <rect x="65.0" y="89.0" width="50" height="50" class="lt fw"/>
+  <rect x="115.0" y="89.0" width="50" height="50" class="lt fb"/>
+  <rect x="165.0" y="89.0" width="50" height="50" class="lt fb"/>
+  <rect x="215.0" y="89.0" width="50" height="50" class="lt fw"/>
+  <rect x="265.0" y="89.0" width="50" height="50" class="lt fw"/>
+  <rect x="15.0" y="139.0" width="50" height="50" class="lt fw"/>
+  <rect x="65.0" y="139.0" width="50" height="50" class="lt fb"/>
+  <rect x="115.0" y="139.0" width="50" height="50" class="lt fb"/>
+  <rect x="165.0" y="139.0" width="50" height="50" class="lt fb"/>
+  <rect x="215.0" y="139.0" width="50" height="50" class="lt fw"/>
+  <rect x="265.0" y="139.0" width="50" height="50" class="lt fw"/>
+  <rect x="15.0" y="189.0" width="50" height="50" class="lt fw"/>
+  <rect x="65.0" y="189.0" width="50" height="50" class="lt fw"/>
+  <rect x="115.0" y="189.0" width="50" height="50" class="lt fb"/>
+  <rect x="165.0" y="189.0" width="50" height="50" class="lt fw"/>
+  <rect x="215.0" y="189.0" width="50" height="50" class="lt fw"/>
+  <rect x="265.0" y="189.0" width="50" height="50" class="lt fw"/>
+  <rect x="15.0" y="239.0" width="50" height="50" class="lt fw"/>
+  <rect x="65.0" y="239.0" width="50" height="50" class="lt fw"/>
+  <rect x="115.0" y="239.0" width="50" height="50" class="lt fw"/>
+  <rect x="165.0" y="239.0" width="50" height="50" class="lt fw"/>
+  <rect x="215.0" y="239.0" width="50" height="50" class="lt fw"/>
+  <rect x="265.0" y="239.0" width="50" height="50" class="lt fw"/>
+  <line x1="115" y1="89" x2="115" y2="139" class="lb"/>
+  <line x1="115" y1="89" x2="165" y2="89" class="lb"/>
+  <line x1="215" y1="89" x2="215" y2="139" class="lb"/>
+  <line x1="165" y1="89" x2="215" y2="89" class="lb"/>
+  <line x1="65" y1="139" x2="65" y2="189" class="lb"/>
+  <line x1="65" y1="189" x2="115" y2="189" class="lb"/>
+  <line x1="65" y1="139" x2="115" y2="139" class="lb"/>
+  <line x1="215" y1="139" x2="215" y2="189" class="lb"/>
+  <line x1="165" y1="189" x2="215" y2="189" class="lb"/>
+  <line x1="165" y1="189" x2="165" y2="239" class="lb"/>
+  <line x1="115" y1="189" x2="115" y2="239" class="lb"/>
+  <line x1="115" y1="239" x2="165" y2="239" class="lb"/>
+  <circle cx="40" cy="64" r="4.5" class="l fw"/>
+  <circle cx="90" cy="64" r="4.5" class="l fw"/>
+  <circle cx="140" cy="64" r="4.5" class="l fw"/>
+  <circle cx="190" cy="64" r="4.5" class="l fw"/>
+  <circle cx="240" cy="64" r="4.5" class="l fw"/>
+  <circle cx="290" cy="64" r="4.5" class="l fw"/>
+  <circle cx="40" cy="114" r="4.5" class="l fw"/>
+  <circle cx="90" cy="114" r="4.5" class="l fw"/>
+  <circle cx="140" cy="114" r="5" class="p"/>
+  <circle cx="190" cy="114" r="5" class="p"/>
+  <circle cx="240" cy="114" r="4.5" class="l fw"/>
+  <circle cx="290" cy="114" r="4.5" class="l fw"/>
+  <circle cx="40" cy="164" r="4.5" class="l fw"/>
+  <circle cx="90" cy="164" r="5" class="p"/>
+  <circle cx="140" cy="164" r="5" class="p"/>
+  <circle cx="190" cy="164" r="5" class="p"/>
+  <circle cx="240" cy="164" r="4.5" class="l fw"/>
+  <circle cx="290" cy="164" r="4.5" class="l fw"/>
+  <circle cx="40" cy="214" r="4.5" class="l fw"/>
+  <circle cx="90" cy="214" r="4.5" class="l fw"/>
+  <circle cx="140" cy="214" r="5" class="p"/>
+  <circle cx="190" cy="214" r="4.5" class="l fw"/>
+  <circle cx="240" cy="214" r="4.5" class="l fw"/>
+  <circle cx="290" cy="214" r="4.5" class="l fw"/>
+  <circle cx="40" cy="264" r="4.5" class="l fw"/>
+  <circle cx="90" cy="264" r="4.5" class="l fw"/>
+  <circle cx="140" cy="264" r="4.5" class="l fw"/>
+  <circle cx="190" cy="264" r="4.5" class="l fw"/>
+  <circle cx="240" cy="264" r="4.5" class="l fw"/>
+  <circle cx="290" cy="264" r="4.5" class="l fw"/>
+  <text x="165" y="312" text-anchor="middle" class="s">one square per voxel; blue = shared side of an inside</text>
+  <text x="165" y="327" text-anchor="middle" class="s">and an outside voxel (the "sugar cube" staircase)</text>
+</svg>
+<svg viewBox="0 0 330 336" role="img" aria-label="The staircase vertices are moved by Newton steps along the gradient onto the true curve Phi equals tau; joined in the same order they give a smooth contour close to the true curve.">
+  <text x="165" y="24" text-anchor="middle" class="h">2. Project the vertices onto Φ = τ</text>
+  <path d="M234.7,159 L234.1,161.1 L233.4,163.1 L232.7,165.1 L231.8,167.1 L230.9,169 L230,170.9 L229,172.7 L227.9,174.5 L226.8,176.2 L225.7,177.9 L224.5,179.6 L223.3,181.2 L222,182.7 L220.7,184.2 L219.4,185.7 L218.1,187.1 L216.8,188.5 L215.5,189.8 L214.1,191.1 L212.7,192.3 L211.3,193.5 L210,194.7 L208.6,195.8 L207.2,196.9 L205.8,198 L204.4,199 L202.9,199.9 L201.5,200.9 L200.1,201.8 L198.7,202.7 L197.3,203.6 L195.9,204.4 L194.5,205.2 L193,206 L191.6,206.7 L190.2,207.5 L188.8,208.2 L187.4,208.8 L185.9,209.5 L184.5,210.1 L183.1,210.7 L181.7,211.3 L180.2,211.9 L178.8,212.4 L177.4,213 L175.9,213.5 L174.5,214 L173,214.4 L171.6,214.9 L170.1,215.3 L168.6,215.7 L167.1,216.1 L165.7,216.5 L164.2,216.9 L162.7,217.2 L161.2,217.5 L159.6,217.8 L158.1,218.1 L156.6,218.4 L155,218.6 L153.4,218.8 L151.9,219.1 L150.3,219.2 L148.7,219.4 L147,219.5 L145.4,219.7 L143.7,219.7 L142.1,219.8 L140.4,219.9 L138.7,219.9 L137,219.9 L135.2,219.8 L133.5,219.7 L131.7,219.6 L129.9,219.5 L128.1,219.3 L126.3,219.1 L124.5,218.9 L122.6,218.6 L120.8,218.3 L118.9,217.9 L117,217.5 L115.1,217 L113.2,216.5 L111.3,215.9 L109.4,215.3 L107.5,214.6 L105.6,213.8 L103.7,213 L101.8,212.2 L100,211.2 L98.1,210.2 L96.3,209.1 L94.5,208 L92.7,206.8 L91,205.5 L89.3,204.1 L87.7,202.7 L86.2,201.2 L84.7,199.6 L83.3,198 L81.9,196.2 L80.7,194.5 L79.5,192.6 L78.4,190.7 L77.5,188.8 L76.6,186.8 L75.8,184.7 L75.2,182.6 L74.6,180.5 L74.2,178.4 L73.9,176.2 L73.7,174.1 L73.6,171.9 L73.6,169.7 L73.8,167.5 L74,165.4 L74.3,163.2 L74.8,161.1 L75.3,159 L75.9,156.9 L76.6,154.9 L77.3,152.9 L78.2,150.9 L79.1,149 L80,147.1 L81,145.3 L82.1,143.5 L83.2,141.8 L84.3,140.1 L85.5,138.4 L86.7,136.8 L88,135.3 L89.3,133.8 L90.6,132.3 L91.9,130.9 L93.2,129.5 L94.5,128.2 L95.9,126.9 L97.3,125.7 L98.7,124.5 L100,123.3 L101.4,122.2 L102.8,121.1 L104.2,120 L105.6,119 L107.1,118.1 L108.5,117.1 L109.9,116.2 L111.3,115.3 L112.7,114.4 L114.1,113.6 L115.5,112.8 L117,112 L118.4,111.3 L119.8,110.5 L121.2,109.8 L122.6,109.2 L124.1,108.5 L125.5,107.9 L126.9,107.3 L128.3,106.7 L129.8,106.1 L131.2,105.6 L132.6,105 L134.1,104.5 L135.5,104 L137,103.6 L138.4,103.1 L139.9,102.7 L141.4,102.3 L142.9,101.9 L144.3,101.5 L145.8,101.1 L147.3,100.8 L148.8,100.5 L150.4,100.2 L151.9,99.9 L153.4,99.6 L155,99.4 L156.6,99.2 L158.1,98.9 L159.7,98.8 L161.3,98.6 L163,98.5 L164.6,98.3 L166.3,98.3 L167.9,98.2 L169.6,98.1 L171.3,98.1 L173,98.1 L174.8,98.2 L176.5,98.3 L178.3,98.4 L180.1,98.5 L181.9,98.7 L183.7,98.9 L185.5,99.1 L187.4,99.4 L189.2,99.7 L191.1,100.1 L193,100.5 L194.9,101 L196.8,101.5 L198.7,102.1 L200.6,102.7 L202.5,103.4 L204.4,104.2 L206.3,105 L208.2,105.8 L210,106.8 L211.9,107.8 L213.7,108.9 L215.5,110 L217.3,111.2 L219,112.5 L220.7,113.9 L222.3,115.3 L223.8,116.8 L225.3,118.4 L226.7,120 L228.1,121.8 L229.3,123.5 L230.5,125.4 L231.6,127.3 L232.5,129.2 L233.4,131.2 L234.2,133.3 L234.8,135.4 L235.4,137.5 L235.8,139.6 L236.1,141.8 L236.3,143.9 L236.4,146.1 L236.4,148.3 L236.2,150.5 L236,152.6 L235.7,154.8 L235.2,156.9 L234.7,159 Z" class="lt d"/>
+  <line x1="115" y1="89" x2="115" y2="139" class="lt"/>
+  <line x1="115" y1="89" x2="165" y2="89" class="lt"/>
+  <line x1="215" y1="89" x2="215" y2="139" class="lt"/>
+  <line x1="165" y1="89" x2="215" y2="89" class="lt"/>
+  <line x1="65" y1="139" x2="65" y2="189" class="lt"/>
+  <line x1="65" y1="189" x2="115" y2="189" class="lt"/>
+  <line x1="65" y1="139" x2="115" y2="139" class="lt"/>
+  <line x1="215" y1="139" x2="215" y2="189" class="lt"/>
+  <line x1="165" y1="189" x2="215" y2="189" class="lt"/>
+  <line x1="165" y1="189" x2="165" y2="239" class="lt"/>
+  <line x1="115" y1="189" x2="115" y2="239" class="lt"/>
+  <line x1="115" y1="239" x2="165" y2="239" class="lt"/>
+  <line x1="123.5" y1="108.8" x2="99.8" y2="123.5" class="lb"/>
+  <line x1="123.5" y1="108.8" x2="165.7" y2="98.3" class="lb"/>
+  <line x1="208.7" y1="106.1" x2="233.8" y2="132.3" class="lb"/>
+  <line x1="165.7" y1="98.3" x2="208.7" y2="106.1" class="lb"/>
+  <line x1="79.4" y1="148.2" x2="75.9" y2="185.1" class="lb"/>
+  <line x1="75.9" y1="185.1" x2="98.6" y2="210.5" class="lb"/>
+  <line x1="79.4" y1="148.2" x2="99.8" y2="123.5" class="lb"/>
+  <line x1="233.8" y1="132.3" x2="215.6" y2="189.6" class="lb"/>
+  <line x1="173.2" y1="214.4" x2="215.6" y2="189.6" class="lb"/>
+  <line x1="173.2" y1="214.4" x2="160.3" y2="217.7" class="lb"/>
+  <line x1="98.6" y1="210.5" x2="117.7" y2="217.6" class="lb"/>
+  <line x1="117.7" y1="217.6" x2="160.3" y2="217.7" class="lb"/>
+  <line x1="65" y1="139" x2="79.4" y2="148.2" class="lg" marker-end="url(#ahg)"/>
+  <circle cx="65" cy="139" r="3" class="pgrey"/>
+  <circle cx="79.4" cy="148.2" r="4" class="pb"/>
+  <circle cx="65" cy="189" r="3" class="pgrey"/>
+  <circle cx="75.9" cy="185.1" r="4" class="pb"/>
+  <line x1="115" y1="89" x2="123.5" y2="108.8" class="lg" marker-end="url(#ahg)"/>
+  <circle cx="115" cy="89" r="3" class="pgrey"/>
+  <circle cx="123.5" cy="108.8" r="4" class="pb"/>
+  <line x1="115" y1="139" x2="99.8" y2="123.5" class="lg" marker-end="url(#ahg)"/>
+  <circle cx="115" cy="139" r="3" class="pgrey"/>
+  <circle cx="99.8" cy="123.5" r="4" class="pb"/>
+  <line x1="115" y1="189" x2="98.6" y2="210.5" class="lg" marker-end="url(#ahg)"/>
+  <circle cx="115" cy="189" r="3" class="pgrey"/>
+  <circle cx="98.6" cy="210.5" r="4" class="pb"/>
+  <line x1="115" y1="239" x2="117.7" y2="217.6" class="lg" marker-end="url(#ahg)"/>
+  <circle cx="115" cy="239" r="3" class="pgrey"/>
+  <circle cx="117.7" cy="217.6" r="4" class="pb"/>
+  <circle cx="165" cy="89" r="3" class="pgrey"/>
+  <circle cx="165.7" cy="98.3" r="4" class="pb"/>
+  <line x1="165" y1="189" x2="173.2" y2="214.4" class="lg" marker-end="url(#ahg)"/>
+  <circle cx="165" cy="189" r="3" class="pgrey"/>
+  <circle cx="173.2" cy="214.4" r="4" class="pb"/>
+  <line x1="165" y1="239" x2="160.3" y2="217.7" class="lg" marker-end="url(#ahg)"/>
+  <circle cx="165" cy="239" r="3" class="pgrey"/>
+  <circle cx="160.3" cy="217.7" r="4" class="pb"/>
+  <line x1="215" y1="89" x2="208.7" y2="106.1" class="lg" marker-end="url(#ahg)"/>
+  <circle cx="215" cy="89" r="3" class="pgrey"/>
+  <circle cx="208.7" cy="106.1" r="4" class="pb"/>
+  <line x1="215" y1="139" x2="233.8" y2="132.3" class="lg" marker-end="url(#ahg)"/>
+  <circle cx="215" cy="139" r="3" class="pgrey"/>
+  <circle cx="233.8" cy="132.3" r="4" class="pb"/>
+  <circle cx="215" cy="189" r="3" class="pgrey"/>
+  <circle cx="215.6" cy="189.6" r="4" class="pb"/>
+  <line x1="115" y1="189" x2="141.3" y2="153.7" class="l" marker-end="url(#ah)"/>
+  <text x="148.9" y="146.9" class="h">∇Φ</text>
+  <text x="165" y="312" text-anchor="middle" class="s">green: Newton steps along ∇Φ (eq. 20.5); dashed: the</text>
+  <text x="165" y="327" text-anchor="middle" class="s">true curve Φ = τ; blue: the final contour</text>
+</svg>
+</div>
+<figcaption><span class="num">Fig. 9.4</span> <b>Draw:</b> left, the same voxels as before with a square around each; shade the inside squares; trace in blue every side between a shaded and an unshaded square (a staircase). Right, push each staircase corner along the gradient onto the curve and reconnect. <b>Say:</b> "Dual contouring outputs the faces between inside and outside voxels, then projects the vertices onto Φ = τ." At the marked vertex $\Phi &gt; \tau$, so the step goes <i>against</i> $\nabla\Phi$. (Same field as the marching-squares figure; vertices projected with eq. 20.5 until $|\Phi-\tau| &lt; 10^{-9}$.)</figcaption>
+</figure>
+
+<p><b>Why "dual".</b> Compare what each method produces for a grid edge whose two voxels disagree. Marching Cubes puts one <b>vertex on that edge</b>, and its polygons live inside the cells. Dual contouring puts one <b>face across that edge</b> (the face between the two voxels), and its vertices live one per cell, at the cube corners, which are exactly the centres of the Marching Cubes cells. No case table is needed.</p>
+
+<h2 id="project"><span class="num">9.5</span> Projecting a vertex onto the surface</h2>
+<p>You are on a hillside, at altitude 300 m, and want to reach the 500 m contour. If the slope rises 2 m per metre walked uphill, a fair guess is to walk $200/2 = 100$ m straight uphill. That is the whole idea: <b>height difference divided by steepness</b>, taken in the steepest direction.</p>
+<p>In 3D, the steepest direction is the gradient $\nabla\Phi$. It points towards increasing $\Phi$ and is perpendicular to the level sets, so it is the surface normal direction. $\lVert\nabla\Phi\rVert$ is the steepness. The book's estimate of the signed distance from $\mathbf x$ to the isosurface (eq. 20.4) is</p>
+$$d \approx \frac{\Phi(\mathbf x) - \tau}{\lVert \nabla\Phi(\mathbf x) \rVert},$$
+<p>which is exact when $\Phi$ is linear (affine). Moving that distance along the unit direction $\nabla\Phi/\lVert\nabla\Phi\rVert$ gives the update:</p>
+<div class="key">
+<p><b>Newton projection onto the isosurface</b> (eq. 20.5)</p>
+$$\mathbf x \;\leftarrow\; \mathbf x \;-\; \big(\Phi(\mathbf x) - \tau\big)\,\frac{\nabla\Phi(\mathbf x)}{\lVert \nabla\Phi(\mathbf x) \rVert^{2}}$$
+<p>Start at the cube corner and repeat a few times. The squared norm comes from (distance) × (unit direction) = $\frac{\Phi-\tau}{\lVert\nabla\Phi\rVert}\cdot\frac{\nabla\Phi}{\lVert\nabla\Phi\rVert}$.</p>
+</div>
+<ul>
+  <li><b>The sign does the steering.</b> If $\Phi(\mathbf x) &gt; \tau$ the step goes against $\nabla\Phi$ (downhill); if $\Phi(\mathbf x) &lt; \tau$ it goes along $\nabla\Phi$ (uphill).</li>
+  <li><b>Where it comes from.</b> Linearize: $\Phi(\mathbf x+\boldsymbol\delta)\approx\Phi(\mathbf x)+\nabla\Phi\cdot\boldsymbol\delta$. Setting this equal to $\tau$, the shortest step $\boldsymbol\delta$ is parallel to $\nabla\Phi$, which gives exactly the update above. It is Newton's method for $\Phi(\mathbf x)=\tau$, done along the gradient (the book: "simply Newton's method in 3D").</li>
+  <li><b>Why a few iterations.</b> $\Phi$ is not linear, so one step lands near the surface, not on it. The start is already within a cell of the surface, so convergence is quick. For an exact signed distance field ($\lVert\nabla\Phi\rVert=1$, $\tau=0$) one step is exact.</li>
+  <li><b>What it needs.</b> A smooth $\Phi$ with a gradient, either a formula or obtained by interpolating the voxel values. Where $\nabla\Phi\approx\mathbf 0$ the step divides by almost zero, so implementations guard against it.</li>
+</ul>
+
+<figure class="wb wide">
+<svg viewBox="0 0 600 280" role="img" aria-label="Newton step along the gradient direction: the field rises along the line with slope equal to the gradient length; following the tangent from x down or up to the isovalue gives the new x, a step of (tau minus Phi(x)) divided by the gradient length; the new value is already close to tau.">
+  <line x1="60" y1="250" x2="540" y2="250" class="lt"/>
+  <line x1="60" y1="150" x2="540" y2="150" class="lt d"/>
+  <text x="544" y="154">τ</text>
+  <path d="M70,222.9 L71.5,222.6 L73,222.2 L74.5,221.8 L76,221.5 L77.5,221.1 L79,220.7 L80.5,220.3 L82,219.9 L83.5,219.5 L85,219.1 L86.5,218.7 L88,218.3 L89.5,217.9 L91,217.5 L92.5,217.1 L94,216.7 L95.5,216.3 L97,215.8 L98.5,215.4 L100,215 L101.5,214.5 L103,214.1 L104.5,213.6 L106,213.2 L107.5,212.7 L109,212.3 L110.5,211.8 L112,211.4 L113.5,210.9 L115,210.4 L116.5,209.9 L118,209.5 L119.5,209 L121,208.5 L122.5,208 L124,207.5 L125.5,207 L127,206.5 L128.5,206 L130,205.5 L131.5,205 L133,204.4 L134.5,203.9 L136,203.4 L137.5,202.9 L139,202.3 L140.5,201.8 L142,201.2 L143.5,200.7 L145,200.1 L146.5,199.6 L148,199 L149.5,198.4 L151,197.9 L152.5,197.3 L154,196.7 L155.5,196.2 L157,195.6 L158.5,195 L160,194.4 L161.5,193.8 L163,193.2 L164.5,192.6 L166,192 L167.5,191.4 L169,190.8 L170.5,190.1 L172,189.5 L173.5,188.9 L175,188.3 L176.5,187.6 L178,187 L179.5,186.4 L181,185.7 L182.5,185.1 L184,184.4 L185.5,183.8 L187,183.1 L188.5,182.4 L190,181.8 L191.5,181.1 L193,180.4 L194.5,179.8 L196,179.1 L197.5,178.4 L199,177.7 L200.5,177 L202,176.3 L203.5,175.6 L205,174.9 L206.5,174.2 L208,173.5 L209.5,172.8 L211,172.1 L212.5,171.4 L214,170.7 L215.5,170 L217,169.2 L218.5,168.5 L220,167.8 L221.5,167 L223,166.3 L224.5,165.6 L226,164.8 L227.5,164.1 L229,163.3 L230.5,162.6 L232,161.8 L233.5,161.1 L235,160.3 L236.5,159.6 L238,158.8 L239.5,158.1 L241,157.3 L242.5,156.5 L244,155.7 L245.5,155 L247,154.2 L248.5,153.4 L250,152.6 L251.5,151.9 L253,151.1 L254.5,150.3 L256,149.5 L257.5,148.7 L259,147.9 L260.5,147.2 L262,146.4 L263.5,145.6 L265,144.8 L266.5,144 L268,143.2 L269.5,142.4 L271,141.6 L272.5,140.8 L274,140 L275.5,139.2 L277,138.4 L278.5,137.6 L280,136.8 L281.5,136 L283,135.2 L284.5,134.4 L286,133.5 L287.5,132.7 L289,131.9 L290.5,131.1 L292,130.3 L293.5,129.5 L295,128.7 L296.5,127.9 L298,127.1 L299.5,126.3 L301,125.5 L302.5,124.7 L304,123.8 L305.5,123 L307,122.2 L308.5,121.4 L310,120.6 L311.5,119.8 L313,119 L314.5,118.2 L316,117.4 L317.5,116.6 L319,115.8 L320.5,115 L322,114.2 L323.5,113.4 L325,112.6 L326.5,111.8 L328,111 L329.5,110.2 L331,109.5 L332.5,108.7 L334,107.9 L335.5,107.1 L337,106.3 L338.5,105.5 L340,104.8 L341.5,104 L343,103.2 L344.5,102.5 L346,101.7 L347.5,100.9 L349,100.2 L350.5,99.4 L352,98.7 L353.5,97.9 L355,97.2 L356.5,96.4 L358,95.7 L359.5,94.9 L361,94.2 L362.5,93.5 L364,92.7 L365.5,92 L367,91.3 L368.5,90.6 L370,89.9 L371.5,89.1 L373,88.4 L374.5,87.7 L376,87 L377.5,86.3 L379,85.7 L380.5,85 L382,84.3 L383.5,83.6 L385,82.9 L386.5,82.3 L388,81.6 L389.5,81 L391,80.3 L392.5,79.7 L394,79 L395.5,78.4 L397,77.8 L398.5,77.1 L400,76.5 L401.5,75.9 L403,75.3 L404.5,74.7 L406,74.1 L407.5,73.5 L409,72.9 L410.5,72.3 L412,71.8 L413.5,71.2 L415,70.6 L416.5,70.1 L418,69.5 L419.5,69 L421,68.5 L422.5,67.9 L424,67.4 L425.5,66.9 L427,66.4 L428.5,65.9 L430,65.4 L431.5,64.9 L433,64.4 L434.5,63.9 L436,63.5 L437.5,63 L439,62.5 L440.5,62.1 L442,61.7 L443.5,61.2 L445,60.8 L446.5,60.4 L448,60 L449.5,59.6 L451,59.2 L452.5,58.8 L454,58.4 L455.5,58.1 L457,57.7 L458.5,57.3 L460,57 L461.5,56.6 L463,56.3 L464.5,56 L466,55.7 L467.5,55.4 L469,55.1 L470.5,54.8 L472,54.5 L473.5,54.2 L475,54 L476.5,53.7 L478,53.5 L479.5,53.2 L481,53 L482.5,52.8 L484,52.5 L485.5,52.3 L487,52.1 L488.5,52 L490,51.8 L491.5,51.6 L493,51.4 L494.5,51.3 L496,51.1 L497.5,51 L499,50.9 L500.5,50.7 L502,50.6 L503.5,50.5 L505,50.4 L506.5,50.4 L508,50.3 L509.5,50.2 L511,50.2 L512.5,50.1 L514,50.1 L515.5,50 L517,50 L518.5,50 L520,50" class="l"/>
+  <text x="460" y="79" class="i">Φ</text>
+  <line x1="122.5" y1="209.2" x2="309.8" y2="135.2" class="lb"/>
+  <line x1="160" y1="194.4" x2="160" y2="150" class="lr"/>
+  <text x="152" y="176.2" text-anchor="end" class="r">τ − Φ(x)</text>
+  <line x1="160" y1="130" x2="272.3" y2="130" class="lg" marker-end="url(#ahg)"/>
+  <text x="266.3" y="120" text-anchor="end" class="g">step = (τ − Φ(x))/‖∇Φ‖</text>
+  <circle cx="160" cy="194.4" r="6" class="p"/>
+  <text x="160" y="268" text-anchor="middle" class="i">x</text>
+  <line x1="160" y1="246" x2="160" y2="254" class="lt"/>
+  <circle cx="272.3" cy="150" r="5" class="pb"/>
+  <line x1="272.3" y1="246" x2="272.3" y2="254" class="lt"/>
+  <text x="276.3" y="268" text-anchor="start" class="b">new x</text>
+  <text x="230" y="212.4" class="b">slope ‖∇Φ‖</text>
+  <text x="286.3" y="174" class="s">Φ(new x) ≈ 5.45, already close to τ = 5;</text>
+  <text x="286.3" y="190" class="s">one more step gives 5.00</text>
+  <text x="540" y="268" text-anchor="end" class="s">position along ∇Φ</text>
+</svg>
+<figcaption><span class="num">Fig. 9.5</span> <b>Draw:</b> a rising curve Φ along the gradient direction, a dashed horizontal line at τ, a dot below it; draw the tangent at the dot and follow it up to the τ line. <b>Say:</b> "The gap τ − Φ(x) divided by the slope ‖∇Φ‖ is the step. That is eq. 20.4, and eq. 20.5 just takes this step in the direction of ∇Φ." (Computed for $\Phi(s)=10\,e^{-(s-3)^2/4.5}$, $\tau = 5$, starting at $s = 0.6$: one step gives $\Phi \approx 5.45$, a second gives $5.00$.)</figcaption>
+</figure>
+
+<div class="warn"><b>Numbering and notation.</b> The reading list calls this "eq. 18.5". In the current chapter PDF it is <b>eq. 20.5</b> (and eq. 18.5 is now the RBF interpolation condition). The slides (p. 19) write the same step with $\tau = 0$: $\mathbf p \leftarrow \mathbf p - f(\mathbf p)\,\nabla f(\mathbf p)/\lVert\nabla f(\mathbf p)\rVert^2$.</div>
+
+<h2 id="compare"><span class="num">9.6</span> Marching Cubes vs dual contouring</h2>
+<div class="scroll"><table>
+<tr><th></th><th>Marching Cubes</th><th>Dual contouring</th></tr>
+<tr><td>Cells</td><td>cubes with voxels at the 8 corners</td><td>cubes centred on voxels</td></tr>
+<tr><td>Per sign-changing grid edge</td><td>one vertex on the edge</td><td>one face across the edge</td></tr>
+<tr><td>Vertex position</td><td>on a cell edge, by linear interpolation</td><td>anywhere in its cell, projected onto $\Phi = \tau$</td></tr>
+<tr><td>Machinery</td><td>256-case table</td><td>no table; needs $\Phi$ and $\nabla\Phi$ for projection</td></tr>
+<tr><td>Output</td><td>triangles</td><td>quads (split along the shorter diagonal)</td></tr>
+<tr><td>Weakness</td><td>slivers near corners; ambiguous faces</td><td>the extra freedom makes vertex placement harder (slides p. 25)</td></tr>
+</table></div>
+
+<div class="say" id="minute">
+<h3><span class="num">9.7</span> Say it in one minute</h3>
+<p>"Volumetric data is a grid of voxels. We treat a voxel as a grid point carrying a value, like an intensity, a distance or a density, and interpolate between grid points to get a continuous field Phi. The isosurface is the set where Phi equals the isovalue tau. Cell-based methods cut space into cubes and approximate the surface by flat pieces in each cube. Marching Cubes labels the eight corners of a cell inside or outside, uses those eight bits to look up one of 256 triangle templates, and places each vertex on its edge by linear interpolation: t equals tau minus v-a over v-b minus v-a. Dual contouring puts a cube around every voxel, outputs the face between each inside and outside neighbour, which gives a sugar-cube surface, and then projects every vertex onto the surface with a Newton step along the gradient: x minus Phi minus tau, times grad Phi over its squared norm. Because DC vertices are free inside their cells, it avoids Marching Cubes' slivers."</p>
+</div>
+
+<h2 id="qa"><span class="num">9.8</span> Questions they might ask</h2>
+<details><summary><span class="num">9.8.1</span> Is a voxel a point or a cube?</summary><p>Both views exist, just as for pixels. Usually we treat it as a grid point carrying a value (intensity, distance, density) and interpolate between points to get a continuous field. Marching Cubes uses that view, with cells whose corners are voxels. Dual contouring uses the cube view: a cube centred on each voxel, so neighbouring voxels share one face.</p></details>
+<details><summary><span class="num">9.8.2</span> What is an isosurface?</summary><p>The level set $\{\mathbf x : \Phi(\mathbf x)=\tau\}$ of a scalar field, with $\tau$ the isovalue. It separates $\Phi&gt;\tau$ from $\Phi&lt;\tau$, like a contour line on a map but in 3D. If $\nabla\Phi\ne\mathbf 0$ on it, it is a proper 2-manifold surface.</p></details>
+<details><summary><span class="num">9.8.3</span> Walk me through Marching Cubes.</summary><p>For each cell, classify the 8 corners as inside or outside. That gives an 8-bit index into a 256-entry table of triangle templates. Place each template vertex on its cut edge by linear interpolation, eq. 20.3. Output the triangles and march to the next cell. It works because cells with the same classification have the same surface structure; only the vertex positions differ.</p></details>
+<details><summary><span class="num">9.8.4</span> Where exactly does the surface cross an edge?</summary><p>Interpolate linearly between the end values, $v(t)=\big(v_a(\Delta-t)+t\,v_b\big)/\Delta$, and solve $v(t)=\tau$: $t=\Delta(\tau-v_a)/(v_b-v_a)$, measured from the $v_a$ end. If $\Phi$ is a known formula, you can root-find on the edge instead.</p></details>
+<details><summary><span class="num">9.8.5</span> Why 256 cases, and why keep all of them?</summary><p>Each of the 8 corners is inside or outside: $2^8=256$ patterns. Rotations and symmetry reduce them to far fewer distinct cases, but storing all 256 makes the lookup a single array access, with no case analysis.</p></details>
+<details><summary><span class="num">9.8.6</span> What is the Marching Cubes ambiguity?</summary><p>A face whose diagonally opposite corners are inside has two valid readings: separate pieces or a connected tunnel. Neighbouring cells must choose the same reading, or the mesh gets holes. Fixes: be consistent, use the asymptotic decider, or use tetrahedra (no ambiguity, more triangles).</p></details>
+<details><summary><span class="num">9.8.7</span> How does dual contouring work, and why is it called dual?</summary><p>Centre a cube on every voxel. For each inside voxel and each of its 6 neighbours that is outside, output the shared face, a quad. Merge coincident corners, then project every vertex onto the isosurface with eq. 20.5. It is dual to Marching Cubes: MC puts a vertex on each sign-changing grid edge, while DC puts a face across it, and has one vertex per MC cell.</p></details>
+<details><summary><span class="num">9.8.8</span> Explain the projection formula. When does it fail?</summary><p>$\mathbf x\leftarrow\mathbf x-(\Phi(\mathbf x)-\tau)\nabla\Phi/\lVert\nabla\Phi\rVert^2$. $(\Phi-\tau)/\lVert\nabla\Phi\rVert$ estimates the distance to the surface (exact for linear $\Phi$), and $\nabla\Phi/\lVert\nabla\Phi\rVert$ is the direction, so it is one Newton step along the gradient. Iterate a few times. It needs a smooth field with a gradient. It breaks down where $\nabla\Phi\approx\mathbf 0$ (division by nearly zero), and from far away it could land on a different part of the surface.</p></details>
+<details><summary><span class="num">9.8.9</span> Which gives nicer triangles, MC or DC, and why?</summary><p>Usually DC. MC vertices are confined to cell edges, so a surface passing close to a corner produces tiny slivers. DC vertices can move anywhere in their cell and are projected onto the surface, which avoids most badly shaped polygons. The price is that you need $\Phi$ and $\nabla\Phi$ to place them.</p></details>
+
+<h3><span class="num">9.9</span> Where it is in the material</h3>
+<p class="src">Book ch. 20: §20.1 level set eq. 20.1, voxel grid Fig. 20.1 (pp. 351–352); §20.2 Marching Cubes, Fig. 20.2, 256-entry table (p. 353), eqs. 20.2–20.3 (p. 354), Figs. 20.3–20.4; §20.2.1 ambiguity, Fig. 20.5 (pp. 355–357); §20.3 dual contouring, Figs. 20.6–20.7, quad corners (pp. 357–358); §20.3.1 placing vertices, eqs. 20.4–20.5, Fig. 20.8 (pp. 359–360); shorter-diagonal split, Fig. 20.9 (p. 361). Slides <code>course_site/06 …/02581-isosurface_polygonization.pdf</code>: p. 2 volumetric data, p. 4 techniques, p. 13 Marching Cubes, p. 14 ambiguity, p. 16–21 dual contouring, p. 19 projection, p. 24–25 DC vs MC.</p>
+
+<div class="pager"><a href="08-rbf.html">← Radial basis functions</a><a href="10-reconstruction.html">Next: Surface reconstruction from points →</a></div>
+</main>
+</body>
+</html>

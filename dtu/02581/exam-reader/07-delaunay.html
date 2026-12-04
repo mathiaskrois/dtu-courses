@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Delaunay triangulation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Literata:opsz,wght@7..72,400;7..72,600&display=swap">
+<link rel="stylesheet" href="assets/reader.css?v=6">
+<script>window.MathJax={tex:{inlineMath:[['$','$']],displayMath:[['$$','$$']]},svg:{fontCache:'global'}};</script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.min.js"></script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="p"/></marker>
+<marker id="ahb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="pb"/></marker>
+<marker id="ahr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="pr"/></marker>
+<marker id="ahg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="pg"/></marker>
+</defs></svg>
+
+<div class="top"><a href="index.html">← 02581 exam reader</a><span>Saturday · chapter 2 of 6</span></div>
+<header class="hero"><div class="in">
+  <span class="chip">Saturday</span><span class="chip">Book ch. 16</span><span class="chip">≈ 40 min</span>
+  <h1>Delaunay triangulation</h1>
+  <p class="lead">There are many ways to connect a set of points into triangles. The Delaunay triangulation is the one with the fattest triangles, and it is defined by one simple rule: no point may sit inside any triangle's circumcircle.</p>
+  <p class="meta">Uses the edge flip from Friday's meshes chapter. In this course the typical use is terrain: triangulate the (x, y) positions of scanned points and use z as the height.</p>
+  <nav class="toc"><a href="#triangulation"><span class="num">7.1</span> Triangulations</a><a href="#empty"><span class="num">7.2</span> Empty circles</a><a href="#local"><span class="num">7.3</span> Local vs global</a><a href="#incircle"><span class="num">7.4</span> The in-circle test</a><a href="#angles"><span class="num">7.5</span> Max-min angle</a><a href="#flip"><span class="num">7.6</span> Flip algorithm</a><a href="#dc"><span class="num">7.7</span> Divide and conquer</a><a href="#minute"><span class="num">7.8</span> One-minute version</a><a href="#qa"><span class="num">7.9</span> Questions</a></nav>
+</div></header>
+
+<main>
+<div class="scope">
+  <div class="on"><h4>On the exam (reading list)</h4><ul>
+    <li>What a triangulation of a point set is; Delaunay edges and triangles (empty circles)</li>
+    <li>Locally vs globally Delaunay edges, and why "locally Delaunay everywhere" is enough</li>
+    <li>The in-circle predicate as a determinant: what its sign means and why the point order matters</li>
+    <li>The Delaunay triangulation maximizes the minimum angle</li>
+    <li>The flip algorithm; the divide-and-conquer algorithm briefly</li></ul></div>
+  <div class="off"><h4>Skip</h4><ul>
+    <li>Numerical stability of the predicates (§16.4)</li>
+    <li>Mesh refinement and constrained Delaunay (§16.5); Voronoi diagrams (§16.6)</li>
+    <li>The lecture's mesh cleaning: outlier triangles and islands, bilateral normal filtering, normal estimation</li></ul></div>
+</div>
+
+<h2 id="triangulation"><span class="num">7.1</span> Triangulating a point set</h2>
+<p>Hammer nails into a board at the given points and stretch rubber bands between them until the board is covered with triangles. There are many ways to do it. Some leave long, thin slivers; others give nice, fat triangles. Delaunay triangulation is the rule that picks the fat ones.</p>
+<p>Why we need it: scanners and surveys give us <i>points</i>, but a mesh also needs <i>connectivity</i>. For terrain (2.5D data) we triangulate the $(x,y)$ positions in the plane and then lift each vertex to its height $z$. Triangulations are also the starting point for finite-element simulations.</p>
+<p><b>Notation</b> (§16.1). We have points $\mathbf p_i\in P$ in the plane, edges $e\in E$ and triangles $t\in T$; an edge is a set of two points and a triangle a set of three. A <b>triangulation</b> of $P$ (Def. 63) is a set of triangles such that</p>
+<ul>
+  <li>every point of $P$ is a corner of at least one triangle, and no other corners are used;</li>
+  <li>no two triangles overlap (their interiors are disjoint);</li>
+  <li>points touch triangles only at corners (no point sits in the middle of an edge or a triangle).</li>
+</ul>
+<p>The slides add that the triangles together cover the <b>convex hull</b> of $P$. Everything here is 2D; the 3D version is a tetrahedralization.</p>
+<p><b>General position.</b> The definitions below assume that no three points lie on a line and no four points lie on a circle. If four points lie on one circle, both diagonals of their quadrilateral are equally "Delaunay", and a choice has to be made (§16.2.2).</p>
+
+<h2 id="empty"><span class="num">7.2</span> Empty circles: Delaunay edges and triangles</h2>
+<p>All definitions use one idea: a circle is <b>empty</b> if no point of $P$ lies strictly inside it (Def. 64).</p>
+<ul>
+  <li>A <b>circumcircle of an edge</b> is any circle through its two endpoints. There are infinitely many; their centres lie on the edge's perpendicular bisector.</li>
+  <li>An edge is a <b>Delaunay edge</b> if it has <i>at least one</i> empty circumcircle (Def. 66).</li>
+  <li>A triangle has exactly one circumcircle, through its three corners. A <b>Delaunay triangle</b> is one whose circumcircle is empty (Def. 69).</li>
+  <li>The <b>Delaunay triangulation</b> (DT) is the triangulation made of exactly the Delaunay edges (Def. 67).</li>
+</ul>
+<p>Lemma 2 links the two views: all triangles are Delaunay if and only if all edges are Delaunay. So the familiar test "every triangle has an empty circumcircle" says the same thing. In general position the DT exists and is unique (Thm. 39).</p>
+
+<figure class="wb">
+<div class="grid2">
+<svg viewBox="0 0 300 302" role="img" aria-label="Quadrilateral acbd with diagonal ab. The circumcircle of triangle abc contains the fourth point d, so ab is not Delaunay.">
+  <circle cx="148.8" cy="142.9" r="119.1" class="lb d" style="stroke-width:1.6"/>
+  <polygon points="33.8,112.0 135.0,24.6 263.8,112.0 167.2,176.4" class="l"/>
+  <line x1="33.8" y1="112.0" x2="263.8" y2="112.0" class="lr"/>
+  <g class="p"><circle cx="33.8" cy="112.0" r="5"/><circle cx="263.8" cy="112.0" r="5"/><circle cx="135.0" cy="24.6" r="5"/></g>
+  <circle cx="167.2" cy="176.4" r="5.5" class="pr"/>
+  <text x="24" y="117" class="i" text-anchor="end">a</text><text x="273" y="117" class="i">b</text><text x="110" y="17" class="i" text-anchor="end">c</text><text x="176" y="196" class="i">d</text>
+  <text x="150" y="280" class="r" text-anchor="middle">d is inside the circle of abc</text>
+  <text x="150" y="298" class="h" text-anchor="middle">Not Delaunay: flip ab</text>
+</svg>
+<svg viewBox="0 0 300 302" role="img" aria-label="The same four points after flipping to the diagonal cd. The circumcircles of triangles acd and bcd are both empty.">
+  <circle cx="118.2" cy="107.5" r="84.6" class="lb d" style="stroke-width:1.6"/>
+  <circle cx="182.0" cy="93.9" r="83.8" class="lb d" style="stroke-width:1.6"/>
+  <polygon points="33.8,112.0 135.0,24.6 263.8,112.0 167.2,176.4" class="l"/>
+  <line x1="135.0" y1="24.6" x2="167.2" y2="176.4" class="lb"/>
+  <g class="p"><circle cx="33.8" cy="112.0" r="5"/><circle cx="263.8" cy="112.0" r="5"/><circle cx="135.0" cy="24.6" r="5"/><circle cx="167.2" cy="176.4" r="5"/></g>
+  <text x="24" y="117" class="i" text-anchor="end">a</text><text x="273" y="117" class="i">b</text><text x="110" y="17" class="i" text-anchor="end">c</text><text x="176" y="196" class="i">d</text>
+  <text x="150" y="280" class="g" text-anchor="middle">both circles are empty</text>
+  <text x="150" y="298" class="h" text-anchor="middle">Delaunay after the flip</text>
+</svg>
+</div>
+<figcaption><span class="num">Fig. 7.1</span> <b>Draw:</b> four points; join them with the long diagonal ab; draw the circle through a, b, c and show that it swallows d. Then rub out ab, draw cd, and draw the two new circles. <b>Say:</b> "A triangle is Delaunay when its circumcircle is empty. Here d is inside, so the edge ab is wrong; after the flip both circles are empty." (Circles computed from the points.)</figcaption>
+</figure>
+
+<h2 id="local"><span class="num">7.3</span> Locally vs globally Delaunay</h2>
+<p>Checking every triangle's circle against all $n$ points is expensive. The trick of the chapter is that it is enough to look at <b>neighbours</b>.</p>
+<div class="key">
+<p><b>Locally Delaunay</b> (Def. 70): an edge is locally Delaunay if it is a boundary edge, or if it is Delaunay with respect to just the four corners of its two triangles. For an inner edge $ab$ with triangles $abc$ and $abd$: <b>$d$ is not inside the circumcircle of $abc$</b> (equivalently, $c$ is not inside that of $abd$).</p>
+<p><b>Globally Delaunay</b>: Delaunay with respect to <i>all</i> points, i.e. the definition of the previous section.</p>
+</div>
+<p><b>The angle form.</b> Let $\alpha$ be the angle at $c$ and $\beta$ the angle at $d$, the two angles opposite the edge $ab$. Then</p>
+$$ab\ \text{is locally Delaunay}\iff\alpha+\beta\le\pi .$$
+<p>Why: if $d$ lies exactly on the circle through $a,b,c$, then $acbd$ is a quadrilateral inscribed in a circle, and opposite angles of such a quadrilateral add up to $\pi$ (inscribed angle theorem). If $d$ moves inside the circle, it sees the chord $ab$ under a wider angle, so $\beta$ grows and $\alpha+\beta&gt;\pi$. Outside the circle, $\beta$ shrinks. This form is standard and equivalent to the book's circle form; it is the one that is easiest to see in a drawing.</p>
+
+<figure class="wb">
+<div class="grid2">
+<svg viewBox="0 0 300 306" role="img" aria-label="Edge ab with c above and d below, outside the circle through a, b and c. The opposite angles are 79 and 79 degrees, sum 158, so ab is locally Delaunay.">
+  <circle cx="122.0" cy="122.0" r="102.0" class="lb d" style="stroke-width:1.6"/>
+  <polygon points="22.0,142.0 102.0,22.0 222.0,142.0 138.0,262.0" class="l"/>
+  <line x1="22.0" y1="142.0" x2="222.0" y2="142.0" class="lg"/>
+  <path d="M94.2,33.6 A14.0,14.0 0 0,0 111.9,31.9" class="l"/>
+  <path d="M128.2,251.9 A14.0,14.0 0 0,1 146.0,250.5" class="lg"/>
+  <g class="p"><circle cx="22.0" cy="142.0" r="5"/><circle cx="222.0" cy="142.0" r="5"/><circle cx="102.0" cy="22.0" r="5"/></g>
+  <circle cx="138.0" cy="262.0" r="5.5" class="pg"/>
+  <text x="14" y="147" class="i" text-anchor="end">a</text><text x="230" y="147" class="i">b</text><text x="94" y="17" class="i" text-anchor="end">c</text><text x="148" y="268" class="i">d</text>
+  <text x="104.8" y="56" class="i" text-anchor="middle">α</text><text x="135.7" y="238" class="i" text-anchor="middle">β</text>
+  <text x="150" y="286" text-anchor="middle">α + β = 79° + 79° = 158° ≤ 180°</text>
+  <text x="150" y="303" class="h" text-anchor="middle">d outside: ab is fine</text>
+</svg>
+<svg viewBox="0 0 300 306" role="img" aria-label="The same a, b, c with d moved inside the circle. Now the angle at d is 126 degrees, the sum is 205 degrees, and ab is not locally Delaunay.">
+  <circle cx="122.0" cy="122.0" r="102.0" class="lb d" style="stroke-width:1.6"/>
+  <polygon points="22.0,142.0 102.0,22.0 222.0,142.0 138.0,192.0" class="l"/>
+  <line x1="22.0" y1="142.0" x2="222.0" y2="142.0" class="lr"/>
+  <path d="M94.2,33.6 A14.0,14.0 0 0,0 111.9,31.9" class="l"/>
+  <path d="M125.1,186.5 A14.0,14.0 0 0,1 150.0,184.8" class="lr"/>
+  <g class="p"><circle cx="22.0" cy="142.0" r="5"/><circle cx="222.0" cy="142.0" r="5"/><circle cx="102.0" cy="22.0" r="5"/></g>
+  <circle cx="138.0" cy="192.0" r="5.5" class="pr"/>
+  <text x="14" y="147" class="i" text-anchor="end">a</text><text x="230" y="147" class="i">b</text><text x="94" y="17" class="i" text-anchor="end">c</text><text x="148" y="200" class="i">d</text>
+  <text x="104.8" y="56" class="i" text-anchor="middle">α</text><text x="136.1" y="168" class="i" text-anchor="middle">β</text>
+  <text x="150" y="286" text-anchor="middle">α + β = 79° + 126° = 205° &gt; 180°</text>
+  <text x="150" y="303" class="h" text-anchor="middle">d inside: flip ab</text>
+</svg>
+</div>
+<figcaption><span class="num">Fig. 7.2</span> <b>Draw:</b> a horizontal edge ab, a point c above, the circle through a, b, c, and a point d below; mark the angles at c and d. Then move d inside the circle. <b>Say:</b> "On the circle the opposite angles add to 180°. Inside, the angle at d opens up and the sum passes 180°: that edge must be flipped." (Angles computed from the coordinates.)</figcaption>
+</figure>
+
+<h3><span class="num">7.3.1</span> The Delaunay lemma: local everywhere means global</h3>
+<p><b>Lemma 3:</b> if every edge of a triangulation is locally Delaunay, then every edge is (globally) Delaunay, so the triangulation is the DT.</p>
+<p><b>Proof idea</b> (book Fig. 16.6). Suppose not: some triangle $t_0$ has a point $p'$ inside its circumcircle, beyond its edge $e_1$. Walk along a straight line from $e_1$ towards $p'$, crossing triangles $t_1, t_2,\dots$. Because each crossed edge is locally Delaunay, the part of the previous triangle's circle that lies beyond that edge is contained in the next triangle's circle. So $p'$ stays inside every circle along the walk. When we reach the triangle that has $p'$ as a corner, $p'$ is inside the circle of the triangle on the other side of the last crossed edge, so that edge is <i>not</i> locally Delaunay. Contradiction.</p>
+<p><b>Why it matters:</b> a constant-time test on four points per edge is enough to certify the whole triangulation. Every Delaunay algorithm in the chapter relies on this.</p>
+
+<h2 id="incircle"><span class="num">7.4</span> The in-circle test</h2>
+<p>Delaunay algorithms make their decisions with two small <b>predicates</b> (§16.3.1), both computed as the sign of a determinant.</p>
+<p><b>LeftOf</b> (eq. 16.1): is $\mathbf p_3$ to the left of the directed line from $\mathbf p_1$ to $\mathbf p_2$? Equivalently: are $\mathbf p_1,\mathbf p_2,\mathbf p_3$ in <b>counter-clockwise</b> (CCW) order?</p>
+$$\det\begin{pmatrix}1&amp;p_{1x}&amp;p_{1y}\\1&amp;p_{2x}&amp;p_{2y}\\1&amp;p_{3x}&amp;p_{3y}\end{pmatrix}&gt;0 .$$
+<p>The determinant is twice the <b>signed area</b> of the triangle: positive for CCW, negative for clockwise (CW), zero when the points are collinear. The book's check: $(0,0),(1,0),(1,1)$ gives $+1$.</p>
+<p><b>InCircle</b> (eq. 16.2): is $\mathbf p_4$ inside the circumcircle of $\mathbf p_1,\mathbf p_2,\mathbf p_3$?</p>
+$$D=\det\begin{pmatrix}p_{1x}&amp;p_{1y}&amp;p_{1x}^2+p_{1y}^2&amp;1\\p_{2x}&amp;p_{2y}&amp;p_{2x}^2+p_{2y}^2&amp;1\\p_{3x}&amp;p_{3y}&amp;p_{3x}^2+p_{3y}^2&amp;1\\p_{4x}&amp;p_{4y}&amp;p_{4x}^2+p_{4y}^2&amp;1\end{pmatrix}$$
+<p>Each row is one point: its two coordinates, its squared distance from the origin, and a 1.</p>
+<div class="key">
+<p><b>Sign rule</b>, with $\mathbf p_1,\mathbf p_2,\mathbf p_3$ in <b>counter-clockwise</b> order:</p>
+<p>$D&gt;0$: $\mathbf p_4$ is inside the circle. $D=0$: on the circle (four co-circular points). $D&lt;0$: outside.</p>
+<p>If $\mathbf p_1,\mathbf p_2,\mathbf p_3$ are clockwise, every sign flips.</p>
+</div>
+<p><b>Why the order matters.</b> Turning a CCW triangle into a CW one means swapping two of its points, i.e. swapping two rows of the determinant, and a row swap flips the sign of any determinant. The geometry is the same but the sign is opposite. So an implementation first makes the triangle CCW (or multiplies $D$ by the sign of LeftOf), as the book says under Def. 73.</p>
+<p><b>Checked numerically</b> with the book's example $\mathbf p_1=(0,0)$, $\mathbf p_2=(1,0)$, $\mathbf p_3=(1,1)$ (CCW): $\mathbf p_4=(\tfrac23,\tfrac13)$ inside gives $D=\tfrac49$; $\mathbf p_4=(3,3)$ outside gives $D=-12$; $\mathbf p_4=(0,1)$ on the circle gives $D=0$; and the inside point with the triangle listed clockwise, $(\mathbf p_1,\mathbf p_3,\mathbf p_2)$, gives $D=-\tfrac49$. A test on 20,000 random CCW configurations agreed with "$D&gt;0$ ⇔ inside" every time.</p>
+<div class="warn"><b>Sign error in the book and slides.</b> Eq. 16.2 and slide p. 14 write the determinant "$&lt;0$" for "inside". With counter-clockwise points and this column order, that is the wrong way round: the book's own proof says the value is positive when $\mathbf p_4$ is inside, and its worked example gives $+\tfrac49$ for an inside point. "$&lt;0$ means inside" is only true for a clockwise triangle (or a different column order, e.g. the 1s first). At the exam: state the orientation first, then the sign.</div>
+
+<h3><span class="num">7.4.1</span> Why the determinant works: lifting onto a paraboloid</h3>
+<p>Lift every point onto the paraboloid $z=x^2+y^2$ (Lemma 7, Fig. 16.10). A point $(x,y)$ is inside the circle with centre $(x_0,y_0)$ and radius $r$ when</p>
+$$(x-x_0)^2+(y-y_0)^2&lt;r^2$$
+$$\iff\quad\underbrace{x^2+y^2}_{\text{height on the paraboloid}}\;&lt;\;\underbrace{2x_0x+2y_0y+\big(r^2-x_0^2-y_0^2\big)}_{\text{height of a plane}} .$$
+<p>The right-hand side is linear in $x$ and $y$, so it is a plane, and it is exactly the plane through the three lifted corners (they lie on the circle, so they satisfy it with equality). Hence: <b>inside the circle ⇔ the lifted point lies below that plane</b>. (The book's version of this line, p. 295, prints $+x_0^2+y_0^2$ instead of $-x_0^2-y_0^2$; the line above is the correct algebra.)</p>
+<p>The 4×4 determinant is, up to a constant factor, the <b>signed volume</b> of the tetrahedron spanned by the four lifted points: a 3D "which side of the plane" test, just as LeftOf is a 2D "which side of the line" test. It is zero exactly when the four lifted points are coplanar, i.e. when the four points lie on one circle. The same picture gives a neat fact: the DT is the underside of the convex hull of the lifted points, projected back down (§16.2.3.2; the book just says "the convex hull").</p>
+
+<figure class="wb">
+<svg viewBox="0 0 600 264" role="img" aria-label="A vertical slice through the paraboloid z = x² + y². The circle through three points lifts to a plane, drawn as a blue line through two lifted points. A point inside the circle lifts below the plane (red); a point outside lifts above it (green).">
+  <line x1="20.9" y1="238.5" x2="287.5" y2="238.5" class="l"/>
+  <polyline points="24.0,18.0 30.2,38.5 36.4,58.0 42.6,76.5 48.8,94.0 55.0,110.5 61.2,126.0 67.4,140.5 73.6,154.0 79.8,166.5 86.0,178.0 92.2,188.5 98.4,198.0 104.6,206.5 110.8,214.0 117.0,220.5 123.2,226.0 129.4,230.5 135.6,234.0 141.8,236.5 148.0,238.0 154.2,238.5 160.4,238.0 166.6,236.5 172.8,234.0 179.0,230.5 185.2,226.0 191.4,220.5 197.6,214.0 203.8,206.5 210.0,198.0 216.2,188.5 222.4,178.0 228.6,166.5 234.8,154.0 241.0,140.5 247.2,126.0 253.4,110.5 259.6,94.0 265.8,76.5 272.0,58.0 278.2,38.5 284.4,18.0" class="l"/>
+  <line x1="30.2" y1="161.0" x2="281.3" y2="120.5" class="lb"/>
+  <line x1="73.6" y1="238.5" x2="247.2" y2="238.5" class="lb" style="stroke-width:5"/>
+  <g class="lt d"><line x1="73.6" y1="238.5" x2="73.6" y2="154.0"/><line x1="247.2" y1="238.5" x2="247.2" y2="126.0"/></g>
+  <circle cx="73.6" cy="154.0" r="5" class="pb"/><circle cx="247.2" cy="126.0" r="5" class="pb"/>
+  <line x1="120.1" y1="223.4" x2="120.1" y2="146.5" class="lr d"/>
+  <circle cx="120.1" cy="238.5" r="4.5" class="pr"/><circle cx="120.1" cy="223.4" r="5" class="pr"/>
+  <text x="128" y="192" class="r">below</text>
+  <line x1="268.9" y1="238.5" x2="268.9" y2="122.5" class="lt d"/>
+  <line x1="268.9" y1="122.5" x2="268.9" y2="67.4" class="lg d"/>
+  <circle cx="268.9" cy="238.5" r="4.5" class="pg"/><circle cx="268.9" cy="67.4" r="5" class="pg"/>
+  <text x="276" y="99" class="g">above</text>
+  <text x="160" y="257" class="b" text-anchor="middle">circle (seen edge-on)</text>
+  <text x="154" y="14" text-anchor="middle">paraboloid z = x² + y²</text>
+  <text x="330" y="40" class="h">Lift (x, y) to height x² + y²</text>
+  <text x="330" y="66">The circumcircle lifts to where</text>
+  <text x="330" y="84">a plane cuts the paraboloid</text>
+  <text x="330" y="102" class="b">(blue line).</text>
+  <text x="330" y="132" class="r">inside: lifted point below</text>
+  <text x="330" y="154" class="g">outside: lifted point above</text>
+  <text x="330" y="176">on the circle: on the plane, D = 0</text>
+  <text x="330" y="206">D ∝ signed volume of the</text>
+  <text x="330" y="224">tetrahedron of the lifted points</text>
+</svg>
+<figcaption><span class="num">Fig. 7.3</span> <b>Draw:</b> a parabola, a chord through two points on it, and the matching interval on the axis below. Drop one point inside the interval and one outside onto the parabola. <b>Say:</b> "Lifting turns 'inside the circle' into 'below the plane', and the determinant is the signed volume that tells which side." (A 2D slice of the book's Fig. 16.10; the parabola and chord are plotted exactly.)</figcaption>
+</figure>
+
+<h2 id="angles"><span class="num">7.5</span> The Delaunay triangulation maximizes the minimum angle</h2>
+<p>A common problem in triangulations is <b>skinny triangles</b>: one angle becomes tiny. They cause numerical trouble, for example unstable finite-element simulations (§16.2.3.1), and poor interpolation. The Delaunay triangulation is the best possible choice in this respect:</p>
+<div class="key"><p><b>Lemma 6.</b> Among all triangulations of a point set $P$, the Delaunay triangulation <b>maximizes the minimum angle</b>.</p></div>
+<div class="warn"><b>Max-min, not min-max.</b> The heading of §16.2.3.1 and the name of Lemma 6 read "Min Max Angle", and ch. 13 (§13.2, p. 245) says a Delaunay triangulation "minimizes the maximum angle"; the lecture video has the same slip, which the teacher corrected. The sentence of Lemma 6 itself is the right one. Minimizing the largest angle is a different problem that Delaunay does not solve in general (checked numerically: for many four-point quadrilaterals the two criteria pick different diagonals).</div>
+<p><b>Why</b> (standard argument; the book only cites a proof). Take a convex quadrilateral whose diagonal is not locally Delaunay. Flipping that diagonal makes the smallest of the six angles in the quadrilateral larger, by the same inscribed-angle reasoning as in the $\alpha+\beta$ test. So if you list all angles of a triangulation in increasing order, every such flip makes the list larger (compared from the smallest angle up). A triangulation whose list cannot be improved therefore has no bad edge left, so by the Delaunay lemma it is the DT; and having the best list means, in particular, having the largest smallest angle.</p>
+
+<figure class="wb">
+<div class="grid2">
+<svg viewBox="0 0 320 172" role="img" aria-label="Four points triangulated with the long diagonal ab: two skinny triangles; the smallest angle is 16 degrees.">
+  <polygon points="39.2,58.6 188.8,23.4 303.2,71.8 144.8,111.4" class="l"/>
+  <line x1="39.2" y1="58.6" x2="303.2" y2="71.8" class="lr"/>
+  <path d="M65.6,59.9 A26.4,26.4 0 0,0 64.9,52.6" class="lr"/>
+  <text x="58" y="42" class="r" text-anchor="middle">16°</text>
+  <g class="p"><circle cx="39.2" cy="58.6" r="4.5"/><circle cx="188.8" cy="23.4" r="4.5"/><circle cx="303.2" cy="71.8" r="4.5"/><circle cx="144.8" cy="111.4" r="4.5"/></g>
+  <text x="30" y="63" class="i" text-anchor="end">a</text><text x="312" y="76" class="i">b</text><text x="189" y="14" class="i" text-anchor="middle">c</text><text x="145" y="130" class="i" text-anchor="middle">d</text>
+  <text x="160" y="148" text-anchor="middle">angles 16, 17, 20, 24, 139, 144</text>
+  <text x="160" y="166" class="h" text-anchor="middle">Skinny: smallest angle 16°</text>
+</svg>
+<svg viewBox="0 0 320 172" role="img" aria-label="The same four points triangulated with the short diagonal cd, which is the Delaunay choice: two fat triangles; the smallest angle is 37 degrees.">
+  <polygon points="39.2,58.6 188.8,23.4 303.2,71.8 144.8,111.4" class="l"/>
+  <line x1="188.8" y1="23.4" x2="144.8" y2="111.4" class="lb"/>
+  <path d="M278.9,61.5 A26.4,26.4 0 0,0 277.6,78.2" class="lg"/>
+  <text x="280" y="48" class="g" text-anchor="middle">37°</text>
+  <g class="p"><circle cx="39.2" cy="58.6" r="4.5"/><circle cx="188.8" cy="23.4" r="4.5"/><circle cx="303.2" cy="71.8" r="4.5"/><circle cx="144.8" cy="111.4" r="4.5"/></g>
+  <text x="30" y="63" class="i" text-anchor="end">a</text><text x="312" y="76" class="i">b</text><text x="189" y="14" class="i" text-anchor="middle">c</text><text x="145" y="130" class="i" text-anchor="middle">d</text>
+  <text x="160" y="148" text-anchor="middle">angles 37, 40, 49, 50, 90, 94</text>
+  <text x="160" y="166" class="h" text-anchor="middle">Delaunay: smallest angle 37°</text>
+</svg>
+</div>
+<figcaption><span class="num">Fig. 7.4</span> <b>Draw:</b> the same four points twice; once with the long diagonal (two slivers), once with the short one (two fat triangles). Mark the smallest angle in each. <b>Say:</b> "Delaunay picks the diagonal that makes the worst angle as large as possible. It maximizes the minimum angle; it does not minimize the maximum." (All six angles computed; the Delaunay diagonal confirmed with a library triangulation.)</figcaption>
+</figure>
+
+<h2 id="flip"><span class="num">7.6</span> The flip algorithm</h2>
+<p>The <b>edge flip</b> from the meshes chapter: in the quadrilateral formed by two triangles, delete the shared diagonal and insert the other one. It is only allowed if the quadrilateral is <b>convex</b> (Def. 71, Fig. 16.7); otherwise the new diagonal would run outside. Lemma 4 guarantees that this never blocks us: <b>every edge is either locally Delaunay, or it is flippable and the new edge is locally Delaunay.</b> (If $d$ is inside the circle of $abc$, the quadrilateral is automatically convex.)</p>
+<p><b>The basic algorithm</b> (§16.2.1): start from <i>any</i> triangulation, and as long as some edge is not locally Delaunay, flip it. When no bad edge is left, the Delaunay lemma says the result is the DT (Thm. 39).</p>
+<p><b>Why it terminates</b> (Lemma 5: after at most $O(n^2)$ flips; the book cites the proof, here is the standard idea). Use the lifting picture: the triangulation lifted onto the paraboloid is a surface made of flat triangles. An edge that is not locally Delaunay is a place where this surface bends the wrong way, and flipping it replaces the two lifted triangles by the two <i>lower</i> ones on the same four points. So every flip pushes the surface down and never up. A triangulation can therefore never come back, and an edge that has been flipped away can never reappear (that would lift the surface again). There are only $n(n-1)/2$ possible edges, so there are at most $O(n^2)$ flips. (Equivalently: every flip improves the sorted angle list, and there are finitely many triangulations.)</p>
+
+<h3><span class="num">7.6.1</span> The insertion version (§16.3.2)</h3>
+<p>We usually start with only points, not a triangulation. The book's flip algorithm therefore builds the triangulation by <b>incremental insertion</b>:</p>
+<ol>
+  <li><b>Super triangle.</b> Add three extra points forming a triangle large enough to contain all points. Three points alone are trivially Delaunay.</li>
+  <li><b>Insert the points one at a time.</b> For a new point $\mathbf p$:
+    <ol type="a">
+      <li><b>Locate:</b> find the triangle that contains $\mathbf p$ (simplest: test each triangle, with three LeftOf tests or, as in the slides and the exercise, with barycentric coordinates: all three are positive exactly when the point is inside).</li>
+      <li><b>Split:</b> connect $\mathbf p$ to the three corners of that triangle (a face split).</li>
+      <li><b>Repair by flips:</b> only the three <i>old</i> edges of the split triangle can now be bad. The three new edges are locally Delaunay, because the old triangle's empty circle can be shrunk to pass through $\mathbf p$ and one corner (book footnote 2). Put the three old edges in a queue. Take an edge; if it is not locally Delaunay (in-circle test on its four points), flip it and add the four outer edges of the two new triangles to the queue. Stop when the queue is empty.</li>
+    </ol></li>
+  <li><b>Clean up:</b> remove the three super-triangle points and all edges attached to them.</li>
+</ol>
+<p>After every insertion the triangulation is Delaunay again, so after the last point it is the DT of the points plus the three helpers, and step 3 removes the helpers (provided the super triangle is far enough away; otherwise a few thin triangles along the convex hull can be missing). <b>Cost:</b> $O(n^2)$ in the worst case (book and slides). Testing every triangle to locate a point costs $O(n)$ per point; inserting the points in random order improves the average running time (book).</p>
+<div class="warn"><b>Book claim to avoid.</b> §16.3.2 (p. 300) says that a corner of the triangle containing the new point "must be" the already-inserted point nearest to it. That is false in general. Counterexample: inserted points $a=(-0.866,-0.5)$, $b=(0.866,-0.5)$, $c=(0,1)$, $s=(0,-1.05)$; the new point $(0,-0.45)$ lies inside the Delaunay triangle $abc$, but its nearest inserted point is $s$ (distance 0.60, against 0.87 to $a$ and $b$). The nearest point is only a good place to <i>start</i> searching.</div>
+
+<figure class="wb wide">
+<svg viewBox="0 0 760 230" role="img" aria-label="Inserting a point p: first p is located inside triangle abc; then abc is split into three triangles and the old edge bc is tested: e lies inside the circumcircle of pbc, so bc is flipped to pe, after which all circles are empty.">
+  <line x1="252" y1="4" x2="252" y2="226" class="lt d"/><line x1="510" y1="4" x2="510" y2="226" class="lt d"/>
+  <polygon points="16.0,169.2 176.0,169.2 96.0,41.2" class="fb"/>
+  <g class="l"><line x1="16.0" y1="169.2" x2="176.0" y2="169.2"/><line x1="176.0" y1="169.2" x2="96.0" y2="41.2"/><line x1="96.0" y1="41.2" x2="16.0" y2="169.2"/><line x1="176.0" y1="169.2" x2="196.0" y2="69.2"/><line x1="96.0" y1="41.2" x2="196.0" y2="69.2"/></g>
+  <g class="p"><circle cx="16.0" cy="169.2" r="4.5"/><circle cx="176.0" cy="169.2" r="4.5"/><circle cx="96.0" cy="41.2" r="4.5"/><circle cx="196.0" cy="69.2" r="4.5"/></g>
+  <circle cx="92.0" cy="133.2" r="5.5" class="pb"/>
+  <text x="8" y="174" class="i" text-anchor="end">a</text><text x="184" y="185" class="i">b</text><text x="96" y="30" class="i" text-anchor="middle">c</text><text x="206" y="74" class="i">e</text><text x="73" y="128" class="i" text-anchor="end">p</text>
+  <text x="126" y="204" class="h" text-anchor="middle">1  Locate p</text>
+  <text x="126" y="222" text-anchor="middle">p lies in triangle abc</text>
+  <circle cx="418.2" cy="90.1" r="80.7" class="lr d" style="stroke-width:1.6"/>
+  <g class="l"><line x1="274.0" y1="169.2" x2="434.0" y2="169.2"/><line x1="354.0" y1="41.2" x2="274.0" y2="169.2"/><line x1="434.0" y1="169.2" x2="454.0" y2="69.2"/><line x1="354.0" y1="41.2" x2="454.0" y2="69.2"/></g>
+  <line x1="434.0" y1="169.2" x2="354.0" y2="41.2" class="lr"/>
+  <g class="lb"><line x1="350.0" y1="133.2" x2="274.0" y2="169.2"/><line x1="350.0" y1="133.2" x2="434.0" y2="169.2"/><line x1="350.0" y1="133.2" x2="354.0" y2="41.2"/></g>
+  <g class="p"><circle cx="274.0" cy="169.2" r="4.5"/><circle cx="434.0" cy="169.2" r="4.5"/><circle cx="354.0" cy="41.2" r="4.5"/></g>
+  <circle cx="454.0" cy="69.2" r="5.5" class="pr"/><circle cx="350.0" cy="133.2" r="5.5" class="pb"/>
+  <text x="266" y="174" class="i" text-anchor="end">a</text><text x="442" y="185" class="i">b</text><text x="354" y="30" class="i" text-anchor="middle">c</text><text x="464" y="74" class="i">e</text><text x="331" y="128" class="i" text-anchor="end">p</text>
+  <text x="384" y="204" class="h" text-anchor="middle">2  Split, test old edges</text>
+  <text x="384" y="222" class="r" text-anchor="middle">e is inside: flip bc</text>
+  <circle cx="666.7" cy="112.1" r="62.4" class="lt"/><circle cx="652.5" cy="89.0" r="62.7" class="lt"/>
+  <g class="l"><line x1="532.0" y1="169.2" x2="692.0" y2="169.2"/><line x1="612.0" y1="41.2" x2="532.0" y2="169.2"/><line x1="692.0" y1="169.2" x2="712.0" y2="69.2"/><line x1="612.0" y1="41.2" x2="712.0" y2="69.2"/><line x1="608.0" y1="133.2" x2="532.0" y2="169.2"/><line x1="608.0" y1="133.2" x2="692.0" y2="169.2"/><line x1="608.0" y1="133.2" x2="612.0" y2="41.2"/></g>
+  <line x1="608.0" y1="133.2" x2="712.0" y2="69.2" class="lb"/>
+  <g class="p"><circle cx="532.0" cy="169.2" r="4.5"/><circle cx="692.0" cy="169.2" r="4.5"/><circle cx="612.0" cy="41.2" r="4.5"/><circle cx="712.0" cy="69.2" r="4.5"/><circle cx="608.0" cy="133.2" r="4.5"/></g>
+  <text x="524" y="174" class="i" text-anchor="end">a</text><text x="700" y="185" class="i">b</text><text x="612" y="30" class="i" text-anchor="middle">c</text><text x="722" y="74" class="i">e</text><text x="589" y="128" class="i" text-anchor="end">p</text>
+  <text x="636" y="204" class="h" text-anchor="middle">3  Flip bc → pe</text>
+  <text x="636" y="222" class="g" text-anchor="middle">new circles are empty</text>
+</svg>
+<figcaption><span class="num">Fig. 7.5</span> <b>Draw:</b> two triangles abc and bce; a new point p inside abc. Connect p to a, b, c. Test the old edge bc: draw the circle through p, b, c and see that e is inside. Flip bc to pe. <b>Say:</b> "Insert, split, then repair locally: only edges next to the new point can go bad, and each flip may make its four neighbours suspect." (Computed: before the insertion abc and bce are Delaunay; the final result matches a library Delaunay triangulation of all five points. Edges ab, ca, be, ce are on the convex hull, so they need no test.)</figcaption>
+</figure>
+
+<h2 id="dc"><span class="num">7.7</span> Divide and conquer (briefly)</h2>
+<p>The algorithm the book calls arguably the fastest in 2D (§16.3.3, Table 16.1; Guibas and Stolfi) works like merge sort:</p>
+<ol>
+  <li>Sort the points (the book sorts by $y$) and split them into two equal halves, one entirely below the other.</li>
+  <li>Triangulate each half recursively. Base cases: 3 points form a triangle, 2 points a segment.</li>
+  <li><b>Merge</b> the two Delaunay triangulations along the seam: add new edges that cross between the halves, zipping from one end of the seam to the other, and delete the few edges of either half that stop being Delaunay once the other half's points are there.</li>
+</ol>
+<p>The merge takes time proportional to the number of points, so the total is $O(n\log n)$, the best possible order. It is harder to implement than flipping, and according to the book it does not generalise beyond 2D, whereas the flip/insertion approach does. (Many other texts split by $x$ instead of $y$; the idea is the same.)</p>
+
+<figure class="wb">
+<div class="grid2">
+<svg viewBox="0 0 280 300" role="img" aria-label="Twelve points split into an upper and a lower half by a dashed line; each half is triangulated on its own.">
+  <line x1="4" y1="96.2" x2="276" y2="96.2" class="lt d"/>
+  <g class="l"><line x1="176.0" y1="263.7" x2="34.2" y2="244.6"/><line x1="176.0" y1="263.7" x2="152.8" y2="212.2"/><line x1="176.0" y1="263.7" x2="262.3" y2="162.3"/><line x1="34.2" y1="244.6" x2="152.8" y2="212.2"/><line x1="34.2" y1="244.6" x2="16.9" y2="189.7"/><line x1="152.8" y1="212.2" x2="16.9" y2="189.7"/><line x1="152.8" y1="212.2" x2="262.3" y2="162.3"/><line x1="152.8" y1="212.2" x2="44.9" y2="123.8"/><line x1="16.9" y1="189.7" x2="44.9" y2="123.8"/><line x1="262.3" y1="162.3" x2="44.9" y2="123.8"/><line x1="139.4" y1="68.6" x2="42.7" y2="60.5"/><line x1="139.4" y1="68.6" x2="140.7" y2="36.3"/><line x1="139.4" y1="68.6" x2="108.1" y2="28.1"/><line x1="139.4" y1="68.6" x2="181.5" y2="14.9"/><line x1="42.7" y1="60.5" x2="108.1" y2="28.1"/><line x1="42.7" y1="60.5" x2="38.2" y2="22.2"/><line x1="140.7" y1="36.3" x2="108.1" y2="28.1"/><line x1="140.7" y1="36.3" x2="181.5" y2="14.9"/><line x1="108.1" y1="28.1" x2="38.2" y2="22.2"/><line x1="108.1" y1="28.1" x2="181.5" y2="14.9"/><line x1="38.2" y1="22.2" x2="181.5" y2="14.9"/></g>
+  <g class="p"><circle cx="176.0" cy="263.7" r="4.5"/><circle cx="34.2" cy="244.6" r="4.5"/><circle cx="152.8" cy="212.2" r="4.5"/><circle cx="16.9" cy="189.7" r="4.5"/><circle cx="262.3" cy="162.3" r="4.5"/><circle cx="44.9" cy="123.8" r="4.5"/><circle cx="139.4" cy="68.6" r="4.5"/><circle cx="42.7" cy="60.5" r="4.5"/><circle cx="140.7" cy="36.3" r="4.5"/><circle cx="108.1" cy="28.1" r="4.5"/><circle cx="38.2" cy="22.2" r="4.5"/><circle cx="181.5" cy="14.9" r="4.5"/></g>
+  <text x="272" y="88" text-anchor="end">upper half</text>
+  <text x="272" y="114" text-anchor="end">lower half</text>
+  <text x="140" y="294" class="h" text-anchor="middle">1  Triangulate each half</text>
+</svg>
+<svg viewBox="0 0 280 300" role="img" aria-label="The merged Delaunay triangulation: blue edges cross the seam between the halves, and one edge of the lower half (red dashed) was deleted during the merge.">
+  <line x1="4" y1="83.2" x2="276" y2="83.2" class="lt d"/>
+  <g class="l"><line x1="176.0" y1="237.7" x2="34.2" y2="218.6"/><line x1="176.0" y1="237.7" x2="152.8" y2="186.2"/><line x1="176.0" y1="237.7" x2="262.3" y2="136.3"/><line x1="34.2" y1="218.6" x2="152.8" y2="186.2"/><line x1="34.2" y1="218.6" x2="16.9" y2="163.7"/><line x1="152.8" y1="186.2" x2="16.9" y2="163.7"/><line x1="152.8" y1="186.2" x2="262.3" y2="136.3"/><line x1="152.8" y1="186.2" x2="44.9" y2="97.8"/><line x1="16.9" y1="163.7" x2="44.9" y2="97.8"/><line x1="139.4" y1="68.6" x2="42.7" y2="60.5"/><line x1="139.4" y1="68.6" x2="140.7" y2="36.3"/><line x1="139.4" y1="68.6" x2="108.1" y2="28.1"/><line x1="139.4" y1="68.6" x2="181.5" y2="14.9"/><line x1="42.7" y1="60.5" x2="108.1" y2="28.1"/><line x1="42.7" y1="60.5" x2="38.2" y2="22.2"/><line x1="140.7" y1="36.3" x2="108.1" y2="28.1"/><line x1="140.7" y1="36.3" x2="181.5" y2="14.9"/><line x1="108.1" y1="28.1" x2="38.2" y2="22.2"/><line x1="108.1" y1="28.1" x2="181.5" y2="14.9"/><line x1="38.2" y1="22.2" x2="181.5" y2="14.9"/></g>
+  <line x1="262.3" y1="136.3" x2="44.9" y2="97.8" class="lr d"/>
+  <g class="lb"><line x1="152.8" y1="186.2" x2="139.4" y2="68.6"/><line x1="16.9" y1="163.7" x2="42.7" y2="60.5"/><line x1="16.9" y1="163.7" x2="38.2" y2="22.2"/><line x1="262.3" y1="136.3" x2="139.4" y2="68.6"/><line x1="262.3" y1="136.3" x2="181.5" y2="14.9"/><line x1="44.9" y1="97.8" x2="139.4" y2="68.6"/><line x1="44.9" y1="97.8" x2="42.7" y2="60.5"/></g>
+  <g class="p"><circle cx="176.0" cy="237.7" r="4.5"/><circle cx="34.2" cy="218.6" r="4.5"/><circle cx="152.8" cy="186.2" r="4.5"/><circle cx="16.9" cy="163.7" r="4.5"/><circle cx="262.3" cy="136.3" r="4.5"/><circle cx="44.9" cy="97.8" r="4.5"/><circle cx="139.4" cy="68.6" r="4.5"/><circle cx="42.7" cy="60.5" r="4.5"/><circle cx="140.7" cy="36.3" r="4.5"/><circle cx="108.1" cy="28.1" r="4.5"/><circle cx="38.2" cy="22.2" r="4.5"/><circle cx="181.5" cy="14.9" r="4.5"/></g>
+  <text x="8" y="258" class="b">new edges across the seam</text>
+  <text x="8" y="276" class="r">deleted in the merge</text>
+  <text x="140" y="294" class="h" text-anchor="middle">2  Merge: stitch the seam</text>
+</svg>
+</div>
+<figcaption><span class="num">Fig. 7.6</span> <b>Draw:</b> a cloud of points with a horizontal dashed line through the middle; triangulate the top and bottom separately; then join them with a zig-zag of new edges across the line, rubbing out any old edge that now has a point in its circle. <b>Say:</b> "Split, solve both halves, stitch the seam: n log n, like merge sort." (Computed: the two half-triangulations and the full one are library Delaunay triangulations of the same 12 points; blue = edges of the full one that cross the seam, red = the one edge of the lower half that does not survive the merge.)</figcaption>
+</figure>
+
+<div class="say" id="minute">
+<h3><span class="num">7.8</span> Say it in one minute</h3>
+<p>"A triangulation of a point set covers it with non-overlapping triangles whose corners are exactly the points. The Delaunay triangulation is the one where every triangle's circumcircle is empty. Checking that against all points is expensive, but the Delaunay lemma says local checks are enough: if, for every edge, the two angles opposite it add up to at most 180 degrees, so the far corner is outside the circle, the whole triangulation is Delaunay. The test is the in-circle determinant. Lifting the points onto the paraboloid z equals x squared plus y squared turns 'inside the circle' into 'below a plane', and the determinant's sign says which side; with a counter-clockwise triangle, positive means inside. The Delaunay triangulation maximizes the minimum angle, so it avoids skinny triangles. The flip algorithm flips bad edges until none remain; it terminates because every flip lowers the lifted surface. Divide and conquer does it in n log n."</p>
+</div>
+
+<h2 id="qa"><span class="num">7.9</span> Questions they might ask</h2>
+<details><summary><span class="num">7.9.1</span> What is the difference between locally and globally Delaunay?</summary><p>Globally Delaunay means an edge has an empty circumcircle with respect to all points. Locally Delaunay only checks the four corners of the edge's two triangles: the far corner of one triangle must not lie inside the circumcircle of the other (boundary edges count as locally Delaunay). The Delaunay lemma says that if every edge is locally Delaunay, every edge is globally Delaunay.</p></details>
+<details><summary><span class="num">7.9.2</span> Why is it enough to check locally?</summary><p>Suppose all edges are locally Delaunay but some triangle has a point $p'$ in its circle. Walk in a straight line towards $p'$: each crossed edge is locally Delaunay, so the circle's part beyond it lies inside the next triangle's circle, and $p'$ stays inside every circle. At the last edge, the triangle with $p'$ as a corner shows that edge is not locally Delaunay, a contradiction.</p></details>
+<details><summary><span class="num">7.9.3</span> Write down the in-circle test. What does the sign mean?</summary><p>The 4×4 determinant with rows $(x_i,\,y_i,\,x_i^2+y_i^2,\,1)$. With the first three points counter-clockwise, it is positive when the fourth point is inside their circumcircle, zero on it, negative outside. Listing the triangle clockwise swaps two rows and flips every sign, which is why the book's and the slide's "$&lt;0$" only fits a clockwise triangle.</p></details>
+<details><summary><span class="num">7.9.4</span> Why does that determinant decide "inside the circle"?</summary><p>Lift points to $z=x^2+y^2$. The inequality "inside the circle" rearranges to "height on the paraboloid below a plane", and that plane passes through the three lifted corners. The determinant is proportional to the signed volume of the tetrahedron of the four lifted points, i.e. it tells on which side of that plane the fourth lifted point lies. Zero volume means the four points are co-circular.</p></details>
+<details><summary><span class="num">7.9.5</span> What does the Delaunay triangulation optimise?</summary><p>Among all triangulations of the points it maximizes the minimum angle, so it avoids skinny triangles that are bad for simulation and interpolation. It does not minimize the maximum angle; that phrase in the book's ch. 13 and in the video is a known slip.</p></details>
+<details><summary><span class="num">7.9.6</span> Why does the flip algorithm terminate, and how fast is it?</summary><p>Each flip of a bad edge replaces two lifted triangles by the lower pair on the same four points, so the lifted surface only moves down. No triangulation repeats and a flipped-away edge never returns; with $n(n-1)/2$ possible edges there are $O(n^2)$ flips at most. When it stops, all edges are locally Delaunay, so the result is the DT. The insertion version is $O(n^2)$ in the worst case, better on average with random insertion order.</p></details>
+<details><summary><span class="num">7.9.7</span> When can you not flip an edge?</summary><p>When its quadrilateral is not convex: the other diagonal would lie outside. But Lemma 4 says such an edge is always locally Delaunay already, so the algorithm never needs to flip it.</p></details>
+<details><summary><span class="num">7.9.8</span> What happens with four points on a circle?</summary><p>The in-circle determinant is zero and both diagonals are Delaunay, so the DT is not unique. A triangulation can contain only one of them, so the algorithm must pick one consistently, for example by treating "on the circle" as "not inside" so that it never flips back and forth.</p></details>
+<details><summary><span class="num">7.9.9</span> Why the super triangle, and which edges must be checked after inserting a point?</summary><p>The flip algorithm needs an existing triangulation; a huge triangle around all points is a trivial Delaunay triangulation that every new point lands inside. After a point is inserted and its triangle split, only the three old edges of that triangle can be bad; each flip makes the four outer edges of the two new triangles suspect. At the end the three helper points and their edges are removed.</p></details>
+<details><summary><span class="num">7.9.10</span> Divide and conquer versus flipping?</summary><p>Divide and conquer splits the sorted points into halves, triangulates them recursively and merges along the seam, in $O(n\log n)$; the book calls it arguably the fastest in 2D but says it does not generalise beyond 2D. The flip/insertion algorithm is simpler and generalises, but is $O(n^2)$ in the worst case.</p></details>
+
+<h3><span class="num">7.10</span> Where it is in the material</h3>
+<p class="src">Book ch. 16: §16.1 Def. 63 (pp. 287–288); §16.2 Defs. 64–70, Lemmas 2–3, Figs. 16.2–16.6 (pp. 289–291); §16.2.1 Def. 71, Lemmas 4–5, Thm. 39 (pp. 292–293); §16.2.2 general position (pp. 293–294); §16.2.3.1 Lemma 6 (p. 294); §16.2.3.2 Lemma 7, Fig. 16.10 (pp. 294–296); §16.3.1 eqs. 16.1–16.2 (pp. 296–298); §16.3.2 flip/insertion algorithm, Fig. 16.11 (pp. 298–300); §16.3.3 Table 16.1 (pp. 300–301). The "minimizes the maximum angle" slip: ch. 13 §13.2, p. 245. Slides: <code>course_site/04 …/02581_DelaunayAndMeshCleaning.pdf</code> pp. 3–14 (definitions, local and global, in-circle predicate), pp. 15–16 (barycentric coordinates for point location), pp. 17–21 (flips, incremental insertion, divide and conquer).</p>
+
+<div class="pager"><a href="06-icp.html">← Registration with ICP</a><a href="08-rbf.html">Next: Radial basis functions →</a></div>
+</main>
+</body>
+</html>

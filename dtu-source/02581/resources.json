@@ -736,5 +736,13 @@
     "group": "Exam",
     "week": null,
     "weeks": []
+  },
+  {
+    "title": "Exam reader: 11 chapters with whiteboard figures",
+    "url": "/dtu/02581/exam-reader/",
+    "kind": "Reader",
+    "group": "Exam",
+    "week": null,
+    "weeks": []
   }
 ]

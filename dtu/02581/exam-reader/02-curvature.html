@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Discrete differential geometry</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Literata:opsz,wght@7..72,400;7..72,600&display=swap">
+<link rel="stylesheet" href="assets/reader.css?v=6">
+<script>window.MathJax={tex:{inlineMath:[['$','$']],displayMath:[['$$','$$']]},svg:{fontCache:'global'}};</script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.min.js"></script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="p"/></marker>
+<marker id="ahb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="pb"/></marker>
+<marker id="ahr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="pr"/></marker>
+<marker id="ahg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="pg"/></marker>
+</defs></svg>
+
+<div class="top"><a href="index.html">← 02581 exam reader</a><span>Friday · chapter 2 of 5</span></div>
+<header class="hero"><div class="in">
+  <span class="chip">Friday</span><span class="chip">Book ch. 9</span><span class="chip">≈ 55 min</span>
+  <h1>Discrete differential geometry</h1>
+  <p class="lead">A triangle mesh is flat almost everywhere, yet we want normals and curvature on it. Four tools do the job: the angle-weighted normal, the mean curvature normal from the cotan formula, Gaussian curvature from the angle defect, and principal curvatures from a fitted shape operator.</p>
+  <p class="meta">Uses the 1-ring from chapter 1. The cotan formula derived here becomes the Laplace–Beltrami operator in chapter 3, so take the derivation slowly.</p>
+  <nav class="toc"><a href="#smooth"><span class="num">2.1</span> Curvature in a nutshell</a><a href="#normal"><span class="num">2.2</span> Vertex normals</a><a href="#mean"><span class="num">2.3</span> Mean curvature normal</a><a href="#cotan"><span class="num">2.4</span> Deriving the cotan formula</a><a href="#gauss"><span class="num">2.5</span> Gaussian curvature</a><a href="#area"><span class="num">2.6</span> Vertex areas</a><a href="#shape"><span class="num">2.7</span> Shape operator</a><a href="#minute"><span class="num">2.8</span> One-minute version</a><a href="#qa"><span class="num">2.9</span> Questions</a></nav>
+</div></header>
+
+<main>
+<div class="scope">
+  <div class="on"><h4>On the exam (reading list)</h4><ul>
+    <li>Extending the surface normal to triangle meshes; the angle-weighted normal and why angle weights</li>
+    <li>The mean curvature normal: the gradient of the 1-ring area, normalised by a vertex area, computed with the cotan formula (book eq. 9.12; the list's "eq 8.4" is the old number)</li>
+    <li>The remark that this gradient is proportional to the Laplace–Beltrami operator applied to the vertex positions (details in chapter 3)</li>
+    <li>Gaussian curvature from the angle defect and a vertex area</li>
+    <li>Principal curvatures and principal directions from the shape operator</li></ul></div>
+  <div class="off"><h4>Skip</h4><ul>
+    <li>Newell's normal for non-planar polygons (§9.1, eqs 9.2–9.8)</li>
+    <li>Euler–Poincaré, genus and "all angle defects add up to 2πχ": not on the 2026 list</li>
+    <li>Curvature from dihedral angles (§9.4): it returns in chapter 4 as the energy for edge flips</li>
+    <li>Fit refinements (§9.5.1: linear terms, flaps, weighting) and the edge-based shape operator (§9.5.2)</li>
+    <li>Curves on surfaces (§9.6: lines of curvature, asymptotic lines), geodesics and geodesic curvature, the bonus slides: dropped from the 2026 list</li></ul></div>
+</div>
+
+<h2 id="smooth"><span class="num">2.1</span> Curvature on a smooth surface, in a nutshell</h2>
+<p>Start with a curve. Drive along a winding road at constant speed: <b>curvature</b> is how hard you have to turn the steering wheel. In maths, parametrise the curve $C(s)$ by arc length $s$, so the velocity $C'(s)$ is a unit tangent. The acceleration $C''(s)$ is the curvature vector; its length $\kappa$ equals $1/r$ for the circle that fits the curve best at that point. Because the speed never changes, the acceleration is perpendicular to the velocity (differentiate $C'\cdot C' = 1$ to get $C'\cdot C''=0$): it only steers, it never speeds you up.</p>
+<p>A surface bends differently in different directions (a cylinder bends around, not along). To reuse the curve idea, slice it. At a point $\mathbf p$ take the normal $\mathbf n$ and a tangent direction $\mathbf t$. The plane spanned by $\mathbf n$ and $\mathbf t$ cuts the surface in a curve called a <b>normal section</b>; its curvature at $\mathbf p$ is the <b>normal curvature</b> $\kappa_n(\mathbf t)$. Spin the plane around the normal and $\kappa_n$ changes. Its maximum and minimum are the <b>principal curvatures</b> $\kappa_{\max}=\kappa_1$ and $\kappa_{\min}=\kappa_2$, reached in the <b>principal directions</b>, which are always perpendicular to each other (the shape-operator section shows why).</p>
+
+<div class="key">
+<p><b>Two summaries of the pair</b> (book ch. 9, p. 1)</p>
+$$H = \tfrac12\left(\kappa_{\min}+\kappa_{\max}\right), \qquad K = \kappa_{\min}\,\kappa_{\max}.$$
+<p>The <b>mean curvature</b> $H$ is the average bending. The <b>Gaussian curvature</b> $K$ is the product, and its sign tells the shape: $K&gt;0$ dome-like (both directions bend the same way), $K&lt;0$ saddle (they bend opposite ways), $K=0$ when at least one direction is straight (plane, cylinder).</p>
+</div>
+
+<div class="scroll"><table>
+<tr><th>Surface</th><th>$\kappa_1$</th><th>$\kappa_2$</th><th>$H$</th><th>$K$</th></tr>
+<tr><td>Plane</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+<tr><td>Sphere, radius $r$</td><td>$1/r$</td><td>$1/r$</td><td>$1/r$</td><td>$1/r^2$</td></tr>
+<tr><td>Cylinder, radius $r$</td><td>$1/r$ (around)</td><td>0 (along)</td><td>$1/(2r)$</td><td>0</td></tr>
+<tr><td>Saddle $z=\tfrac12(x^2-y^2)$ at the origin</td><td>1</td><td>−1</td><td>0</td><td>−1</td></tr>
+</table></div>
+<p><b>Signs</b> depend on which way the normal points. This reader uses outward normals and calls a ball positively curved. Flip the normal and $\kappa_1$, $\kappa_2$ and $H$ all change sign; $K$, a product of two of them, never does.</p>
+
+<figure class="wb wide">
+<div class="grid2">
+<svg viewBox="0 0 340 324" role="img" aria-label="A sphere with its normal at the top point and two perpendicular normal sections, both great-circle arcs bending away from the normal by the same amount: kappa1 equals kappa2 equals 1 over r, and K is positive.">
+  <text x="12" y="20" class="h">Sphere</text>
+  <circle cx="165" cy="178" r="92" class="l"/>
+  <polygon points="89.6,100.3 185.2,120.9 240.4,85.1 144.8,64.5" class="fb"/>
+  <polygon points="89.6,100.3 185.2,120.9 240.4,85.1 144.8,64.5" class="lt"/>
+  <path d="M86.5,146.2 L87.7,140.6 L89.2,135.3 L91.1,130.1 L93.4,125.1 L96,120.4 L98.9,116 L102.2,111.9 L105.8,108.1 L109.7,104.7 L113.8,101.6" class="lb d"/>
+  <path d="M113.8,101.6 L118.2,98.9 L122.8,96.5 L127.6,94.6 L132.6,93.1 L137.7,91.9 L143,91.3 L148.4,91 L153.9,91.1 L159.4,91.7 L165,92.7 L170.6,94.1 L176.1,95.9 L181.6,98.1 L187,100.8 L192.3,103.7 L197.4,107.1 L202.4,110.8 L207.2,114.8 L211.8,119.1 L216.2,123.7 L220.3,128.6 L224.2,133.7 L227.8,139.1 L231.1,144.6 L234,150.3 L236.6,156.1 L238.9,162 L240.8,168 L242.3,174.1 L243.5,180.2" class="lb"/>
+  <path d="M119.7,192.6 L120.4,186.3 L121.3,180 L122.3,173.7 L123.7,167.4 L125.2,161.2 L126.9,155 L128.8,149 L130.8,143.1 L133,137.4 L135.4,131.8 L138,126.5 L140.6,121.5 L143.4,116.7 L146.3,112.2 L149.3,108.1 L152.3,104.2 L155.4,100.8 L158.6,97.7 L161.8,95 L165,92.7 L168.2,90.8 L171.4,89.4 L174.6,88.4 L177.7,87.8 L180.7,87.6 L183.7,87.9" class="lr"/>
+  <path d="M183.7,87.9 L186.6,88.7 L189.4,89.8 L192,91.4 L194.6,93.5 L197,95.9 L199.2,98.7 L201.2,102 L203.1,105.6 L204.8,109.5 L206.3,113.8 L207.7,118.4 L208.7,123.3 L209.6,128.4 L210.3,133.8" class="lr d"/>
+  <line x1="165" y1="92.7" x2="165" y2="39.8" class="l" marker-end="url(#ah)"/>
+  <circle cx="165" cy="92.7" r="5" class="p"/>
+  <text x="173" y="47.8" class="i">n</text>
+  <text x="12" y="296" class="b">every section bends alike: κ₁ = κ₂ = 1/r</text>
+  <text x="12" y="314">H = 1/r,  K = 1/r² > 0</text>
+</svg>
+<svg viewBox="0 0 340 324" role="img" aria-label="A saddle surface with the normal at its centre. The normal section in one principal direction bends up, the one in the perpendicular direction bends down, so the principal curvatures have opposite signs and K is negative.">
+  <text x="12" y="20" class="h">Saddle</text>
+  <path d="M49.8,178.1 L52.7,170.9 L55.7,164 L58.6,157.4 L61.5,151.3 L64.5,145.4 L67.4,140 L70.3,134.9 L73.3,130.1 L76.2,125.7 L79.1,121.7 L82.1,118 L85,114.7 L87.9,111.8 L90.9,109.2 L93.8,106.9 L96.7,105 L99.7,103.5 L102.6,102.3 L105.5,101.5 L108.5,101 L111.4,100.9 L114.3,101.2 L117.3,101.8 L120.2,102.8 L123.1,104.1 L126.1,105.8 L129,107.8 L131.9,110.2 L134.9,113 L137.8,116.1" class="lt"/>
+  <path d="M49.8,178.1 L54.9,184.5 L60,190.5 L65,196.2 L70.1,201.5 L75.2,206.4 L80.3,211 L85.4,215.2 L90.4,219.1 L95.5,222.6 L100.6,225.8 L105.7,228.6 L110.8,231 L115.8,233.1 L120.9,234.8 L126,236.2 L131.1,237.2 L136.2,237.9 L141.2,238.2 L146.3,238.1 L151.4,237.7 L156.5,236.9 L161.6,235.8 L166.6,234.3 L171.7,232.5 L176.8,230.3 L181.9,227.7 L187,224.8 L192,221.5 L197.1,217.9 L202.2,213.9" class="lt"/>
+  <path d="M87.9,217.2 L90.8,209.9 L93.8,203.1 L96.7,196.5 L99.6,190.4 L102.6,184.5 L105.5,179.1 L108.4,174 L111.4,169.2 L114.3,164.8 L117.2,160.8 L120.2,157.1 L123.1,153.8 L126,150.9 L129,148.2 L131.9,146 L134.8,144.1 L137.8,142.6 L140.7,141.4 L143.6,140.6 L146.6,140.1 L149.5,140 L152.4,140.3 L155.4,140.9 L158.3,141.9 L161.2,143.2 L164.2,144.9 L167.1,146.9 L170,149.3 L173,152.1 L175.9,155.2" class="lt"/>
+  <path d="M71.8,132.5 L76.9,138.8 L82,144.8 L87,150.5 L92.1,155.8 L97.2,160.8 L102.3,165.3 L107.4,169.6 L112.4,173.4 L117.5,177 L122.6,180.1 L127.7,182.9 L132.8,185.4 L137.8,187.4 L142.9,189.2 L148,190.5 L153.1,191.6 L158.2,192.2 L163.2,192.5 L168.3,192.5 L173.4,192 L178.5,191.3 L183.6,190.1 L188.6,188.7 L193.7,186.8 L198.8,184.6 L203.9,182.1 L209,179.1 L214,175.9 L219.1,172.2 L224.2,168.2" class="lt"/>
+  <path d="M164.1,235.1 L167,227.8 L170,221 L172.9,214.4 L175.8,208.2 L178.8,202.4 L181.7,197 L184.6,191.9 L187.6,187.1 L190.5,182.7 L193.4,178.7 L196.4,175 L199.3,171.7 L202.2,168.7 L205.2,166.1 L208.1,163.9 L211,162 L214,160.5 L216.9,159.3 L219.8,158.5 L222.8,158 L225.7,157.9 L228.6,158.2 L231.6,158.8 L234.5,159.8 L237.4,161.1 L240.4,162.8 L243.3,164.8 L246.2,167.2 L249.2,170 L252.1,173.1" class="lt"/>
+  <path d="M115.8,101.5 L120.9,107.8 L126,113.8 L131,119.5 L136.1,124.8 L141.2,129.8 L146.3,134.3 L151.4,138.6 L156.4,142.4 L161.5,146 L166.6,149.1 L171.7,151.9 L176.8,154.4 L181.8,156.4 L186.9,158.2 L192,159.6 L197.1,160.6 L202.2,161.2 L207.2,161.5 L212.3,161.5 L217.4,161 L222.5,160.3 L227.6,159.1 L232.6,157.7 L237.7,155.8 L242.8,153.6 L247.9,151.1 L253,148.1 L258,144.9 L263.1,141.2 L268.2,137.3" class="lt"/>
+  <path d="M202.2,213.9 L205.1,206.6 L208.1,199.8 L211,193.2 L213.9,187 L216.9,181.2 L219.8,175.8 L222.7,170.7 L225.7,165.9 L228.6,161.5 L231.5,157.5 L234.5,153.8 L237.4,150.5 L240.3,147.5 L243.3,144.9 L246.2,142.7 L249.1,140.8 L252.1,139.3 L255,138.1 L257.9,137.3 L260.9,136.8 L263.8,136.7 L266.7,137 L269.7,137.6 L272.6,138.6 L275.5,139.9 L278.5,141.6 L281.4,143.6 L284.3,146 L287.3,148.8 L290.2,151.9" class="lt"/>
+  <path d="M137.8,116.1 L142.9,122.5 L148,128.5 L153,134.2 L158.1,139.5 L163.2,144.4 L168.3,149 L173.4,153.2 L178.4,157.1 L183.5,160.6 L188.6,163.8 L193.7,166.6 L198.8,169 L203.8,171.1 L208.9,172.8 L214,174.2 L219.1,175.2 L224.2,175.9 L229.2,176.2 L234.3,176.1 L239.4,175.7 L244.5,174.9 L249.6,173.8 L254.6,172.3 L259.7,170.5 L264.8,168.3 L269.9,165.7 L275,162.8 L280,159.5 L285.1,155.9 L290.2,151.9" class="lt"/>
+  <path d="M93.8,106.9 L98.9,113.3 L104,119.3 L109,125 L114.1,130.3 L119.2,135.2 L124.3,139.8 L129.4,144 L134.4,147.9 L139.5,151.4 L144.6,154.6 L149.7,157.4 L154.8,159.8 L159.8,161.9 L164.9,163.6 L170,165 L175.1,166 L180.2,166.7 L185.2,167 L190.3,166.9 L195.4,166.5 L200.5,165.7 L205.6,164.6 L210.6,163.1 L215.7,161.3 L220.8,159.1 L225.9,156.5 L231,153.6 L236,150.3 L241.1,146.7 L246.2,142.7" class="lb"/>
+  <path d="M126,236.2 L128.9,228.9 L131.9,222.1 L134.8,215.5 L137.7,209.3 L140.7,203.5 L143.6,198.1 L146.5,193 L149.5,188.2 L152.4,183.8 L155.3,179.8 L158.3,176.1 L161.2,172.8 L164.1,169.8 L167.1,167.2 L170,165 L172.9,163.1 L175.9,161.6 L178.8,160.4 L181.7,159.6 L184.7,159.1 L187.6,159 L190.5,159.3 L193.5,159.9 L196.4,160.9 L199.3,162.2 L202.3,163.9 L205.2,165.9 L208.1,168.3 L211.1,171.1 L214,174.2" class="lr"/>
+  <line x1="170" y1="165" x2="170" y2="104.7" class="l" marker-end="url(#ah)"/>
+  <circle cx="170" cy="165" r="5" class="p"/>
+  <text x="178" y="112.7" class="i">n</text>
+  <text x="252.2" y="136.7" class="b">bends up</text>
+  <text x="134" y="252.2" class="r">bends down</text>
+  <text x="12" y="296" class="b">κ₁ and κ₂ have opposite signs</text>
+  <text x="12" y="314">K = κ₁κ₂ &lt; 0  (here H = 0)</text>
+</svg>
+</div>
+<figcaption><span class="num">Fig. 2.1</span> <b>Draw:</b> a circle with a small tangent plane and the normal on top, then two arcs through the top point; next to it a saddle with one curve bending up and the perpendicular one bending down. <b>Say:</b> "Slice the surface with planes that contain the normal. On a sphere every slice bends the same way by the same amount; on a saddle the two principal slices bend opposite ways, so their product $K$ is negative."</figcaption>
+</figure>
+
+<h3><span class="num">2.1.1</span> The problem on a mesh</h3>
+<p>Inside a triangle the surface is flat: the normal is constant and the curvature is zero. Across an edge or at a vertex the normal jumps, so curvature is not defined at all. "Curvature of a triangle mesh" is almost a contradiction, and we can only approximate it. The book and slides use two strategies:</p>
+<ol>
+  <li><b>Integrate, then divide.</b> Measure the <i>total</i> curvature in a small region around a vertex (its 1-ring), then divide by an area to get curvature per area. This gives the mean curvature normal and the Gaussian curvature.</li>
+  <li><b>Fit, then differentiate.</b> Assume the vertices were sampled from a smooth surface, fit a smooth surface to a vertex and its neighbours, and differentiate the fit. This gives the shape operator and the principal curvatures.</li>
+</ol>
+
+<h2 id="normal"><span class="num">2.2</span> Normals on a mesh</h2>
+<h3><span class="num">2.2.1</span> The face normal</h3>
+<p>A triangle lies in its own tangent plane, so its normal is the cross product of two edges, scaled to unit length (eq. 9.1):</p>
+$$\mathbf n = \frac{(\mathbf p_j-\mathbf p_i)\times(\mathbf p_k-\mathbf p_i)}{\left\|(\mathbf p_j-\mathbf p_i)\times(\mathbf p_k-\mathbf p_i)\right\|}.$$
+<p>Two details matter. The vertices must be ordered consistently: counter-clockwise seen from outside makes the normal point outwards (right-hand rule). And a degenerate triangle with zero area has a zero cross product, so check the length before dividing.</p>
+
+<h3><span class="num">2.2.2</span> The angle-weighted normal at a vertex</h3>
+<p>A vertex has no tangent plane of its own; each incident face has a different normal. So every vertex normal is some average of face normals, a <b>pseudo normal</b>. Which average? The book asks three things of a good vertex normal:</p>
+<ol>
+  <li>it converges to the true normal as the mesh is refined (any average does that);</li>
+  <li>it <b>depends only on the geometry, not on the tessellation</b>: cutting an incident face into two triangles, without moving anything, must not change it;</li>
+  <li>it supports an <b>inside/outside test</b>: for a point $\mathbf q$ whose closest point on the mesh is the vertex, the normal should tell whether $\mathbf q$ is outside.</li>
+</ol>
+
+<div class="key">
+<p><b>Angle-weighted pseudo normal</b> (Definition 1, eq. 9.9)</p>
+$$\mathbf n_\alpha = \frac{\sum_k \alpha_k\,\mathbf n_k}{\left\|\sum_k \alpha_k\,\mathbf n_k\right\|}$$
+<p>$k$ runs over the faces incident on the vertex, $\mathbf n_k$ is the normal of face $k$, and $\alpha_k$ is the <b>corner angle</b> of face $k$ at the vertex. The denominator only rescales to unit length.</p>
+</div>
+
+<p><b>Why angles?</b> Split face $k$ by a line through the vertex. You get two triangles in the same plane, so both still have normal $\mathbf n_k$, and their two corner angles add up to the old $\alpha_k$. The weighted sum does not change. A plain average counts $\mathbf n_k$ twice after the split, so the "normal" moves although the surface did not. (Area weights fail a similar test: insert a vertex inside an incident face and the part of that face still touching our vertex shrinks, so its vote shrinks, though nothing moved. The corner angle at our vertex is unchanged.)</p>
+<p><b>Inside or outside.</b> If $\mathbf p_i$ is the point on the mesh closest to $\mathbf q$, then (eq. 9.10)</p>
+$$\mathbf n_\alpha\cdot(\mathbf q-\mathbf p_i) &gt; 0 \quad\text{exactly when } \mathbf q \text{ is outside.}$$
+<p>This needs a closed (watertight) manifold mesh, otherwise "inside" means nothing; the proof is in the paper the book cites (Bærentzen and Aanæs, on signed distance computation). Because we can insert a vertex on a face or an edge without changing the geometry, $\mathbf n_\alpha$ is defined everywhere: on a face it is the face normal, on an edge the average of the two face normals. The book also recommends it as the normal for the curvature fit later in this chapter, because it does not depend on the tessellation.</p>
+
+<figure class="wb wide">
+<div class="grid2">
+<svg viewBox="0 0 340 276" role="img" aria-label="Top view of a vertex i with five incident faces. Each face k has a normal n_k and a corner angle alpha_k at i, marked by an arc; these angles are the weights in the angle-weighted normal.">
+  <text x="12" y="20" class="h">Each face votes with its corner angle</text>
+  <polygon points="248.5,128.6 162.8,54.9 61.8,90.9 70.3,195.8 183.5,238.1" class="l"/>
+  <line x1="150" y1="146" x2="248.5" y2="128.6" class="lt"/>
+  <line x1="150" y1="146" x2="162.8" y2="54.9" class="lt"/>
+  <line x1="150" y1="146" x2="61.8" y2="90.9" class="lt"/>
+  <line x1="150" y1="146" x2="70.3" y2="195.8" class="lt"/>
+  <line x1="150" y1="146" x2="183.5" y2="238.1" class="lt"/>
+  <path d="M175.1,139.3 A26,26 0 0,0 155.8,120.7" class="lb" style="stroke-width:1.8"/>
+  <text x="179.2" y="120.8" class="b" text-anchor="middle">α₁</text>
+  <text x="193.1" y="106.4" text-anchor="middle">n₁</text>
+  <path d="M151.4,120 A26,26 0 0,0 129.2,130.4" class="lb" style="stroke-width:1.8"/>
+  <text x="132.3" y="112.9" class="b" text-anchor="middle">α₂</text>
+  <text x="123.8" y="94.8" text-anchor="middle">n₂</text>
+  <path d="M126.8,134.2 A26,26 0 0,0 126.8,157.8" class="lb" style="stroke-width:1.8"/>
+  <text x="108" y="151" class="b" text-anchor="middle">α₃</text>
+  <text x="88" y="151" text-anchor="middle">n₃</text>
+  <path d="M129.2,161.6 A26,26 0 0,0 156.7,171.1" class="lb" style="stroke-width:1.8"/>
+  <text x="136.3" y="190.7" class="b" text-anchor="middle">α₄</text>
+  <text x="129.8" y="209.6" text-anchor="middle">n₄</text>
+  <path d="M161,169.6 A26,26 0 0,0 175.9,143.7" class="lb" style="stroke-width:1.8"/>
+  <text x="186.4" y="172" class="b" text-anchor="middle">α₅</text>
+  <text x="203.7" y="182" text-anchor="middle">n₅</text>
+  <circle cx="150" cy="146" r="5.5" class="p"/>
+  <text x="158" y="166" class="i">i</text>
+  <text x="12" y="266" class="s">face k: normal nₖ, corner angle αₖ at i</text>
+</svg>
+<svg viewBox="0 0 340 276" role="img" aria-label="A roof ridge seen end-on with the vertex at the apex. The left slope is cut into 2 triangles and the right slope into 5, but the corner angles at the vertex add up to 180 degrees on each side, so the angle-weighted normal points straight up, while a plain average of face normals tilts towards the side with more triangles.">
+  <text x="12" y="20" class="h">Re-cut one side: who wins?</text>
+  <polygon points="55.3,192.3 170,112 284.7,192.3" class="fw"/>
+  <polyline points="55.3,192.3 170,112 284.7,192.3" class="l"/>
+  <circle cx="112.7" cy="152.2" r="2.8" class="p"/>
+  <line x1="112.7" y1="152.2" x2="88.6" y2="117.7" class="l" marker-end="url(#ah)"/>
+  <circle cx="227.3" cy="152.2" r="2.8" class="p"/>
+  <line x1="227.3" y1="152.2" x2="251.4" y2="117.7" class="l" marker-end="url(#ah)"/>
+  <text x="84.6" y="111.7" text-anchor="end">n₁</text>
+  <text x="255.4" y="111.7">n₂</text>
+  <line x1="170" y1="112" x2="190.7" y2="43" class="lr" marker-end="url(#ahr)"/>
+  <line x1="170" y1="112" x2="170" y2="40" class="lb" marker-end="url(#ahb)"/>
+  <circle cx="170" cy="112" r="5.5" class="p"/>
+  <text x="158" y="56" class="b" text-anchor="end">nα</text>
+  <text x="198.7" y="53" class="r">plain avg</text>
+  <text x="61.3" y="214.3">2 triangles (n₁)</text>
+  <text x="278.7" y="214.3" text-anchor="end">5 triangles (n₂)</text>
+  <text x="12" y="250" class="b">angles at the ridge vertex: 180° on each side</text>
+  <text x="12" y="268" class="r">plain average (2n₁ + 5n₂)/7 tilts 17°</text>
+</svg>
+</div>
+<figcaption><span class="num">Fig. 2.2</span> <b>Draw:</b> a fan of triangles around a dot with an arc for each corner angle; then a roof seen end-on with one normal per slope and two arrows at the ridge vertex. <b>Say:</b> "Each face votes with its corner angle. Cutting a face into more triangles keeps the total angle on that side, so the angle-weighted normal stays put; a plain average lets the side with more triangles win."</figcaption>
+</figure>
+
+<h2 id="mean"><span class="num">2.3</span> The mean curvature normal</h2>
+<p>Think of a soap film on a wire loop. It pulls itself to the smallest area it can, and such a <b>minimal surface</b> has $H=0$ everywhere: pushing any point in any direction would only add area. Turn that around: <b>mean curvature measures how much area you could save by pushing a point</b>. Picture a rubber sheet with a handle at $\mathbf p$ (the image the book uses in chapter 10): pull the handle and the area $A_S$ of a small patch around $\mathbf p$ changes. The gradient $\nabla A_S$, taken with respect to the position of $\mathbf p$, is the direction that grows the area fastest.</p>
+
+<div class="key">
+<p><b>Smooth definition</b> (eq. 9.11)</p>
+$$2H\mathbf n = 2\mathbf H = \lim_{A_S\to 0}\frac{\nabla A_S}{A_S}$$
+<p>$A_S$ is the area of a small patch around $\mathbf p$, seen as a function of where $\mathbf p$ is; $\nabla A_S$ is a 3D vector. Dividing by $A_S$ turns "area change" into "area change per unit area", so the limit exists as the patch shrinks. $\mathbf H = H\mathbf n$ is the <b>mean curvature normal</b>: a vector along the normal whose length is the mean curvature.</p>
+</div>
+<p><b>Sanity check.</b> Inflate a sphere of radius $r$ by a small $\varepsilon$: its area $4\pi r^2$ grows by about $8\pi r\,\varepsilon$, that is by $2/r$ per unit area per unit push. That is $2H$ with $H=1/r$, as in the table.</p>
+
+<p>On a mesh the natural patch is the 1-ring of vertex $i$ and the natural handle is $\mathbf p_i$ itself. Desbrun and co-authors defined the discrete version directly from this (Definition 2):</p>
+
+<div class="key">
+<p><b>Mean curvature normal at a vertex: the cotan formula</b> (eq. 9.12)</p>
+$$\mathbf H(\mathbf p_i) = \frac12\,\frac{\nabla A^{\text{1-ring}}_i}{A_i} = \frac{1}{4A_i}\sum_{j\in N_i}\left(\cot\alpha_{ij}+\cot\beta_{ij}\right)(\mathbf p_i-\mathbf p_j)$$
+<ul>
+  <li>$N_i$: the neighbours of $i$, so the sum runs over the spokes $ij$ of the 1-ring.</li>
+  <li>$\alpha_{ij},\beta_{ij}$: the two angles <b>opposite</b> the spoke $ij$, one in each of the two triangles that share it (book Fig. 9.4).</li>
+  <li>$\mathbf p_i-\mathbf p_j$: the spoke as a vector, pointing from the neighbour to the centre.</li>
+  <li>$A_i$: the area <b>assigned to vertex $i$</b>, not the whole 1-ring area (see Vertex areas below).</li>
+  <li>$\tfrac14$: one $\tfrac12$ from the "$2H$" in eq. 9.11, one $\tfrac12$ from the area gradient (next section).</li>
+</ul>
+</div>
+
+<p>"Normalised" in the reading list means <b>divided by the vertex area</b>, not scaled to unit length: the length of $\mathbf H(\mathbf p_i)$ <i>is</i> the mean curvature. For a signed number, take that length and give it the sign of $\mathbf H\cdot\mathbf n_\alpha$ (the book's exercise 2).</p>
+<p><b>Why $A_i$ and not the 1-ring area?</b> The book itself calls this confusing. The gradient measures how the <i>whole</i> 1-ring's area changes, which is the curvature <i>integrated</i> over a region around $i$. To turn an integral into a value per area, divide by the area that belongs to $i$. Every triangle sits in three 1-rings, so dividing by the full 1-ring would count each piece of surface three times. The simplest fix is $A_i=\tfrac13 A^{\text{1-ring}}_i$ (the slides); the book prefers the more accurate mixed area.</p>
+
+<p>Two properties to know:</p>
+<ul>
+  <li><b>A flat 1-ring gives $\mathbf H=0$.</b> Sliding $\mathbf p_i$ within a flat 1-ring only moves area from one triangle to another, and lifting it out of the plane changes the area only to second order. So the gradient is zero, as it should be on a flat surface. In practice, smoothing with $\mathbf H$ leaves flat regions alone instead of sliding vertices around within them, so triangle sizes and shapes are kept (book p. 6).</li>
+  <li><b>Direction.</b> On a bump with outward normals, raising $\mathbf p_i$ adds area, so $\mathbf H$ points outwards, along $\mathbf n$. Smoothing moves vertices along $-\mathbf H$, towards the centre of curvature, which reduces area (slides p. 34). That is chapter 3's mean curvature flow.</li>
+</ul>
+
+<figure class="wb wide">
+<div class="grid2">
+<svg viewBox="0 0 340 292" role="img" aria-label="Oblique view of a hexagonal 1-ring. The centre vertex raised above the flat ring gives a larger 1-ring area than the dashed flat position, so the area gradient points up, along the normal.">
+  <text x="12" y="20" class="h">Move pᵢ along the normal</text>
+  <polygon points="286.2,185 245.8,147.1 129.6,140.1 53.8,171 94.2,208.9 210.4,215.9" class="l"/>
+  <line x1="170" y1="178" x2="286.2" y2="185" class="lt d"/>
+  <line x1="170" y1="178" x2="245.8" y2="147.1" class="lt d"/>
+  <line x1="170" y1="178" x2="129.6" y2="140.1" class="lt d"/>
+  <line x1="170" y1="178" x2="53.8" y2="171" class="lt d"/>
+  <line x1="170" y1="178" x2="94.2" y2="208.9" class="lt d"/>
+  <line x1="170" y1="178" x2="210.4" y2="215.9" class="lt d"/>
+  <line x1="170" y1="122.6" x2="286.2" y2="185" class="l"/>
+  <line x1="170" y1="122.6" x2="245.8" y2="147.1" class="l"/>
+  <line x1="170" y1="122.6" x2="129.6" y2="140.1" class="l"/>
+  <line x1="170" y1="122.6" x2="53.8" y2="171" class="l"/>
+  <line x1="170" y1="122.6" x2="94.2" y2="208.9" class="l"/>
+  <line x1="170" y1="122.6" x2="210.4" y2="215.9" class="l"/>
+  <circle cx="170" cy="178" r="4.5" class="pgrey"/>
+  <line x1="170" y1="122.6" x2="170" y2="67.1" class="lb" marker-end="url(#ahb)"/>
+  <circle cx="170" cy="122.6" r="5.5" class="p"/>
+  <text x="160" y="118.6" class="i" text-anchor="end">pᵢ</text>
+  <text x="180" y="77.1" class="b">∇A</text>
+  <text x="12" y="246">flat (dashed): 1-ring area 2.60</text>
+  <text x="12" y="264">raised (solid): area 3.00</text>
+  <text x="12" y="282" class="b">→ ∇A points up, along the normal</text>
+</svg>
+<svg viewBox="0 0 340 292" role="img" aria-label="Top view of a flat 1-ring. Sliding the centre vertex sideways makes some triangles larger and others smaller by exactly the same total, so the 1-ring area does not change and the gradient is zero.">
+  <text x="12" y="20" class="h">Slide pᵢ within a flat 1-ring</text>
+  <polygon points="184,128 247.6,131.5 193.7,57.9" class="fr"/>
+  <polygon points="184,128 193.7,57.9 102.1,49.9" class="fr"/>
+  <polygon points="184,128 102.1,49.9 56.1,143.3" class="fg"/>
+  <polygon points="184,128 56.1,143.3 94.1,222.9" class="fg"/>
+  <polygon points="184,128 94.1,222.9 197.5,222.3" class="fg"/>
+  <polygon points="184,128 197.5,222.3 247.6,131.5" class="fr"/>
+  <polygon points="247.6,131.5 193.7,57.9 102.1,49.9 56.1,143.3 94.1,222.9 197.5,222.3" class="l"/>
+  <line x1="150" y1="140" x2="247.6" y2="131.5" class="lt d"/>
+  <line x1="150" y1="140" x2="193.7" y2="57.9" class="lt d"/>
+  <line x1="150" y1="140" x2="102.1" y2="49.9" class="lt d"/>
+  <line x1="150" y1="140" x2="56.1" y2="143.3" class="lt d"/>
+  <line x1="150" y1="140" x2="94.1" y2="222.9" class="lt d"/>
+  <line x1="150" y1="140" x2="197.5" y2="222.3" class="lt d"/>
+  <line x1="184" y1="128" x2="247.6" y2="131.5" class="l"/>
+  <line x1="184" y1="128" x2="193.7" y2="57.9" class="l"/>
+  <line x1="184" y1="128" x2="102.1" y2="49.9" class="l"/>
+  <line x1="184" y1="128" x2="56.1" y2="143.3" class="l"/>
+  <line x1="184" y1="128" x2="94.1" y2="222.9" class="l"/>
+  <line x1="184" y1="128" x2="197.5" y2="222.3" class="l"/>
+  <line x1="156.6" y1="137.7" x2="175.5" y2="131" class="lg" marker-end="url(#ahg)"/>
+  <circle cx="150" cy="140" r="4.5" class="pgrey"/>
+  <circle cx="184" cy="128" r="5.5" class="p"/>
+  <text x="188" y="118" class="i">pᵢ</text>
+  <text x="12" y="264" class="s">green triangles gain exactly what red lose:</text>
+  <text x="12" y="282" class="b">total area unchanged → ∇A = 0</text>
+</svg>
+</div>
+<figcaption><span class="num">Fig. 2.3</span> <b>Draw:</b> a hexagon in perspective with a dot raised above its centre and an arrow up; then a flat hexagon whose centre is slid sideways, shading the triangles that grow and shrink. <b>Say:</b> "Sliding the vertex within the surface only shuffles area between triangles; lifting it off the surface changes the total. So the area gradient points along the normal, and it is zero for a flat 1-ring."</figcaption>
+</figure>
+
+<p><b>The bridge to chapter 3.</b> The book adds one remark that we need only in words: the mean curvature normal "is really" the <b>Laplace–Beltrami operator applied to the vertex positions</b>, each coordinate separately. Precisely, chapter 10 writes $\Delta\mathbf p_i = -\nabla A^{\text{1-ring}}_i/A_i = -2\,\mathbf H(\mathbf p_i)$ (eq. 10.42): the same cotan sum, with a factor $-2$. So the area gradient is proportional to the Laplace–Beltrami operator of the positions, and chapter 3 builds the operator from exactly this.</p>
+
+<h2 id="cotan"><span class="num">2.4</span> Deriving the cotan formula on the whiteboard</h2>
+<p>This is short enough to do live, and it shows where the cotangents come from. The notation matches the slides (curvature deck pp. 25–31).</p>
+<p><b>Step 0: split the 1-ring into triangles.</b> The 1-ring area is the sum of its triangle areas, and only triangles touching $i$ depend on $\mathbf p_i$, so</p>
+$$\nabla A^{\text{1-ring}}_i = \sum_{t\ni i}\nabla A_t(\mathbf p_i).$$
+<p><b>Step 1: one triangle.</b> Call its corners $\mathbf p_i$ (the one we move), $\mathbf p_j$ and $\mathbf p_k$, with the base $\mathbf b=\mathbf p_k-\mathbf p_j$ opposite $\mathbf p_i$. Its area is $A_t=\tfrac12|\mathbf b|\,h$, where $h$ is the height of $\mathbf p_i$ above the base. Which way should $\mathbf p_i$ move to grow the area fastest?</p>
+<ul>
+  <li>along the base: the height does not change, so neither does the area;</li>
+  <li>out of the triangle's plane: the height changes only to second order;</li>
+  <li>perpendicular to the base, in the plane: the height grows one for one, so the area grows at rate $\tfrac12|\mathbf b|$.</li>
+</ul>
+<p>So $\nabla A_t = \tfrac12|\mathbf b|\,\hat{\mathbf h}$, where $\hat{\mathbf h}$ is the unit vector in the plane, perpendicular to the base, pointing towards $\mathbf p_i$.</p>
+<p><b>Step 2: rewrite it with the two spokes.</b> The foot of the height splits the base into $x$ (on $\mathbf p_j$'s side) and $y$ (on $\mathbf p_k$'s side). With $\alpha$ the angle at $\mathbf p_j$ and $\beta$ the angle at $\mathbf p_k$, $\cot\alpha = x/h$ and $\cot\beta = y/h$. With $\hat{\mathbf e}$ the unit vector along the base, the spokes are</p>
+$$\mathbf a=\mathbf p_i-\mathbf p_j = x\,\hat{\mathbf e}+h\,\hat{\mathbf h}, \qquad \mathbf c=\mathbf p_i-\mathbf p_k = -y\,\hat{\mathbf e}+h\,\hat{\mathbf h}.$$
+<p>Then</p>
+$$\cot\beta\,\mathbf a+\cot\alpha\,\mathbf c = \tfrac{y}{h}\left(x\,\hat{\mathbf e}+h\,\hat{\mathbf h}\right)+\tfrac{x}{h}\left(-y\,\hat{\mathbf e}+h\,\hat{\mathbf h}\right) = (x+y)\,\hat{\mathbf h} = |\mathbf b|\,\hat{\mathbf h}.$$
+<p>The along-base parts cancel and the upward parts add up to the base length. Therefore</p>
+<div class="key">
+$$\nabla_{\mathbf p_i}A_t = \tfrac12\left(\cot\beta\,(\mathbf p_i-\mathbf p_j)+\cot\alpha\,(\mathbf p_i-\mathbf p_k)\right) = \tfrac12\left(\mathbf a\cot\beta+\mathbf c\cot\alpha\right).$$
+<p><b>Each spoke is weighted by the cotangent of the angle facing it</b>: the spoke to $\mathbf p_j$ faces the angle at $\mathbf p_k$, and the other way round.</p>
+</div>
+<p>The slides reach the same line by pure vector algebra: $\nabla A_t = \dfrac{(\mathbf b\times\mathbf a)\times\mathbf b}{2\|\mathbf b\times\mathbf a\|}$, expand the triple product, "add zero", and recognise each dot product over a cross-product length as $\cos/\sin=\cot$. The geometric route above is easier to draw.</p>
+<p><b>Step 3: sum over the 1-ring.</b> Every spoke $ij$ lies in exactly two triangles. In one it faces the angle $\alpha_{ij}$, in the other $\beta_{ij}$. Collecting both terms (slides p. 31):</p>
+$$\nabla A^{\text{1-ring}}_i = \tfrac12\sum_{j\in N_i}\left(\cot\alpha_{ij}+\cot\beta_{ij}\right)(\mathbf p_i-\mathbf p_j).$$
+<p><b>Step 4: plug into eq. 9.12.</b> Multiply by $\tfrac12$ and divide by $A_i$: that is the $\tfrac{1}{4A_i}$ formula. The result is an exact gradient for any triangles; an obtuse opposite angle simply contributes a negative cotangent.</p>
+
+<figure class="wb wide">
+<div class="grid2">
+<svg viewBox="0 0 360 292" role="img" aria-label="A triangle with corners p_i, p_j, p_k. Vectors a from p_j to p_i, b from p_j to p_k and c from p_k to p_i; angle alpha at p_j and beta at p_k. The area gradient at p_i is perpendicular to the base b with length half of b, and equals one half of cot beta times a plus cot alpha times c.">
+  <text x="12" y="20" class="h">One triangle</text>
+  <polygon points="101,147 36,262 246,262" class="fb"/>
+  <line x1="39" y1="256.8" x2="97.6" y2="153.1" class="l" marker-end="url(#ah)"/>
+  <line x1="42" y1="262" x2="239" y2="262" class="l" marker-end="url(#ah)"/>
+  <line x1="241.3" y1="258.3" x2="106.5" y2="151.3" class="l" marker-end="url(#ah)"/>
+  <line x1="101" y1="147" x2="101" y2="262" class="lt d"/>
+  <polyline points="101,253 110,253 110,262" class="lt"/>
+  <path d="M62,262 A26,26 0 0,0 48.8,239.4" class="l" style="stroke-width:1.5"/>
+  <path d="M225.6,245.8 A26,26 0 0,0 220,262" class="l" style="stroke-width:1.5"/>
+  <text x="68.8" y="247.8" text-anchor="middle">α</text>
+  <text x="208.2" y="253.8" text-anchor="middle">β</text>
+  <line x1="101" y1="147" x2="101" y2="42" class="lb" marker-end="url(#ahb)"/>
+  <circle cx="101" cy="147" r="4.5" class="p"/>
+  <circle cx="36" cy="262" r="4.5" class="p"/>
+  <circle cx="246" cy="262" r="4.5" class="p"/>
+  <text x="91" y="151" class="i" text-anchor="end">pᵢ</text>
+  <text x="34" y="284" class="i" text-anchor="middle">pⱼ</text>
+  <text x="248" y="284" class="i" text-anchor="middle">pₖ</text>
+  <text x="56.5" y="206.5" class="i" text-anchor="end">a</text>
+  <text x="185.5" y="206.5" class="i">c</text>
+  <text x="178" y="254" class="i" text-anchor="middle">b</text>
+  <text x="68.5" y="282" text-anchor="middle">x</text>
+  <text x="173.5" y="282" text-anchor="middle">y</text>
+  <text x="108" y="224.5">h</text>
+  <text x="111" y="56" class="b">∇A</text>
+  <text x="170" y="56" class="b">|∇A| = ½|b|, ⟂ base</text>
+  <text x="170" y="82">cot α = x / h</text>
+  <text x="170" y="102">cot β = y / h</text>
+  <text x="170" y="128" class="b">∇A = ½(cot β·a + cot α·c)</text>
+</svg>
+<svg viewBox="0 0 340 284" role="img" aria-label="A 1-ring around vertex i with the spoke from i to j in red. The two triangles sharing that spoke are shaded; their angles opposite the spoke, alpha_ij and beta_ij, are marked at the far corners. The spoke's weight is cot alpha_ij plus cot beta_ij.">
+  <text x="12" y="20" class="h">Sum over the 1-ring</text>
+  <polygon points="150,145 255,145 201.9,61.9" class="fb"/>
+  <polygon points="150,145 196.9,233.3 255,145" class="fb"/>
+  <polygon points="255,145 201.9,61.9 107.7,54.4 54.1,141.6 98,235.1 196.9,233.3" class="l"/>
+  <line x1="150" y1="145" x2="201.9" y2="61.9" class="lt"/>
+  <line x1="150" y1="145" x2="107.7" y2="54.4" class="lt"/>
+  <line x1="150" y1="145" x2="54.1" y2="141.6" class="lt"/>
+  <line x1="150" y1="145" x2="98" y2="235.1" class="lt"/>
+  <line x1="150" y1="145" x2="196.9" y2="233.3" class="lt"/>
+  <line x1="150" y1="145" x2="255" y2="145" class="lr"/>
+  <path d="M190.3,80.5 A22,22 0 0,0 213.8,80.4" class="l" style="stroke-width:1.5"/>
+  <text x="202.1" y="106.9" text-anchor="middle">αᵢⱼ</text>
+  <path d="M209,214.9 A22,22 0 0,0 186.6,213.9" class="l" style="stroke-width:1.5"/>
+  <text x="198.8" y="198.3" text-anchor="middle">βᵢⱼ</text>
+  <circle cx="255" cy="145" r="4" class="pgrey"/>
+  <circle cx="201.9" cy="61.9" r="4" class="pgrey"/>
+  <circle cx="107.7" cy="54.4" r="4" class="pgrey"/>
+  <circle cx="54.1" cy="141.6" r="4" class="pgrey"/>
+  <circle cx="98" cy="235.1" r="4" class="pgrey"/>
+  <circle cx="196.9" cy="233.3" r="4" class="pgrey"/>
+  <circle cx="150" cy="145" r="5.5" class="p"/>
+  <circle cx="255" cy="145" r="5" class="p"/>
+  <text x="142" y="165" class="i" text-anchor="end">i</text>
+  <text x="265" y="150" class="i">j</text>
+  <text x="12" y="274" class="b">spoke ij weight: cot αᵢⱼ + cot βᵢⱼ</text>
+</svg>
+</div>
+<figcaption><span class="num">Fig. 2.4</span> <b>Draw:</b> a triangle with the moving corner $\mathbf p_i$ on top, the height dashed, and an arrow up from $\mathbf p_i$ half as long as the base; then a 1-ring with one red spoke and the two angles facing it. <b>Say:</b> "For one triangle the area grows fastest when $\mathbf p_i$ moves straight away from the opposite edge, at rate half that edge. Written with the spokes, each spoke gets the cotangent of the angle facing it. In the 1-ring every spoke faces two angles, $\alpha_{ij}$ and $\beta_{ij}$."</figcaption>
+</figure>
+
+<h2 id="gauss"><span class="num">2.5</span> Gaussian curvature from the angle defect</h2>
+<p>Try to press a piece of orange peel flat on a table: it tears. Press a piece of a saddle-shaped crisp flat: there is too much material and it would have to wrinkle or overlap. A sheet of paper rolled into a tube unrolls perfectly. Gaussian curvature measures exactly this: <b>how far a small patch is from being flattenable</b>.</p>
+<p>The book's definition uses the <b>Gauss map</b>: put the tail of every unit normal of a small patch at the centre of a unit sphere. The tips trace out a region on the sphere. A strongly curved patch has widely spread normals and a large region; a flat patch has one normal and the region is a single point.</p>
+<div class="key">
+<p><b>Smooth definition</b> (eq. 9.13)</p>
+$$K = \lim_{A_S\to 0}\frac{A_G}{A_S}$$
+<p>$A_S$ is the area of a small patch around the point and $A_G$ the area of its image on the unit sphere. For a saddle the image is traced the opposite way round and counts as negative. A cylinder's normals all lie perpendicular to its axis, so they trace only an arc: zero area, $K=0$.</p>
+</div>
+<p>Now look at a mesh (book Fig. 9.6). Around a point inside a face there is one normal: a single point on the sphere, zero area. Around a point on an edge there are two normals and the arc between them: still zero area. Around a vertex there is one normal per incident face, and they are the corners of a <b>spherical polygon</b> with real area. So <b>all Gaussian curvature of a mesh sits at its vertices</b>, and the area of that polygon has a remarkably simple formula.</p>
+
+<div class="key">
+<p><b>Angle defect and Gaussian curvature at a vertex</b> (eqs 9.14 and 9.15, Definition 3)</p>
+$$A_G(\mathbf p_i) = 2\pi-\sum_j\theta_j, \qquad K(\mathbf p_i) = \frac{2\pi-\sum_j\theta_j}{A_i}$$
+<p>$\theta_j$ is the corner angle at $\mathbf p_i$ of face $j$, summed over the faces of the 1-ring. $2\pi-\sum_j\theta_j$ is the <b>angle defect</b> (the book says "angle deficit"). $A_i$ is the same vertex area as for the mean curvature normal.</p>
+</div>
+
+<p><b>Why it is the defect: flatten the 1-ring.</b> Cut the 1-ring open along one edge and press it flat. Each triangle keeps its shape, so together the corner angles cover $\sum_j\theta_j$ of the full turn $2\pi$.</p>
+<ul>
+  <li>$\sum\theta &lt; 2\pi$: a wedge-shaped gap remains. The vertex is a cone tip or sits on a dome: defect $&gt;0$, $K&gt;0$. A cube corner has three right angles, $270^\circ$, so a $90^\circ$ gap.</li>
+  <li>$\sum\theta = 2\pi$: the fan closes exactly. The surface is flat or bent in only one direction, like a cylinder: $K=0$. As the slides put it, any disc-shaped piece of a mesh that contains no vertex can be flattened without distortion.</li>
+  <li>$\sum\theta &gt; 2\pi$: too much material, the last triangle overlaps the first. A saddle: defect $&lt;0$, $K&lt;0$.</li>
+</ul>
+<p><b>Why divide by $A_i$?</b> The defect is the <i>total</i> Gaussian curvature of the region around vertex $i$, an angle in radians. Dividing by the area that belongs to $i$ gives curvature per area, with units of 1/length², like $\kappa_1\kappa_2$. The book also notes that the Gauss–Bonnet theorem gives a second justification of the formula; you do not need it here.</p>
+<p><b>Only angles and areas.</b> The formula uses nothing but lengths and angles measured inside the surface: an ant living on the mesh could compute it. Roll a sheet of paper into a cylinder and $K$ stays 0 while $H$ becomes $1/(2r)$. The mean curvature, in contrast, depends on how the surface sits in space.</p>
+
+<figure class="wb wide">
+<div class="grid2">
+<svg viewBox="0 0 340 290" role="img" aria-label="A 1-ring cut along one edge and laid flat. Its corner angles add up to less than 2 pi, so a red wedge-shaped gap of size 2 pi minus the angle sum is left between the two copies of the cut edge.">
+  <text x="12" y="20" class="h">Σθ &lt; 2π: a gap</text>
+  <polygon points="150,150 226.6,85.7 132.6,51.5" class="fr"/>
+  <polyline points="132.6,51.5 63.5,125.2 72.7,219.6 172.7,241.2 240.9,186.7 226.6,85.7" class="l"/>
+  <line x1="150" y1="150" x2="63.5" y2="125.2" class="lt"/>
+  <line x1="150" y1="150" x2="72.7" y2="219.6" class="lt"/>
+  <line x1="150" y1="150" x2="172.7" y2="241.2" class="lt"/>
+  <line x1="150" y1="150" x2="240.9" y2="186.7" class="lt"/>
+  <line x1="150" y1="150" x2="132.6" y2="51.5" class="l"/>
+  <line x1="150" y1="150" x2="226.6" y2="85.7" class="l"/>
+  <path d="M176,128.1 A34,34 0 0,0 144.1,116.5" class="lr"/>
+  <text x="169.2" y="102.4" class="r" text-anchor="middle">2π − Σθ</text>
+  <path d="M126.9,143.4 A24,24 0 0,0 132.2,166.1" class="l" style="stroke-width:1.5"/>
+  <text x="111" y="164" text-anchor="middle">θ₂</text>
+  <circle cx="150" cy="150" r="5" class="p"/>
+  <text x="126.6" y="43.5" class="s" text-anchor="end">cut</text>
+  <text x="234.6" y="81.7" class="s">cut</text>
+  <text x="12" y="280" class="b">dome or cone tip: defect > 0, K > 0</text>
+</svg>
+<svg viewBox="0 0 340 290" role="img" aria-label="A 1-ring whose corner angles add up to more than 2 pi, cut open and laid flat. The last triangle overlaps the first; the red overlap has angle equal to the angle sum minus 2 pi.">
+  <text x="12" y="20" class="h">Σθ > 2π: an overlap</text>
+  <polygon points="150,150 160.2,52.5 73.4,85.7" class="fr"/>
+  <polyline points="132.6,51.5 64.7,115.5 63.8,208.2 156.6,243.8 236.6,200 229.5,107.7 160.2,52.5" class="l"/>
+  <line x1="150" y1="150" x2="64.7" y2="115.5" class="lt"/>
+  <line x1="150" y1="150" x2="63.8" y2="208.2" class="lt"/>
+  <line x1="150" y1="150" x2="156.6" y2="243.8" class="lt"/>
+  <line x1="150" y1="150" x2="236.6" y2="200" class="lt"/>
+  <line x1="150" y1="150" x2="229.5" y2="107.7" class="lt"/>
+  <line x1="150" y1="150" x2="132.6" y2="51.5" class="l"/>
+  <polygon points="150,150 160.2,52.5 73.4,85.7" class="lr d"/>
+  <path d="M144.1,116.5 A34,34 0 0,0 124,128.1" class="lr"/>
+  <text x="176" y="52" class="r">overlap: Σθ − 2π</text>
+  <circle cx="150" cy="150" r="5" class="p"/>
+  <text x="124.6" y="45.5" class="s" text-anchor="end">cut</text>
+  <text x="12" y="280" class="b">saddle: defect &lt; 0, K &lt; 0</text>
+</svg>
+</div>
+<figcaption><span class="num">Fig. 2.5</span> <b>Draw:</b> a fan of triangles around a dot, laid flat, with the cut edge drawn twice and the gap between the copies in red; then a fan with too much angle, where the last triangle overlaps the first. <b>Say:</b> "Cut the 1-ring open and flatten it. The missing wedge is the angle defect $2\pi-\sum\theta$: positive for a dome or cone, zero for a plane or cylinder, negative (an overlap) for a saddle. Divide by the vertex area to get $K$."</figcaption>
+</figure>
+
+<h2 id="area"><span class="num">2.6</span> Vertex areas</h2>
+<p>Both $\mathbf H$ and $K$ divide by $A_i$. Ideally $A_i$ is the part of the mesh <b>closer to $\mathbf p_i$ than to any other vertex</b>, its <b>Voronoi region</b>: then the vertex areas tile the mesh with no gaps and no overlaps (book §9.3.1).</p>
+<div class="scroll"><table>
+<tr><th>Choice</th><th>What it is</th><th>Verdict</th></tr>
+<tr><td><b>Barycentric</b></td><td>$\tfrac13$ of the area of the triangles around $i$</td><td>Simple, used on the slides. Depends on how the mesh happens to be triangulated, so curvature on a smooth torus looks noisy (book Figs. 9.5 and 9.9).</td></tr>
+<tr><td><b>Voronoi</b></td><td>per triangle: the piece cut off by the perpendicular bisectors of the edges</td><td>The ideal, but breaks down when a triangle is obtuse.</td></tr>
+<tr><td><b>Mixed</b></td><td>Voronoi where it works, fixed fractions in obtuse triangles (Meyer and co-authors)</td><td>The book's recommendation: "essential for precise curvature computation".</td></tr>
+<tr><td>Angle-weighted</td><td>$\sum_f (\theta_f/\pi)\,\text{area}(f)$</td><td>Called "a hack" on the slides; it also tiles the mesh. The course exercise hands it to you.</td></tr>
+</table></div>
+<p>In a non-obtuse triangle with corners $i,j,k$ the perpendicular bisectors meet at the circumcentre, inside the triangle, and vertex $i$'s piece has area</p>
+$$\tfrac18\left(\|\mathbf p_i-\mathbf p_j\|^2\cot\theta_k+\|\mathbf p_i-\mathbf p_k\|^2\cot\theta_j\right),$$
+<p>where $\theta_k$ is the triangle's angle at $k$ (facing edge $ij$) and $\theta_j$ the angle at $j$. Cotangents again. (The book's Algorithm 1 names these two angles $\beta_{ik}$ and $\alpha_{ij}$ after Fig. 9.8; they are not the $\alpha,\beta$ of the cotan formula.) In an obtuse triangle the circumcentre falls <i>outside</i> the triangle, so the "Voronoi piece" leaks out of the 1-ring. The <b>mixed area</b> (Algorithm 1) handles each triangle at $i$ like this:</p>
+<ol>
+  <li>not obtuse: add the Voronoi piece above;</li>
+  <li>obtuse at $i$: add half the triangle's area;</li>
+  <li>obtuse at another corner: add a quarter of the triangle's area.</li>
+</ol>
+<p>The pieces still tile the mesh and stay inside the 1-ring.</p>
+
+<figure class="wb wide">
+<div class="grid2">
+<svg viewBox="0 0 340 294" role="img" aria-label="A 1-ring with no obtuse angles. The region of points closer to vertex i than to any other vertex is shaded; its corners are the midpoints of the spokes and the circumcentres of the triangles.">
+  <text x="12" y="20" class="h">No obtuse angles: Voronoi area</text>
+  <polygon points="199.5,135 196,109.9 169.5,98.1 141.8,85.8 122.4,97.9 98.3,113 101.2,146.3 103.8,175.7 126.8,187.4 147.8,198.1 173.8,183.1 203.8,165.8" class="fb"/>
+  <polygon points="249,128.1 189,54.3 94.9,53.8 52.4,150.5 103.7,232.9 197.5,224.3" class="l"/>
+  <line x1="150" y1="142" x2="249" y2="128.1" class="lt"/>
+  <line x1="150" y1="142" x2="189" y2="54.3" class="lt"/>
+  <line x1="150" y1="142" x2="94.9" y2="53.8" class="lt"/>
+  <line x1="150" y1="142" x2="52.4" y2="150.5" class="lt"/>
+  <line x1="150" y1="142" x2="103.7" y2="232.9" class="lt"/>
+  <line x1="150" y1="142" x2="197.5" y2="224.3" class="lt"/>
+  <polygon points="199.5,135 196,109.9 169.5,98.1 141.8,85.8 122.4,97.9 98.3,113 101.2,146.3 103.8,175.7 126.8,187.4 147.8,198.1 173.8,183.1 203.8,165.8" class="lb" style="stroke-width:1.8"/>
+  <circle cx="196" cy="109.9" r="3.2" class="pb"/>
+  <circle cx="141.8" cy="85.8" r="3.2" class="pb"/>
+  <circle cx="98.3" cy="113" r="3.2" class="pb"/>
+  <circle cx="103.8" cy="175.7" r="3.2" class="pb"/>
+  <circle cx="147.8" cy="198.1" r="3.2" class="pb"/>
+  <circle cx="203.8" cy="165.8" r="3.2" class="pb"/>
+  <circle cx="199.5" cy="135" r="2.6" class="p"/>
+  <circle cx="169.5" cy="98.1" r="2.6" class="p"/>
+  <circle cx="122.4" cy="97.9" r="2.6" class="p"/>
+  <circle cx="101.2" cy="146.3" r="2.6" class="p"/>
+  <circle cx="126.8" cy="187.4" r="2.6" class="p"/>
+  <circle cx="173.8" cy="183.1" r="2.6" class="p"/>
+  <circle cx="150" cy="142" r="5" class="p"/>
+  <text x="157" y="160" class="i">i</text>
+  <text x="12" y="270" class="s">corners: spoke midpoints (black)</text>
+  <text x="12" y="286" class="s">and circumcentres (blue)</text>
+</svg>
+<svg viewBox="0 0 360 294" role="img" aria-label="An obtuse triangle with the obtuse angle at k. Its circumcentre lies outside the triangle, so the Voronoi split would leak out. The mixed area instead gives the obtuse corner k one half of the triangle and each of the other two corners one quarter.">
+  <text x="12" y="20" class="h">Obtuse triangle: mixed area</text>
+  <polygon points="30,175 180,175 85,137.5" class="fb"/>
+  <polygon points="140,100 85,137.5 180,175 235,137.5" class="fg"/>
+  <polygon points="30,175 330,175 140,100" class="l"/>
+  <polyline points="85,137.5 180,175 235,137.5" class="lt"/>
+  <line x1="85" y1="137.5" x2="180" y2="276.8" class="lr d"/>
+  <line x1="235" y1="137.5" x2="180" y2="276.8" class="lr d"/>
+  <line x1="180" y1="175" x2="180" y2="276.8" class="lr d"/>
+  <circle cx="180" cy="276.8" r="5" class="pr"/>
+  <text x="190" y="280.8" class="r">circumcentre: outside!</text>
+  <circle cx="30" cy="175" r="4.5" class="p"/>
+  <circle cx="330" cy="175" r="4.5" class="p"/>
+  <circle cx="140" cy="100" r="4.5" class="p"/>
+  <text x="28" y="163" class="i" text-anchor="middle">i</text>
+  <text x="332" y="163" class="i" text-anchor="middle">j</text>
+  <text x="140" y="88" class="i" text-anchor="middle">k (obtuse)</text>
+  <text x="68" y="170" class="b" text-anchor="middle">¼</text>
+  <text x="248.3" y="167.5" text-anchor="middle">¼</text>
+  <text x="160" y="142.5" class="g" text-anchor="middle">½</text>
+</svg>
+</div>
+<figcaption><span class="num">Fig. 2.6</span> <b>Draw:</b> a 1-ring with the spoke midpoints and the triangles' circumcentres joined into a cell around $i$; then one obtuse triangle whose circumcentre falls outside it. <b>Say:</b> "The ideal vertex area is the Voronoi cell, with corners at the spoke midpoints and circumcentres. In an obtuse triangle the circumcentre is outside, so the mixed area gives the obtuse corner half the triangle and the other two corners a quarter each."</figcaption>
+</figure>
+
+<h2 id="shape"><span class="num">2.7</span> Principal curvatures from the shape operator</h2>
+<p>Now the other strategy: <b>fit, then differentiate</b>. To learn how a road bends you could fit a parabola through a few survey points and read off its second derivative. Here we fit a small bowl or saddle, a quadratic height function over the tangent plane at $\mathbf p_i$, and read off how it bends in every direction.</p>
+<ol>
+  <li><b>Normal.</b> Compute $\mathbf n$ at $\mathbf p_i$, preferably the angle-weighted normal, since it does not depend on the tessellation.</li>
+  <li><b>Tangent frame</b> (eq. 9.20). Pick any vector $\tilde{\mathbf a}$ not parallel to $\mathbf n$, remove its normal part and normalise: $\mathbf t_1 = \dfrac{\tilde{\mathbf a}-\mathbf n(\tilde{\mathbf a}\cdot\mathbf n)}{\|\tilde{\mathbf a}-\mathbf n(\tilde{\mathbf a}\cdot\mathbf n)\|}$, then $\mathbf t_2=\mathbf n\times\mathbf t_1$. Stack them as the columns of the $3\times2$ matrix $T=[\mathbf t_1\ \mathbf t_2]$. (The book calls them $\mathbf a,\mathbf b$; renamed here so they don't clash with the coefficients.)</li>
+  <li><b>Local coordinates.</b> For each neighbour, $(u_j,v_j)=T^{\mathsf T}(\mathbf p_j-\mathbf p_i)$ is its position in the tangent plane and $h_j=\mathbf n\cdot(\mathbf p_j-\mathbf p_i)$ its height above it.</li>
+  <li><b>Fit</b> $h(u,v)=\tfrac12\left(au^2+2buv+cv^2\right)$ (eq. 9.19). Each neighbour gives one equation, $h_j = a\,u_j^2/2 + b\,u_jv_j + c\,v_j^2/2$. Stacked, that is $UX=H$ with rows $[u_j^2/2,\ u_jv_j,\ v_j^2/2]$ and $X=[a\ b\ c]^{\mathsf T}$ (eq. 9.21), solved by least squares, $X=(U^{\mathsf T}U)^{-1}U^{\mathsf T}H$ (eq. 9.22). Three unknowns need at least three neighbours; use the whole 1-ring, so the system is overdetermined and least squares averages out noise.</li>
+  <li><b>Shape operator</b> (eq. 9.29): $$S = -\begin{bmatrix} a &amp; b\\ b &amp; c\end{bmatrix}.$$</li>
+  <li><b>Eigen-decompose.</b> The two eigenvalues give the principal curvatures and the two eigenvectors the principal directions, as 2D vectors in the frame. Map a direction $\mathbf d$ to 3D with $T\mathbf d$ (eq. 9.32).</li>
+</ol>
+<p>Why no constant or linear terms? We placed $\mathbf p_i$ at the origin, so $h(0,0)=0$, and the $uv$-plane is the tangent plane, so the fit has zero slope there and its normal is $\mathbf n$. Only the curvature terms are left.</p>
+
+<figure class="wb">
+<svg viewBox="0 0 600 236" role="img" aria-label="Cross-section of the height-field fit. The neighbours p_j lie below the tangent plane through p_i; each gets a tangent-plane coordinate u_j and a height h_j along the normal, and a quadratic height function is fitted to them by least squares.">
+  <text x="24" y="26" class="b">fit h(u,v) = ½(au² + 2buv + cv²)</text>
+  <text x="24" y="44" class="b">to the neighbours by least squares</text>
+  <line x1="24" y1="86" x2="590" y2="86" class="lt"/>
+  <text x="590" y="78" class="s" text-anchor="end">tangent plane</text>
+  <path d="M50,222.6 L60.2,211.2 L70.4,200.3 L80.6,189.9 L90.9,180 L101.1,170.6 L111.3,161.7 L121.5,153.3 L131.7,145.4 L141.9,138 L152.1,131.1 L162.3,124.6 L172.6,118.7 L182.8,113.3 L193,108.3 L203.2,103.9 L213.4,99.9 L223.6,96.4 L233.8,93.5 L244,91 L254.3,89 L264.5,87.5 L274.7,86.6 L284.9,86.1 L295.1,86.1 L305.3,86.6 L315.5,87.5 L325.7,89 L336,91 L346.2,93.5 L356.4,96.4 L366.6,99.9 L376.8,103.9 L387,108.3 L397.2,113.3 L407.4,118.7 L417.7,124.6 L427.9,131.1 L438.1,138 L448.3,145.4 L458.5,153.3 L468.7,161.7 L478.9,170.6 L489.1,180 L499.4,189.9 L509.6,200.3 L519.8,211.2 L530,222.6" class="lb"/>
+  <line x1="85" y1="86" x2="85" y2="179.9" class="lg d"/>
+  <circle cx="85" cy="179.9" r="5" class="p"/>
+  <line x1="175" y1="86" x2="175" y2="123.7" class="lg d"/>
+  <circle cx="175" cy="123.7" r="5" class="p"/>
+  <line x1="240" y1="86" x2="240" y2="89" class="lg d"/>
+  <circle cx="240" cy="89" r="5" class="p"/>
+  <line x1="380" y1="86" x2="380" y2="100.4" class="lg d"/>
+  <circle cx="380" cy="100.4" r="5" class="p"/>
+  <line x1="475" y1="86" x2="475" y2="173.1" class="lg d"/>
+  <circle cx="475" cy="173.1" r="5" class="p"/>
+  <line x1="290" y1="86" x2="290" y2="34" class="l" marker-end="url(#ah)"/>
+  <circle cx="290" cy="86" r="6" class="p"/>
+  <text x="298" y="46" class="i">n</text>
+  <text x="280" y="78" class="i" text-anchor="end">pᵢ</text>
+  <text x="484" y="134.6" class="g">hⱼ</text>
+  <text x="487" y="179.1" class="i">pⱼ</text>
+  <text x="475" y="78" class="i" text-anchor="middle">uⱼ</text>
+</svg>
+<figcaption><span class="num">Fig. 2.7</span> <b>Draw:</b> a horizontal line for the tangent plane, the vertex on it with the normal pointing up, neighbours below, dashed heights, and a parabola through them. <b>Say:</b> "In the tangent frame each neighbour gets coordinates $(u_j,v_j)$ and a height $h_j$. Fit a quadratic height function by least squares; minus its coefficient matrix is the shape operator, whose eigenvalues and eigenvectors are the principal curvatures and directions."</figcaption>
+</figure>
+
+<h3><span class="num">2.7.1</span> Why the eigenvalues are the principal curvatures</h3>
+<p>Walk away from $\mathbf p_i$ in a unit tangent direction $(\xi,\eta)$. The normal section is the curve $\mathbf r(s)=\big(u(s),\,v(s),\,h(u(s),v(s))\big)$, parametrised by arc length and starting at the origin, with $\mathbf r'(0)=(\xi,\eta,0)$. It lies in a plane that contains $\mathbf n$, so its shadow on the tangent plane is a straight line, and $(u'',v'')$ can only point along $(u',v')$. Unit speed forbids acceleration along the direction of travel ($\mathbf r'\cdot\mathbf r''=0$), so $u''(0)=v''(0)=0$. All that remains is the second derivative of the height (eqs 9.24–9.27), which gives the normal curvature:</p>
+<div class="key">
+$$\kappa_n = a\xi^2+2b\xi\eta+c\eta^2 = \begin{bmatrix}\xi &amp; \eta\end{bmatrix}\begin{bmatrix} a &amp; b\\ b &amp; c\end{bmatrix}\begin{bmatrix}\xi\\ \eta\end{bmatrix} = -\mathbf t^{\mathsf T}S\,\mathbf t \qquad\text{(eqs. 9.28–9.29)}$$
+<p>The normal curvature in direction $\mathbf t$ is a quadratic form in $\mathbf t$, built from the fitted coefficients. The book defines $S=-\begin{bmatrix} a &amp; b\\ b &amp; c\end{bmatrix}$ (eq. 9.29), so in the book's sign $\kappa_n$ is the height along $\mathbf n$ and a ball with outward $\mathbf n$ comes out negative. This reader uses the slides' sign (red box below): $\kappa_n=\mathbf t^{\mathsf T}S\,\mathbf t$, and the principal curvatures are the eigenvalues of $S$.</p>
+</div>
+<p>A symmetric $2\times2$ matrix has real eigenvalues and perpendicular eigenvectors $\mathbf v_1,\mathbf v_2$. Write the direction as $\mathbf t=\cos\varphi\,\mathbf v_1+\sin\varphi\,\mathbf v_2$; then (eq. 9.31, with the book's $\alpha,\beta$ written as $\cos\varphi,\sin\varphi$)</p>
+$$\kappa_n(\varphi) = \cos^2\!\varphi\;\kappa_{\min}+\sin^2\!\varphi\;\kappa_{\max}.$$
+<p>That is a weighted average of the two eigenvalues, so it can never go below the smaller or above the larger. <b>The eigenvalues are exactly the minimum and maximum normal curvature, reached along the eigenvectors</b>, and that is why principal directions are perpendicular. If the fit happens to give $b=0$, the frame already lines up with the principal directions and $a$, $c$ are the curvatures. And since eigenvalues multiply to the determinant and add to the trace, $K=\det S$, and $H$ is half the trace up to the sign convention below.</p>
+<p><b>What $S$ means.</b> The <b>shape operator</b> (or Weingarten map) is the derivative of the Gauss map: $d\mathbf n = S\mathbf t$ (eq. 9.30). Step in tangent direction $\mathbf t$ and $S$ tells you how fast and which way the normal tips. Strong bending in a direction means the normal turns fast in that direction.</p>
+<div class="warn"><b>Book vs slides, sign.</b> The book (eq. 9.31) says the principal curvatures are the eigenvalues of $-S$; the slides (principal-curvature deck p. 11, curvature deck p. 18) say the eigenvalues of $S$. It is only a sign convention. With outward normals the neighbours of a convex vertex lie below the tangent plane, so $a,c&lt;0$: the book's choice then gives a ball negative curvature, the slides' choice gives positive curvature, matching the positive $H$ from the cotan formula. Directions and $K$ are the same either way. On the board, say which convention you use.</div>
+
+<div class="say" id="minute">
+<h3><span class="num">2.8</span> Say it in one minute</h3>
+<p>"A triangle mesh is flat inside faces and kinked at edges and vertices, so we either integrate curvature over a vertex's 1-ring and divide by a vertex area, or fit a smooth surface and differentiate it. The vertex normal is the angle-weighted normal: face normals averaged with their corner angles as weights, so re-triangulating changes nothing and it gives a correct inside/outside test. The mean curvature normal is half the gradient of the 1-ring area divided by the vertex area. One triangle's area gradient points away from the opposite edge with length half that edge; rewritten, each spoke is weighted by the cotangents of its two opposite angles. Up to a factor minus two, that is the Laplace–Beltrami operator applied to the positions. Gaussian curvature is the angle defect, two pi minus the sum of corner angles, divided by the vertex area. For principal curvatures we fit a quadratic height field in the tangent plane; the eigenvalues and eigenvectors of the shape operator are the principal curvatures and directions."</p>
+</div>
+
+<h2 id="qa"><span class="num">2.9</span> Questions they might ask</h2>
+<details><summary><span class="num">2.9.1</span> Why can't you just compute curvature on a triangle mesh?</summary><p>Inside a face the surface is flat, so the curvature is zero; across edges and at vertices the normal jumps and curvature is undefined. So we either compute an integral curvature over a small region (the 1-ring) and divide by an area, as for the mean curvature normal and Gaussian curvature, or we fit a smooth surface to the vertices and differentiate it, as for the shape operator.</p></details>
+<details><summary><span class="num">2.9.2</span> Why weight the face normals by angle, rather than a plain or area-weighted average?</summary><p>The normal should depend on the geometry, not on how it is triangulated. Splitting a face through the vertex gives two faces with the same normal whose corner angles add to the old one, so the angle-weighted sum is unchanged; a plain average counts that normal twice. Area weights change if you insert a vertex inside an incident face. The angle-weighted normal also gives a correct inside/outside test: $\mathbf n_\alpha\cdot(\mathbf q-\mathbf p_i)&gt;0$ exactly when $\mathbf q$ is outside, if $\mathbf p_i$ is the closest mesh point (closed manifold meshes).</p></details>
+<details><summary><span class="num">2.9.3</span> Why is mean curvature related to the gradient of area?</summary><p>A minimal surface, like a soap film, has $H=0$: no small push reduces its area. In general, pushing a point changes the area of a small patch around it at a rate set by the mean curvature, and the gradient points along the normal. The smooth definition is $2H\mathbf n=\lim \nabla A_S/A_S$; on a mesh the patch is the 1-ring and the point is the vertex.</p></details>
+<details><summary><span class="num">2.9.4</span> Derive the cotan formula.</summary><p>Split the 1-ring into triangles. For one triangle, $A=\tfrac12|\text{base}|\cdot\text{height}$, so the gradient at $\mathbf p_i$ is perpendicular to the opposite edge, in the plane, with length half that edge. Splitting the spokes into along-base and perpendicular parts shows this equals $\tfrac12(\cot\beta\,(\mathbf p_i-\mathbf p_j)+\cot\alpha\,(\mathbf p_i-\mathbf p_k))$: each spoke weighted by the cotangent of the angle facing it. Each spoke is in two triangles, giving $\cot\alpha_{ij}+\cot\beta_{ij}$; multiply by $\tfrac12$ and divide by $A_i$.</p></details>
+<details><summary><span class="num">2.9.5</span> Why divide by a vertex area, and which one?</summary><p>The area gradient (and the angle defect) is an integrated quantity over the region near the vertex; dividing by the area belonging to the vertex gives a value per area. The vertex areas should tile the mesh, so not the full 1-ring (each triangle is in three 1-rings). Barycentric $\tfrac13$ is simple but triangulation-dependent; the ideal is the Voronoi area, which fails for obtuse triangles, so the book uses the mixed area.</p></details>
+<details><summary><span class="num">2.9.6</span> What is the link between the mean curvature normal and the Laplace–Beltrami operator?</summary><p>Applying the Laplace–Beltrami operator to the vertex coordinates gives the same cotan sum: $\Delta\mathbf p_i = -\nabla A^{\text{1-ring}}_i/A_i = -2\mathbf H(\mathbf p_i)$. So the mean curvature normal is proportional to the Laplace–Beltrami operator of the positions. Chapter 3 builds the operator and mean curvature smoothing on this.</p></details>
+<details><summary><span class="num">2.9.7</span> Why does a mesh have Gaussian curvature only at vertices, and what is the angle defect?</summary><p>Gaussian curvature is the area of the Gauss map image divided by the surface area. Around a face point all normals are equal (a point), around an edge point you get an arc; both have zero area. At a vertex the face normals span a spherical polygon of area $2\pi-\sum\theta_j$, the angle defect. Divide by the vertex area to get $K$. Intuitively it is the gap (or overlap) when you cut the 1-ring open and flatten it.</p></details>
+<details><summary><span class="num">2.9.8</span> How do you get principal curvatures and directions from the shape operator?</summary><p>Build a tangent frame from the angle-weighted normal, express the neighbours as $(u_j,v_j,h_j)$, and fit $h=\tfrac12(au^2+2buv+cv^2)$ by least squares. Then $S$ is minus the symmetric matrix with rows $(a,b)$ and $(b,c)$; its eigenvalues are the principal curvatures (book: of $-S$; slides: of $S$, a sign convention) and its eigenvectors the principal directions, mapped to 3D with $T$. They are perpendicular because $S$ is symmetric.</p></details>
+<details><summary><span class="num">2.9.9</span> How do $H$ and $K$ differ? Take a cylinder.</summary><p>A cylinder has $\kappa_1=1/r$ around and $\kappa_2=0$ along, so $H=1/(2r)$ but $K=0$. $K$ depends only on lengths and angles inside the surface (a rolled-up sheet is still flat to an ant, and its angle defects are zero), while $H$ depends on how the surface is bent in space. The sign of $K$ classifies the point: dome ($K&gt;0$), saddle ($K&lt;0$), cylinder or plane ($K=0$).</p></details>
+
+<h3><span class="num">2.10</span> Where it is in the material</h3>
+<p class="src">Book ch. 9 (Nov 2026 version): intro, normal sections and $H$, $K$ (p. 1, Fig. 9.1); §9.1 face normal eq. 9.1 and angle-weighted normal Definition 1, eqs 9.9–9.10, Fig. 9.3 (pp. 2–5); §9.2 mean curvature normal eqs 9.11–9.12, Fig. 9.4 (pp. 5–6); §9.3 Gauss map and angle defect eqs 9.13–9.15, Fig. 9.6 (pp. 7–8); §9.3.1 mixed area, Algorithm 1, Fig. 9.8 (pp. 8–9); §9.5 quadratic fit and shape operator eqs 9.19–9.32 (pp. 11–14). Ch. 10 eq. 10.42 for the Laplace–Beltrami link. Slides: <code>course_site/08 …/02581-curvature.pdf</code> pp. 2–8 (smooth curvature, the mesh problem), 22–34 (mean curvature normal, area-gradient derivation pp. 25–31), 35–41 (Gaussian curvature and vertex areas); <code>course_site/09 …/02581-principal-curvature.pdf</code> pp. 5–11 (quadratic fit, shape operator).</p>
+
+<div class="pager"><a href="01-meshes.html">← Polygonal meshes</a><a href="03-laplace-beltrami.html">Next: The Laplace–Beltrami operator →</a></div>
+</main>
+</body>
+</html>

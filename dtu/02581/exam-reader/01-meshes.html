@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Polygonal meshes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Literata:opsz,wght@7..72,400;7..72,600&display=swap">
+<link rel="stylesheet" href="assets/reader.css?v=6">
+<script>window.MathJax={tex:{inlineMath:[['$','$']],displayMath:[['$$','$$']]},svg:{fontCache:'global'}};</script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.min.js"></script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="p"/></marker>
+<marker id="ahb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="pb"/></marker>
+<marker id="ahr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="pr"/></marker>
+<marker id="ahg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="pg"/></marker>
+</defs></svg>
+
+<div class="top"><a href="index.html">← 02581 exam reader</a><span>Friday · chapter 1 of 5</span></div>
+<header class="hero"><div class="in">
+  <span class="chip">Friday</span><span class="chip">Book ch. 5</span><span class="chip">≈ 30 min</span>
+  <h1>Polygonal meshes</h1>
+  <p class="lead">The vocabulary for everything else in the course: what a mesh is made of, the handful of local operations that change it, and the half-edge structure that lets you walk around on it.</p>
+  <p class="meta">Read this first. Chapters 2–4 (curvature, Laplace–Beltrami, simplification) all use these terms.</p>
+  <nav class="toc"><a href="#entities"><span class="num">1.1</span> Entities and the 1-ring</a><a href="#ops"><span class="num">1.2</span> The five operations</a><a href="#halfedge"><span class="num">1.3</span> The half-edge structure</a><a href="#minute"><span class="num">1.4</span> One-minute version</a><a href="#qa"><span class="num">1.5</span> Questions</a></nav>
+</div></header>
+
+<main>
+<div class="scope">
+  <div class="on"><h4>On the exam (reading list)</h4><ul>
+    <li>Mesh entities: vertices, edges, faces; neighbours, 1-ring, valence</li>
+    <li>Operations: vertex move, edge collapse, edge split, edge flip, face split</li>
+    <li>The half-edge representation and how entities are modelled in it</li></ul></div>
+  <div class="off"><h4>Skip</h4><ul>
+    <li>Euler's formula / Euler–Poincaré (§5.3): not on the 2026 list</li>
+    <li>"Common issues" with acquired meshes (§5.4.1)</li>
+    <li>Winged-edge, quad-edge and vertex-based structures beyond the one-line contrast below</li></ul></div>
+</div>
+
+<h2 id="entities"><span class="num">1.1</span> What a mesh is made of</h2>
+<p>Think of a geodesic dome: <b>joints</b>, <b>struts</b> and <b>panels</b>. In mesh language these are <b>vertices</b>, <b>edges</b> and <b>faces</b>. What turns a pile of polygons (a "polygon soup") into a <i>mesh</i> is that the corners are <b>shared</b>: remove all the panels and the struts still form one connected network.</p>
+<p>The book defines the entities through a <b>boundary operator</b> $\partial$:</p>
+<ul>
+  <li>a mesh $M$ is a set of faces $F$;</li>
+  <li>a face's boundary is a set of edges: $\partial f = \{e_0,\dots,e_n\}$;</li>
+  <li>an edge's boundary is exactly two vertices: $\partial e = \{i,j\}$.</li>
+</ul>
+<p>Each vertex $i$ has a position $\mathbf p_i$, and edges are assumed straight, so the edge from $i$ to $j$ is the vector $\mathbf e_{ij} = \mathbf p_j - \mathbf p_i$. Triangles are the favourite face type because three points are always flat, and a graphics card is a triangle-drawing machine.</p>
+
+<h3><span class="num">1.1.1</span> Neighbours, the 1-ring and valence</h3>
+<p>The <b>neighbours</b> of vertex $i$ are the vertices it shares an edge with:</p>
+$$N_i = \{\, j \in V \;:\; \{i,j\} \in E \,\}.$$
+<p>This set is called the <b>1-ring</b> of $i$, and its size $|N_i|$ is the <b>valence</b> of $i$. Almost every "local" algorithm in the course (normals, curvature, the Laplacian, smoothing) is a sum over the 1-ring. In a nice, regular triangle mesh, interior vertices have valence 6.</p>
+
+<figure class="wb">
+<svg viewBox="0 0 560 300" role="img" aria-label="A vertex i surrounded by six neighbours forming its 1-ring; one face f and one edge e_ij are highlighted.">
+  <polygon points="190,150 300,150 245,54.7" class="fb"/>
+  <polygon points="300,150 245,54.7 135,54.7 80,150 135,245.3 245,245.3" class="l"/>
+  <g class="lt"><line x1="190" y1="150" x2="300" y2="150"/><line x1="190" y1="150" x2="245" y2="54.7"/><line x1="190" y1="150" x2="135" y2="54.7"/><line x1="190" y1="150" x2="135" y2="245.3"/><line x1="190" y1="150" x2="245" y2="245.3"/></g>
+  <line x1="190" y1="150" x2="80" y2="150" class="lr"/>
+  <g class="pb"><circle cx="300" cy="150" r="6"/><circle cx="245" cy="54.7" r="6"/><circle cx="135" cy="54.7" r="6"/><circle cx="80" cy="150" r="6"/><circle cx="135" cy="245.3" r="6"/><circle cx="245" cy="245.3" r="6"/></g>
+  <circle cx="190" cy="150" r="7" class="p"/>
+  <text x="196" y="174" class="i">i</text>
+  <text x="68" y="140" class="i" text-anchor="end">j</text>
+  <text x="128" y="143" class="r" text-anchor="middle">eᵢⱼ</text>
+  <text x="247" y="124" class="b" text-anchor="middle">f</text>
+  <text x="350" y="92" class="h">The 1-ring of i</text>
+  <circle cx="356" cy="118" r="5" class="pb"/><text x="368" y="122">neighbours Nᵢ (blue dots)</text>
+  <text x="350" y="148">valence of i = |Nᵢ| = 6</text>
+  <line x1="350" y1="172" x2="378" y2="172" class="lr"/><text x="386" y="176">edge eᵢⱼ = pⱼ − pᵢ</text>
+  <rect x="350" y="192" width="26" height="16" class="fb"/><text x="386" y="205">one face f</text>
+</svg>
+<figcaption><span class="num">Fig. 1.1</span> <b>Draw:</b> a dot, six dots around it, spokes, then the outer ring. Shade one triangle, colour one spoke. <b>Say:</b> "The 1-ring is everything one edge away; its size is the valence. Most of our discrete geometry is a weighted sum over these spokes."</figcaption>
+</figure>
+
+<h3><span class="num">1.1.2</span> Manifold, closed, boundary</h3>
+<p>We usually want the mesh to be a <b>2-manifold</b>: every small patch can be flattened to a disk without overlap. In practice that means (1) every edge has <b>one or two</b> faces (three faces on one edge cannot be flattened), and (2) the faces around each vertex form <b>a single fan</b> (two pyramids touching at one tip fail this). A mesh is <b>closed</b> (watertight) if every edge has exactly two faces; edges with only one face are <b>boundary edges</b>. This matters below: the half-edge structure can only represent manifolds.</p>
+
+<h2 id="ops"><span class="num">1.2</span> The five local operations</h2>
+<p>Every mesh algorithm in the course changes a mesh using a small toolbox. Only the first leaves the connectivity alone.</p>
+<ol>
+  <li><b>Vertex move.</b> Change $\mathbf p_i$ only. This is what <i>smoothing</i> does (chapter 3).</li>
+  <li><b>Edge collapse.</b> Merge the two endpoints of an edge into one vertex. The edge and (in a triangle mesh) its two triangles disappear. This is the engine of <i>simplification</i> (chapter 4, quadric error metrics). Its inverse is the <b>vertex split</b>.</li>
+  <li><b>Edge flip.</b> Remove an edge, which leaves a quadrilateral, and put in the other diagonal. Connectivity changes, the vertices stay. Used for <i>mesh optimisation</i> (chapter 4) and for <i>Delaunay triangulation</i> (Saturday).</li>
+  <li><b>Edge split.</b> Insert a new vertex on an edge and connect it to the opposite corners.</li>
+  <li><b>Face split.</b> Insert a new vertex inside a face and connect it to the corners.</li>
+</ol>
+
+<figure class="wb wide">
+<div class="grid2">
+<svg viewBox="0 0 300 150" role="img" aria-label="Edge flip: in a quad of two triangles the diagonal is swapped for the other diagonal.">
+  <polygon points="70,20 120,70 70,120 20,70" class="l"/><line x1="70" y1="20" x2="70" y2="120" class="lr"/>
+  <line x1="136" y1="70" x2="166" y2="70" class="l" marker-end="url(#ah)"/>
+  <polygon points="230,20 280,70 230,120 180,70" class="l"/><line x1="180" y1="70" x2="280" y2="70" class="lb"/>
+  <text x="150" y="145" text-anchor="middle" class="h">Edge flip</text>
+</svg>
+<svg viewBox="0 0 300 150" role="img" aria-label="Edge collapse: the red edge's two endpoints merge into one vertex and its two triangles vanish.">
+  <g class="l"><line x1="15" y1="70" x2="50" y2="70"/><line x1="90" y1="70" x2="125" y2="70"/><polyline points="15,70 70,22 125,70 70,118 15,70"/><line x1="50" y1="70" x2="70" y2="22"/><line x1="90" y1="70" x2="70" y2="22"/><line x1="50" y1="70" x2="70" y2="118"/><line x1="90" y1="70" x2="70" y2="118"/></g>
+  <line x1="50" y1="70" x2="90" y2="70" class="lr"/><circle cx="50" cy="70" r="4.5" class="pr"/><circle cx="90" cy="70" r="4.5" class="pr"/>
+  <line x1="136" y1="70" x2="166" y2="70" class="l" marker-end="url(#ah)"/>
+  <g class="l"><polyline points="175,70 230,22 285,70 230,118 175,70"/><line x1="175" y1="70" x2="285" y2="70"/><line x1="230" y1="22" x2="230" y2="118"/></g>
+  <circle cx="230" cy="70" r="5" class="pb"/>
+  <text x="150" y="145" text-anchor="middle" class="h">Edge collapse (6 triangles → 4)</text>
+</svg>
+<svg viewBox="0 0 300 150" role="img" aria-label="Edge split: a new vertex is inserted on the shared edge and joined to the two opposite corners.">
+  <polygon points="70,20 120,70 70,120 20,70" class="l"/><line x1="70" y1="20" x2="70" y2="120" class="lr"/>
+  <line x1="136" y1="70" x2="166" y2="70" class="l" marker-end="url(#ah)"/>
+  <polygon points="230,20 280,70 230,120 180,70" class="l"/><line x1="230" y1="20" x2="230" y2="120" class="l"/><line x1="180" y1="70" x2="280" y2="70" class="lb"/><circle cx="230" cy="70" r="5" class="pb"/>
+  <text x="150" y="145" text-anchor="middle" class="h">Edge split (2 → 4)</text>
+</svg>
+<svg viewBox="0 0 300 150" role="img" aria-label="Face split: a new vertex is inserted inside a triangle and joined to its three corners.">
+  <polygon points="70,20 122,115 18,115" class="l"/>
+  <line x1="136" y1="70" x2="166" y2="70" class="l" marker-end="url(#ah)"/>
+  <polygon points="230,20 282,115 178,115" class="l"/><g class="lb"><line x1="230" y1="83" x2="230" y2="20"/><line x1="230" y1="83" x2="282" y2="115"/><line x1="230" y1="83" x2="178" y2="115"/></g><circle cx="230" cy="83" r="5" class="pb"/>
+  <text x="150" y="145" text-anchor="middle" class="h">Face split (1 → 3)</text>
+</svg>
+</div>
+<figcaption><span class="num">Fig. 1.2</span> <b>Draw:</b> always "before → after", with the edge that disappears in red and what is new in blue. <b>Say:</b> "Collapse removes detail, the splits add detail, the flip only rewires, and a vertex move only changes geometry."</figcaption>
+</figure>
+
+<h3><span class="num">1.2.1</span> What can go wrong</h3>
+<p>These operations look harmless, but each has cases that break the mesh. Two are worth knowing by heart.</p>
+<ul>
+  <li><b>Edge flip at a valence-3 vertex.</b> Flipping an edge removes one edge from each of its two endpoints. If an endpoint has valence 3, it drops to valence 2, which is degenerate (two triangles glued back to back). So: never flip an edge touching a valence-3 vertex. In 3D a flip also <i>changes the shape</i>, because the two triangles are usually not coplanar.</li>
+  <li><b>Edge collapse.</b> The book lists four problem cases. The main idea is the <b>link condition</b>: if some vertex $k$ is a neighbour of <i>both</i> endpoints but is not one of the two triangle tips next to the edge, the merged vertex gets two edges to $k$ (a fold-over, non-manifold). Collapsing an edge of a tetrahedron flattens it to two triangles. A neighbouring tip with valence 3 ends up with valence 2. And collapsing an edge between two boundary loops joins them at one vertex.</li>
+</ul>
+<p>Libraries check these conditions before they act (PyGEL has "is this collapse/flip OK" tests for exactly this reason).</p>
+
+<h2 id="halfedge"><span class="num">1.3</span> The half-edge data structure</h2>
+<p><b>Why not just a list of triangles?</b> A face list ("triangle 7 uses vertices 3, 9, 12") is compact, but asking "who are the neighbours of vertex 9?" means searching all faces. Geometry processing asks that question constantly. The older <i>winged-edge</i> structure stores neighbour pointers on each edge, but an edge is two-way, so every step needs an "which way is this edge pointing?" if-test.</p>
+<p><b>The half-edge idea:</b> split every edge into two <b>half-edges</b>, one for each face that uses it, pointing in opposite directions. Each half-edge belongs to exactly one face and runs counter-clockwise around it, so there is never any ambiguity.</p>
+
+<div class="key">
+<p><b>What is stored</b></p>
+<p>Each <b>half-edge</b> $h$: the vertex it points to, its <b>opposite</b> twin, the <b>next</b> (and previous) half-edge around its face, and its face.</p>
+<p>Each <b>vertex</b>: one outgoing half-edge. Each <b>face</b>: one of its half-edges.</p>
+</div>
+
+<figure class="wb">
+<svg viewBox="0 0 520 290" role="img" aria-label="Two triangles share an edge. The half-edge h runs up the shared edge in the left face; its opposite runs down it in the right face; next and previous continue counter-clockwise around the left face.">
+  <polygon points="90,150 260,240 260,60" class="lt"/><polygon points="260,60 260,240 430,150" class="lt"/>
+  <line x1="250" y1="222" x2="250" y2="80" class="lb" marker-end="url(#ahb)"/>
+  <line x1="247.7" y1="77.8" x2="115.1" y2="148" class="lb" style="stroke-width:1.8" marker-end="url(#ahb)"/>
+  <line x1="115.1" y1="152" x2="247.7" y2="222.2" class="lb" style="stroke-width:1.8" marker-end="url(#ahb)"/>
+  <line x1="270" y1="80" x2="270" y2="222" class="lr" marker-end="url(#ahr)"/>
+  <circle cx="260" cy="60" r="6" class="p"/><circle cx="260" cy="240" r="5" class="pgrey"/><circle cx="90" cy="150" r="5" class="pgrey"/><circle cx="430" cy="150" r="5" class="pgrey"/>
+  <text x="240" y="155" class="b" text-anchor="end">h</text>
+  <text x="280" y="155" class="r">h.opp</text>
+  <text x="160" y="86" class="b" text-anchor="end">h.next</text>
+  <text x="160" y="226" class="b" text-anchor="end">h.prev</text>
+  <text x="260" y="44" text-anchor="middle">h.vertex (points to)</text>
+  <text x="190" y="156" text-anchor="middle" class="s">h.face</text>
+  <text x="378" y="156" text-anchor="middle" class="s">h.opp.face</text>
+</svg>
+<figcaption><span class="num">Fig. 1.3</span> <b>Draw:</b> two triangles sharing an edge; two arrows on the shared edge going opposite ways; continue the left one counter-clockwise around its triangle. <b>Say:</b> "Every edge is stored twice, once per face. Following <i>next</i> walks around a face; jumping to <i>opp</i> crosses into the neighbouring face."</figcaption>
+</figure>
+
+<h3><span class="num">1.3.1</span> Walking on the mesh: circulators</h3>
+<p><b>Around a face:</b> start at the face's half-edge and follow <i>next</i> until you are back. <b>Around a vertex</b> (the 1-ring!), from the book:</p>
+<ol>
+  <li>Take the vertex's outgoing half-edge $h_0$; set $h=h_0$.</li>
+  <li>Visit the vertex that $h$ points to (a neighbour).</li>
+  <li>Set $h \leftarrow \text{next}(\text{opp}(h))$. This is the next <i>outgoing</i> half-edge, clockwise around the vertex.</li>
+  <li>Stop when $h = h_0$, otherwise go to step 2.</li>
+</ol>
+
+<figure class="wb">
+<svg viewBox="0 0 560 290" role="img" aria-label="Vertex circulation: from outgoing half-edge h0, step to its opposite and then to next, giving the next outgoing half-edge h1 clockwise around v.">
+  <polygon points="170,55 269.9,127.6 231.7,244.9 108.3,244.9 70.1,127.6" class="lt"/>
+  <g class="lt"><line x1="170" y1="160" x2="70.1" y2="127.6"/><line x1="170" y1="160" x2="108.3" y2="244.9"/><line x1="170" y1="160" x2="231.7" y2="244.9"/></g>
+  <line x1="164" y1="148" x2="164" y2="68" class="lb" marker-end="url(#ahb)"/>
+  <line x1="176" y1="68" x2="176" y2="146" class="lr d" marker-end="url(#ahr)"/>
+  <line x1="183.9" y1="161.8" x2="256.8" y2="138.2" class="lb" marker-end="url(#ahb)"/>
+  <path d="M182.4,101.3 A60,60 0 0,1 221,128.5" class="lg" marker-end="url(#ahg)"/>
+  <circle cx="170" cy="160" r="7" class="p"/>
+  <circle cx="170" cy="55" r="5" class="pgrey"/><circle cx="269.9" cy="127.6" r="5" class="pgrey"/>
+  <text x="160" y="178" class="i" text-anchor="end">v</text>
+  <text x="156" y="105" class="b" text-anchor="end">h₀</text>
+  <text x="184" y="64" class="r">opp(h₀)</text>
+  <text x="236" y="172" class="b">h₁</text>
+  <text x="218" y="100" class="g">clockwise</text>
+  <text x="330" y="80" class="h">Circulating vertex v</text>
+  <text x="330" y="106">1. start: h₀ = v.halfedge</text>
+  <text x="330" y="130">2. visit h.vertex (a neighbour)</text>
+  <text x="330" y="154">3. h ← next(opp(h))</text>
+  <text x="330" y="178">4. stop when back at h₀</text>
+  <text x="330" y="212" class="s">opp(h₀) ends at v, and the next</text>
+  <text x="330" y="228" class="s">half-edge in its face leaves v again.</text>
+</svg>
+<figcaption><span class="num">Fig. 1.4</span> <b>Say:</b> "opp of an outgoing half-edge comes <i>back into</i> v; the next one in that face goes <i>out</i> of v again, one spoke further round." This is how a library's vertex circulator finds the 1-ring in time proportional to the valence.</figcaption>
+</figure>
+
+<p><b>The price:</b> because every half-edge belongs to one face and has exactly one twin, the structure only represents <b>manifold</b> meshes (on a boundary, the outer half-edge simply has no face). The payoff is that all the operations above become a few pointer updates, and neighbourhood queries cost $O(\text{valence})$ instead of a search.</p>
+
+<div class="say" id="minute">
+<h3><span class="num">1.4</span> Say it in one minute</h3>
+<p>"A polygonal mesh is a set of faces, each bounded by edges, each bounded by two vertices that carry positions. What makes it a mesh rather than a polygon soup is that vertices are shared. The neighbours of a vertex form its 1-ring, and the number of them is its valence. We change meshes with a few local operations: vertex move for smoothing, edge collapse for simplification, edge flip to improve triangle quality, and edge and face splits to add detail. Each has invalid cases, for example flipping at a valence-3 vertex. To make neighbourhood queries fast we use the half-edge structure: each edge is stored as two oppositely directed half-edges, each knowing its target vertex, its twin, the next half-edge in its face and its face. Following next circulates a face; next of opposite circulates a vertex. It only handles manifold meshes."</p>
+</div>
+
+<h2 id="qa"><span class="num">1.5</span> Questions they might ask</h2>
+<details><summary><span class="num">1.5.1</span> What is the 1-ring and the valence of a vertex?</summary><p>The 1-ring $N_i$ is the set of vertices sharing an edge with $i$. The valence is $|N_i|$. In a regular triangle mesh interior vertices have valence 6.</p></details>
+<details><summary><span class="num">1.5.2</span> Why use a half-edge structure instead of a list of triangles?</summary><p>A triangle list can't answer "what is adjacent to this?" without a search. Half-edges store adjacency explicitly: the 1-ring or the neighbouring face is found in time proportional to the valence. Splitting each edge into two directed halves (one per face) removes the orientation ambiguity of the winged-edge structure, so circulating needs no if-tests.</p></details>
+<details><summary><span class="num">1.5.3</span> How do you find all neighbours of a vertex with half-edges?</summary><p>Start from the vertex's outgoing half-edge, visit its target, then repeatedly step to next(opp(h)) until you return to the start.</p></details>
+<details><summary><span class="num">1.5.4</span> Why can't you flip an edge incident to a valence-3 vertex?</summary><p>A flip removes the edge from both endpoints, so that vertex would get valence 2: two triangles back to back, a degenerate, non-manifold configuration.</p></details>
+<details><summary><span class="num">1.5.5</span> What can go wrong with an edge collapse?</summary><p>If a third vertex is a neighbour of both endpoints without being a tip of one of the edge's two triangles, the result has a doubled edge (non-manifold). Other cases: a tetrahedron collapses to two triangles, a valence-3 tip drops to valence 2, and collapsing between two boundary loops pinches them together. Implementations test for these before collapsing.</p></details>
+<details><summary><span class="num">1.5.6</span> Which operations change geometry and which change connectivity?</summary><p>Vertex move changes geometry only. Collapse, flip and the splits change connectivity. A flip also changes geometry in 3D because the two triangles usually aren't coplanar. Collapse and vertex split are inverses.</p></details>
+<details><summary><span class="num">1.5.7</span> What does "manifold" mean for a mesh, and why does the half-edge structure need it?</summary><p>Locally it looks like a disk: each edge has one or two faces and the faces around a vertex form one fan. A half-edge has exactly one twin and one face, so an edge with three faces, or a vertex where two fans touch, can't be expressed.</p></details>
+
+<h3><span class="num">1.6</span> Where it is in the material</h3>
+<p class="src">Book ch. 5: §5.1 definitions (entities, 1-ring, valence, manifold); §5.2.2 and Fig. 5.7 half-edge (vertex circulation steps p. 89); §5.4.2 and Figs. 5.11–5.14 the operations and the collapse pitfalls. Slides: <code>course_site/01 …/02581-mesh_intro.key.pdf</code>.</p>
+
+<div class="pager"><a href="index.html">← Reader start</a><a href="02-curvature.html">Next: Discrete differential geometry →</a></div>
+</main>
+</body>
+</html>

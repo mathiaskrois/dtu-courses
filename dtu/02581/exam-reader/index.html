@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>02581 exam reader</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Literata:opsz,wght@7..72,400;7..72,600&display=swap">
+<link rel="stylesheet" href="assets/reader.css?v=6">
+<style>
+.days{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:14px;margin:22px 0}
+.day{border:1px solid var(--rule);border-radius:14px;padding:16px 18px;background:var(--bg)}
+.day h3{margin:0 0 2px;font-size:20px}
+.day .when{font:14px "Inter",system-ui,sans-serif;color:var(--muted);margin:0 0 10px}
+.ch{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;align-items:baseline;padding:7px 0;border-top:1px solid var(--rule);font:15.5px/1.4 "Inter",system-ui,sans-serif}
+.ch:first-of-type{border-top:0}
+.ch .n{color:var(--muted);font-variant-numeric:tabular-nums}
+.ch a{text-decoration:none;font-weight:600}
+.ch .t{color:var(--muted);white-space:nowrap;font-size:14px}
+.ch .bk{grid-column:2/4;color:var(--muted);font-size:13.5px}
+.tot{font:14px "Inter",system-ui,sans-serif;color:var(--muted);margin:10px 0 0}
+.steps li{margin:8px 0}
+</style>
+</head>
+<body>
+<div class="top"><a href="../">← 02581 course overview</a><span>Oral exam · Tue 8 Dec, morning</span></div>
+<header class="hero"><div class="in">
+  <span class="chip">Fri 4 – Mon 7 Dec</span><span class="chip">11 chapters</span><span class="chip">≈ 8 h reading</span>
+  <h1>The exam reader</h1>
+  <p class="lead">Everything on the 2026 annotated reading list, explained to be said out loud and drawn on a whiteboard. Read each chapter from top to bottom; when you can draw its figures and say its one-minute version without looking, you're done with it.</p>
+  <nav class="toc"><a href="#plan">The plan</a><a href="#chapters">Chapters</a><a href="#how">How to read a chapter</a><a href="#exam">The exam</a><a href="#out">What is out</a><a href="#numbers">Equation numbers</a><a href="12-review.html">Monday review</a></nav>
+</div></header>
+
+<main>
+<h2 id="plan">The plan</h2>
+<table>
+<tr><th>Day</th><th>What</th></tr>
+<tr><td><b>Fri 4</b></td><td>Chapters 1–5: the triangle-mesh half (meshes, curvature, Laplace–Beltrami, simplification, k-D trees). Evening: redraw every Friday figure from memory.</td></tr>
+<tr><td><b>Sat 5</b></td><td>20 min: draw Friday's figures from memory. Then chapters 6–11: the points-and-volumes half (ICP, Delaunay, RBF, isosurfaces, reconstruction, skeletons). Evening: redraw Saturday's figures.</td></tr>
+<tr><td><b>Sun 6</b></td><td>Presentation day: we build your 5-minute whiteboard talk on the <b>Laplace–Beltrami / spectral exercise (weeks 10–11)</b> together, starting from chapter 3, and rehearse it with follow-up questions.</td></tr>
+<tr><td><b>Mon 7</b></td><td>Start with the <a href="12-review.html">one-page review</a> (how the topics connect, plus a random-question mock exam). Then buffer: catch up on anything unfinished, a mock exam (talk + random chapters), re-read the weakest one or two. Stop early.</td></tr>
+<tr><td><b>Tue 8</b></td><td>Exam morning: read your talk outline and the one-minute boxes. Nothing new.</td></tr>
+</table>
+
+<h2 id="chapters">Chapters</h2>
+<div class="days">
+<div class="day">
+  <h3>Friday</h3><p class="when">Triangle meshes · ≈ 3 h 55 min</p>
+  <div class="ch"><span class="n">1</span><a href="01-meshes.html">Polygonal meshes</a><span class="t">30 min</span><span class="bk">Book ch. 5: entities, operations, half-edge</span></div>
+  <div class="ch"><span class="n">2</span><a href="02-curvature.html">Discrete differential geometry</a><span class="t">55 min</span><span class="bk">Book ch. 9: normals, cotan formula, Gaussian and principal curvature</span></div>
+  <div class="ch"><span class="n">3</span><a href="03-laplace-beltrami.html">The Laplace–Beltrami operator</a><span class="t">70 min</span><span class="bk">Book ch. 10: smoothing, eigenvectors, heat kernel · your talk topic</span></div>
+  <div class="ch"><span class="n">4</span><a href="04-simplification.html">Simplifying and optimizing meshes</a><span class="t">50 min</span><span class="bk">Book ch. 13: edge collapse + QEM, edge flips, simulated annealing</span></div>
+  <div class="ch"><span class="n">5</span><a href="05-kd-tree.html">k-D trees and point location</a><span class="t">30 min</span><span class="bk">Book ch. 14.0–14.2</span></div>
+</div>
+<div class="day">
+  <h3>Saturday</h3><p class="when">Points and volumes · ≈ 4 h</p>
+  <div class="ch"><span class="n">6</span><a href="06-icp.html">Registration with ICP</a><span class="t">40 min</span><span class="bk">Book ch. 17: closest points, centroids + SVD rotation, extensions</span></div>
+  <div class="ch"><span class="n">7</span><a href="07-delaunay.html">Delaunay triangulation</a><span class="t">40 min</span><span class="bk">Book ch. 16: locally/globally Delaunay, in-circle test, flips</span></div>
+  <div class="ch"><span class="n">8</span><a href="08-rbf.html">Radial basis functions</a><span class="t">40 min</span><span class="bk">Book ch. 18: scattered-data interpolation, TPS vs Gaussian, regularization</span></div>
+  <div class="ch"><span class="n">9</span><a href="09-isosurfaces.html">Isosurface polygonization</a><span class="t">35 min</span><span class="bk">Book ch. 20: Marching Cubes, dual contouring</span></div>
+  <div class="ch"><span class="n">10</span><a href="10-reconstruction.html">Surface reconstruction from points</a><span class="t">45 min</span><span class="bk">Course note ch. 19: volumetric vs combinatorial, Poisson, BPA, normals</span></div>
+  <div class="ch"><span class="n">11</span><a href="11-skeletons.html">Medial axis and curve skeletons</a><span class="t">40 min</span><span class="bk">Book ch. 21: medial axis, Reeb graphs, local separators</span></div>
+</div>
+</div>
+<p class="tot">Times are for a first careful read including figures. Breaks not included: take 10 minutes every hour.</p>
+
+<h2 id="how">How to read a chapter</h2>
+<ol class="steps">
+  <li><b>Read the scope box first.</b> "On the exam" is the reading list in plain words. "Skip" is nearby material that is <i>not</i> examinable; don't spend time on it.</li>
+  <li><b>Read top to bottom once</b>, without stopping to memorise. Every formula is followed by what each symbol means; make sure you could say that sentence yourself.</li>
+  <li><b>Redraw each whiteboard figure on paper</b> while saying its <i>Say:</i> line out loud. The figures are deliberately simple enough to draw in under a minute.</li>
+  <li><b>Answer the questions out loud before opening them.</b> Examiners ask exactly this kind of "why" question.</li>
+  <li><b>Say the one-minute version</b> without looking. If you stall, that is the section to re-read.</li>
+  <li>Stuck on something? Ask me to explain it differently, draw another figure, or go deeper on one point.</li>
+</ol>
+
+<h2 id="exam">The exam, as explained at the last lecture</h2>
+<ul>
+  <li>Oral, at a whiteboard, <b>no slides</b> and no code: conceptual explanations, with the math and algorithms explained and drawn.</li>
+  <li>About 5 minutes on your chosen topic (yours: the Laplace–Beltrami / spectral exercise), then questions on <b>other topics from the 2026 annotated reading list</b>.</li>
+  <li>Exam days are 7–9 December; yours is Tuesday 8 December in the morning. Check room and time in the slot spreadsheet linked from the 6 Nov announcement on DTU Learn.</li>
+</ul>
+
+<h2 id="out">What is out (not on the 2026 reading list)</h2>
+<div class="scope" style="margin-top:12px">
+<div class="off"><h4>Whole topics you can skip</h4><ul>
+  <li>Book chapters 2–4 as such (linear algebra etc.). Only what a listed topic needs is explained inside that chapter (e.g. SVD for ICP).</li>
+  <li>Distance fields (book ch. 7) and mesh smoothing (ch. 11), except smoothing as covered by Laplace–Beltrami</li>
+  <li>Euler's formula / Euler–Poincaré</li>
+  <li>Geodesics, geodesic curvature, curves on surfaces</li>
+  <li>Mesh cleaning and outlier removal; visualization / Blender</li>
+</ul></div>
+<div class="off"><h4>Marked supplementary or "not curriculum"</h4><ul>
+  <li>Global registration (feature matching, RANSAC, learned methods)</li>
+  <li>Co3Ne and Rotation System Reconstruction (only Ball Pivoting counts)</li>
+  <li>The graph-theory appendix of the skeleton chapter</li>
+  <li>Functional maps (ch. 10), object-driven spatial indexes (ch. 14.3)</li>
+</ul></div>
+</div>
+
+<h2 id="numbers">Equation numbers: the reading list uses old ones</h2>
+<p>The annotated list was written for an older edition. The chapters here use the numbering of the current chapter PDFs in <code>course_site/book_chapters/</code>.</p>
+<div class="scroll"><table>
+<tr><th>Reading list says</th><th>Current chapter PDFs</th><th>What it is</th></tr>
+<tr><td>eq. 8.4</td><td>eq. 9.12</td><td>cotan formula for the mean curvature normal</td></tr>
+<tr><td>eq. 11.11 / 11.12</td><td>eq. 13.14 / 13.15</td><td>dihedral-angle and terrain flip energies</td></tr>
+<tr><td>eq. 15.1</td><td>eq. 17.1</td><td>ICP alignment objective</td></tr>
+<tr><td>§16.2.1</td><td>§18.2.1</td><td>RBF regularization</td></tr>
+<tr><td>eq. 18.5</td><td>eq. 20.5</td><td>projecting dual-contouring vertices onto the isosurface</td></tr>
+</table></div>
+<p class="src">Known mistakes in the material are flagged in red boxes inside each chapter. The two you must not repeat: the Delaunay triangulation <b>maximizes the minimum angle</b> (the book says it minimizes the maximum), and k-D tree search visits the other side only when the splitting plane is <b>closer</b> than the best distance so far (one 2026 slide says the opposite).</p>
+
+<div class="pager"><span></span><a href="01-meshes.html">Start: Polygonal meshes →</a></div>
+</main>
+</body>
+</html>
