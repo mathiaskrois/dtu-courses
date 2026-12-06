@@ -1,0 +1,1112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Your 5-minute talk · 02581</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Literata:opsz,wght@7..72,400;7..72,600&display=swap">
+<link rel="stylesheet" href="assets/reader.css?v=6">
+<script>window.MathJax={tex:{inlineMath:[['$','$']],displayMath:[['$$','$$']]},svg:{fontCache:'global'}};</script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.min.js"></script>
+<style>
+.rank td:first-child{font-weight:700;white-space:nowrap}
+.rank tr.pick td{background:var(--soft)}
+.badge{display:inline-block;font:700 12.5px/1 "Inter",system-ui,sans-serif;padding:5px 9px;border-radius:99px;background:var(--m-red-soft);color:var(--ink);vertical-align:middle;margin-left:8px}
+.board-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.wb.board svg:not(mjx-container svg){max-height:none;min-width:740px}
+.wb.bank svg:not(mjx-container svg){max-height:330px}
+svg text.fx{font:italic 16.5px "Literata",Georgia,serif;fill:var(--m-ink)}
+svg text.nt{font:13px "Inter",system-ui,sans-serif;fill:var(--muted)}
+svg text.hd{font:700 16px "Inter",system-ui,sans-serif;fill:var(--m-ink)}
+svg text.nm{font:700 14px "Inter",system-ui,sans-serif;fill:var(--wb)}
+svg text.tm{font:600 12.5px "Inter",system-ui,sans-serif;fill:var(--m-red)}
+svg .cb{fill:var(--m-blue)}
+.tl td:first-child{font:600 15px "Inter",system-ui,sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums}
+.tl td:nth-child(2){min-width:12em}
+.tl tr.now td{background:var(--m-blue-soft)}
+.tl tr.stop td{color:var(--muted);font-style:italic}
+.pc{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;margin:14px 0;font:15px/1.5 "Inter",system-ui,sans-serif}
+.pc>div{border:1px solid var(--rule);border-radius:12px;padding:10px 16px}
+.pc h4{margin:0 0 4px;font-size:15px}
+.pc ul{margin:0;padding-left:1.1em}
+.script p{margin:10px 0}
+.script .ts{font:600 13.5px "Inter",system-ui,sans-serif;color:var(--accent);margin-right:6px;font-variant-numeric:tabular-nums}
+.cut li{margin:6px 0}
+.bank-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:14px;margin:22px 0}
+@media(min-width:1000px){.bank-grid{margin-left:-70px;margin-right:-70px}}
+.bank-grid .wb{margin:0}
+.fb-tbl td:first-child,.fb-tbl td:last-child{font:600 14px "Inter",system-ui,sans-serif;white-space:nowrap;color:var(--muted)}
+.fb-tbl td:nth-child(2){min-width:15em}
+.cmp td,.cmp th{text-align:center}
+.cmp td:first-child,.cmp th:first-child,.cmp td:last-child,.cmp th:last-child{text-align:left}
+.go{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0}
+button.rh{font:600 15px "Inter",system-ui,sans-serif;padding:10px 16px;border-radius:10px;border:1px solid var(--accent);background:var(--soft);color:var(--ink);cursor:pointer;min-height:44px}
+button.rh:hover{background:var(--m-blue-soft)}
+#tbar{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--band);color:var(--band-ink);font:15px/1.4 "Inter",system-ui,sans-serif;padding:10px max(4vw,14px) calc(10px + env(safe-area-inset-bottom));display:none;box-shadow:0 -6px 24px rgba(0,0,0,.25)}
+#tbar.on{display:block}
+#tbar .row{max-width:1000px;margin:0 auto;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
+#tbar .clock{font:700 28px/1 "Inter",system-ui,sans-serif;font-variant-numeric:tabular-nums;min-width:3.2em}
+#tbar .now{flex:1 1 320px}
+#tbar .now b{display:block}
+#tbar .next{opacity:.75;font-size:13.5px}
+#tbar button{font:600 14px "Inter",system-ui,sans-serif;min-height:44px;min-width:44px;padding:8px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.1);color:var(--band-ink);cursor:pointer}
+#tbar.over{background:var(--m-red)}
+#tbar.over .clock::after{content:" · stop";font-size:16px}
+body.timing main{padding-bottom:140px}
+@media print{#tbar,.go{display:none}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="p"/></marker>
+<marker id="ahb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="pb"/></marker>
+<marker id="ahr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="pr"/></marker>
+<marker id="ahg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="pg"/></marker>
+</defs></svg>
+
+<div class="top"><a href="index.html">← 02581 exam reader</a><span>Sunday · the talk</span></div>
+<header class="hero"><div class="in">
+  <span class="chip">Sunday 6 Dec</span><span class="chip">Laplace–Beltrami exercise</span><span class="chip">5 layouts, ranked</span>
+  <h1>Your 5-minute talk</h1>
+  <p class="lead">Five minutes at a whiteboard holds about 500 spoken words, three drawings and five formulas. This page chooses what goes on the board, draws each figure the way you would draw it, and sets out five ways to tell the story, best first.</p>
+  <p class="meta">Built from <a href="03-laplace-beltrami.html" style="color:inherit">chapter 3</a> and your own week-10 notebook; every number below was checked against its saved output. Scope: only the 2026 reading list.</p>
+  <nav class="toc"><a href="#short"><span class="num">T.1</span> The short answer</a><a href="#hold"><span class="num">T.2</span> What 5 minutes hold</a><a href="#numbers"><span class="num">T.3</span> Your numbers</a><a href="#figs"><span class="num">T.4</span> Figure bank</a><a href="#formulas"><span class="num">T.5</span> Formula bank</a><a href="#L1"><span class="num">T.6</span> Layout 1</a><a href="#L2"><span class="num">T.7</span> Layout 2</a><a href="#L3"><span class="num">T.8</span> Layout 3</a><a href="#L4"><span class="num">T.9</span> Layout 4</a><a href="#L5"><span class="num">T.10</span> Layout 5</a><a href="#compare"><span class="num">T.11</span> Side by side</a><a href="#rehearse"><span class="num">T.12</span> Rehearse</a><a href="#after"><span class="num">T.13</span> Right after the talk</a></nav>
+</div></header>
+
+<main>
+<h2 id="short"><span class="num">T.1</span> The short answer</h2>
+<div class="scroll"><table class="rank">
+<tr><th>Rank</th><th>Layout</th><th>The story in one line</th><th>You draw</th></tr>
+<tr class="pick"><td>1 ★</td><td><a href="#L1">One matrix, one spectrum</a></td><td>Build $L$, find its vibration modes, and every method in the exercise becomes a gain per frequency.</td><td>1-ring · gain plot</td></tr>
+<tr><td>2</td><td><a href="#L2">The exercise in three acts</a></td><td>Build, smooth, spectrum: the order you did it in, with your bunny numbers.</td><td>1-ring · shrinking arc · spectrum bars</td></tr>
+<tr><td>3</td><td><a href="#L3">From a guitar string to a bunny</a></td><td>String modes in 1D; on a mesh the same idea needs cotan weights and gives a Fourier basis.</td><td>string modes · flat patch · spectrum bars</td></tr>
+<tr><td>4</td><td><a href="#L4">Follow the heat</a></td><td>One equation, $\partial u/\partial t=\Delta u$, gives smoothing, feature detection (ADF) and geodesic distance.</td><td>1-ring · fingertip vs flat · heat method</td></tr>
+<tr><td>5</td><td><a href="#L5">Why the triangle shape matters</a></td><td>Derive the cotan weights from the area gradient, then show what they buy in smoothing.</td><td>flat patch · one triangle · shrinking arc</td></tr>
+</table></div>
+<div class="key">
+<p><b>My pick: layout 1.</b> It makes one claim, which you say at the start and again at the end. The operator is on the board within 80 seconds, so being stopped early costs little. And its central drawing, the gain plot, answers before it is asked the question examiners most often put on this topic: why implicit smoothing is stable and explicit is not.</p>
+<p>If layout 1 feels forced or runs over when you rehearse it, take <b>layout 2</b>. It covers the same material with less abstraction, and you only have to remember what you did, in the order you did it.</p>
+</div>
+
+<h2 id="hold"><span class="num">T.2</span> What five minutes can hold</h2>
+<p>Think of the board as a five-minute budget. Drawing and writing eat about half of it, and you talk while you draw. Without drawing, people speak about 110–130 words a minute; with the pauses that drawing forces, a script of 380–500 words (formulas counted as they are spoken) fills the time. That leaves room for <b>three drawings</b> of 25–40 seconds each and <b>four to six formulas</b> of 8–15 seconds each. Any more and you will be stopped before you reach the end.</p>
+<ol>
+  <li><b>One sentence of thesis</b>, at 0:00 and again at the end. Examiners remember a claim, not a tour.</li>
+  <li><b>The operator goes up first.</b> If they stop you at 2:00 they have still seen $L$, its weights and what it means.</li>
+  <li><b>Narrate the strokes.</b> Say what you draw while you draw it: "vertex $i$, a neighbour $j$, the two angles opposite the edge". Silence at the board feels three times longer than it is.</li>
+  <li><b>Left to right, never erase.</b> The 1-ring stays up all five minutes; you will point back at it.</li>
+  <li><b>Write the sign convention once</b>, next to the eigen equation: $-L\mathbf e=\lambda\mathbf e$, $\lambda\ge0$. It heads off every sign tangle later.</li>
+  <li><b>Three of your own numbers, not ten.</b> They prove you ran it; a dozen numbers sound like reading out a log.</li>
+  <li><b>Leave doors open.</b> Say "shift-invert", "diagonally dominant" and "Fiedler vector" in passing. Each one invites a follow-up question you can answer (<a href="#after">T.13</a>).</li>
+</ol>
+<div class="scope">
+<div class="on"><h4>Openings that work (first 15 seconds)</h4><ul>
+  <li>"Images have a Fourier transform; meshes don't, because they have no grid. The week-10 exercise built the operator that gives them one."</li>
+  <li>"In the week-10 exercise I took a 3500-vertex bunny and used one matrix to smooth it, edit it by frequency, and measure distances on it."</li>
+  <li>"The simplest way to smooth a mesh is to average neighbours. On this flat patch that already goes wrong."</li></ul></div>
+<div class="off"><h4>Leave out of the talk (not on the 2026 list)</h4><ul>
+  <li>The finite-element derivation, stiffness and mass matrices</li>
+  <li>Boundary conditions (Neumann, Dirichlet)</li>
+  <li>Functional maps; Taubin and feature-preserving smoothing</li>
+  <li>If asked about any of them: one honest sentence, then back to the list.</li></ul></div>
+</div>
+
+<h2 id="numbers"><span class="num">T.3</span> Your numbers from the exercise</h2>
+<p>Read from the saved output of <code>exercises/week10/LaplaceBeltramiOperator-exercise.ipynb</code> (26 Nov). Pick three for the talk; keep the rest for questions.</p>
+<div class="scroll"><table>
+<tr><th>What</th><th>Value</th><th>Say it as</th></tr>
+<tr><td>Mesh</td><td><code>bunnygtest.obj</code>, closed, 3485 vertices</td><td>"a 3500-vertex bunny"</td></tr>
+<tr><td>Row sums of $L$</td><td>largest $|{\rm row\ sum}|$ = $1.7\cdot10^{-10}$</td><td>"rows sum to zero; I checked"</td></tr>
+<tr><td>Eigenvalues of $-L$ (symmetric)</td><td>$0,\ 54.3,\ 164.2,\ 168.4,\ 196.7,\dots$</td><td>"λ₀ is zero: the constant vector"</td></tr>
+<tr><td>Largest eigenvalue</td><td>$\lambda_{\max}\approx1.30\cdot10^{6}$</td><td>"about 1.3 million"</td></tr>
+<tr><td>Explicit limit</td><td>$2/\lambda_{\max}\approx1.5\cdot10^{-6}$</td><td>"explicit steps must stay below 1.5·10⁻⁶"</td></tr>
+<tr><td>Explicit run</td><td>$\delta=5\cdot10^{-8}$, 100 steps</td><td></td></tr>
+<tr><td>Implicit run</td><td>$\delta=5\cdot10^{-4}$, one solve: about 300× the explicit limit. Top mode × 1/650, Fiedler mode × 0.97</td><td>"one implicit step, 300 times the explicit limit"</td></tr>
+<tr><td>Low-pass</td><td>first ≈ 50 eigenvectors → smooth "blob" bunny</td><td>"50 modes give a blob"</td></tr>
+<tr><td>Boost</td><td>modes 50–199 × 4 → ears, head and feet stick out; modes 3000 and up × 5 → crinkly surface</td><td>"a caricature"</td></tr>
+<tr><td>Heat time</td><td>$t=k\,h^2$, mean edge $h\approx0.0048$, $k=30$ → $t\approx6.8\cdot10^{-4}$. With $k=1$ the far side was noise</td><td>"t = 30 h²"</td></tr>
+<tr><td>Distance check</td><td>$\sin(300\varphi)$ shows even rings; after the shift, $\varphi$ at the source ≈ 0.001 (the minimum fell on a neighbour)</td><td>"evenly spaced rings"</td></tr>
+</table></div>
+<p class="src">Two footnotes for questions, not for the talk. (1) Your notebook divides each row by the whole 1-ring area, as the slides do; the book divides by a third of it. So your $L$, its eigenvalues and step limits differ from the book's by a factor of 3, which changes no conclusion. (2) The reconstruction loop's last pass used 49 eigenvectors, so say "about 50".</p>
+
+<h2 id="figs"><span class="num">T.4</span> The figure bank</h2>
+<p>Every drawing any layout uses, as you would draw it: few strokes, black for structure, blue for the operator, red for the stroke that matters, green for "good". Times are estimates for drawing while talking; time yourself once. The layouts refer to these as F1–F9.</p>
+<div class="bank-grid">
+<figure class="wb bank"><svg viewBox="0 0 300 265" role="img" aria-label="A 1-ring around vertex i. The spoke from i to j is red; the two angles opposite that edge, alpha and beta, are marked at the far corners; the vertex area A_i is shaded.">
+<polygon points="204.0,118.0 201.0,89.7 172.6,75.6 148.4,60.9 125.0,74.7 100.0,88.0 100.0,116.2 100.1,143.4 125.1,157.8 149.0,174.0 173.4,162.2 201.6,147.4" class="fb"/>
+<polygon points="258.0,118.0 195.1,33.2 100.0,31.4 50.1,114.5 100.2,197.7 196.9,206.3" class="l"/>
+<g class="lt"><line x1="150" y1="118" x2="195.1" y2="33.2"/><line x1="150" y1="118" x2="100.0" y2="31.4"/><line x1="150" y1="118" x2="50.1" y2="114.5"/><line x1="150" y1="118" x2="100.2" y2="197.7"/><line x1="150" y1="118" x2="196.9" y2="206.3"/></g>
+<line x1="150" y1="118" x2="258" y2="118" class="lr"/>
+<path d="M185.7,50.9 A20,20 0 0,0 207.0,49.3" class="lb"/><path d="M187.5,188.6 A20,20 0 0,1 208.3,189.9" class="lb"/>
+<circle cx="150" cy="118" r="6" class="p"/><circle cx="258" cy="118" r="5" class="pr"/>
+<circle cx="195.1" cy="33.2" r="4.5" class="pgrey"/><circle cx="196.9" cy="206.3" r="4.5" class="pgrey"/>
+<text x="197.7" y="73.1" text-anchor="middle" class="b">α</text>
+<text x="198.9" y="176.4" text-anchor="middle" class="b">β</text>
+<text x="128" y="112" class="i">i</text>
+<text x="266" y="123" class="i">j</text>
+<text x="150" y="160" text-anchor="middle" class="b">Aᵢ</text>
+<text x="150" y="238" text-anchor="middle" class="h">wᵢⱼ = cot αᵢⱼ + cot βᵢⱼ</text>
+<text x="150" y="256" text-anchor="middle" class="s">α, β: the two angles opposite edge ij · shaded: Aᵢ</text>
+</svg>
+<figcaption><span class="num">F1</span> <b>The 1-ring with cotan weights · ≈ 35 s.</b> <b>Draw:</b> centre dot $i$, five or six neighbours, the ring; one spoke to $j$ in red; arcs for $\alpha$ and $\beta$ at the two far corners; shade a small patch round $i$ for $A_i$. <b>Say:</b> "Each edge counts by the two angles opposite it."</figcaption></figure>
+<figure class="wb bank"><svg viewBox="0 0 300 265" role="img" aria-label="A flat, lopsided 1-ring. The umbrella operator pulls the centre vertex sideways towards the neighbours' average; the cotan operator is zero here.">
+<polygon points="255.0,113.0 185.0,30.5 75.0,60.5 42.5,118.0 72.5,173.0 190.0,203.0" class="l"/>
+<g class="lt"><line x1="100" y1="118" x2="255.0" y2="113.0"/><line x1="100" y1="118" x2="185.0" y2="30.5"/><line x1="100" y1="118" x2="75.0" y2="60.5"/><line x1="100" y1="118" x2="42.5" y2="118.0"/><line x1="100" y1="118" x2="72.5" y2="173.0"/><line x1="100" y1="118" x2="190.0" y2="203.0"/></g>
+<circle cx="255.0" cy="113.0" r="4.5" class="pgrey"/><circle cx="185.0" cy="30.5" r="4.5" class="pgrey"/><circle cx="75.0" cy="60.5" r="4.5" class="pgrey"/><circle cx="42.5" cy="118.0" r="4.5" class="pgrey"/><circle cx="72.5" cy="173.0" r="4.5" class="pgrey"/><circle cx="190.0" cy="203.0" r="4.5" class="pgrey"/>
+<circle cx="136.7" cy="116.3" r="4" class="pb"/>
+<line x1="106" y1="118" x2="131.7" y2="116.6" class="lr" marker-end="url(#ahr)"/>
+<circle cx="100" cy="118" r="6" class="p"/>
+<text x="94" y="146" class="i">pᵢ</text>
+<text x="150" y="20" text-anchor="middle" class="h">A flat patch with uneven triangles</text>
+<text x="146" y="104" class="r">umbrella</text>
+<text x="150" y="238" text-anchor="middle" class="r">umbrella (equal weights): pᵢ slides</text>
+<text x="150" y="256" text-anchor="middle" class="b">cotan weights: Lpᵢ = 0, nothing moves</text>
+</svg>
+<figcaption><span class="num">F2</span> <b>Flat patch, umbrella vs cotan · ≈ 30 s.</b> <b>Draw:</b> a lopsided ring, the centre well off-centre, a red arrow from the centre to the neighbours' average. <b>Say:</b> "Flat, so nothing should move; the plain average still pulls it sideways. With cotan weights the pulls cancel." (Weights computed: they cancel exactly.)</figcaption></figure>
+</div>
+<figure class="wb bank wide"><svg viewBox="0 0 480 330" role="img" aria-label="Gain on one eigenmode per smoothing step against delta times lambda. Explicit, 1 minus delta lambda, is a straight line that falls below minus one after delta lambda equals 2. Implicit, 1 over 1 plus delta lambda, stays between 0 and 1. The exact heat gain e to the minus delta lambda lies between them.">
+<rect x="60" y="50" width="300" height="180" class="fg"/>
+<rect x="260" y="230" width="100" height="37.8" class="fr"/>
+<line x1="60" y1="50" x2="360" y2="50" class="lt d"/>
+<line x1="60" y1="230" x2="360" y2="230" class="lt d"/>
+<line x1="60" y1="140" x2="366" y2="140" class="lt"/>
+<line x1="60" y1="34" x2="60" y2="268" class="lt"/>
+<line x1="260" y1="34" x2="260" y2="268" class="lr d"/>
+<polyline points="60.0,50.0 65.0,54.4 70.0,58.6 75.0,62.5 80.0,66.3 85.0,69.9 90.0,73.3 95.0,76.6 100.0,79.7 105.0,82.6 110.0,85.4 115.0,88.1 120.0,90.6 125.0,93.0 130.0,95.3 135.0,97.5 140.0,99.6 145.0,101.5 150.0,103.4 155.0,105.2 160.0,106.9 165.0,108.5 170.0,110.0 175.0,111.5 180.0,112.9 185.0,114.2 190.0,115.5 195.0,116.7 200.0,117.8 205.0,118.9 210.0,119.9 215.0,120.9 220.0,121.8 225.0,122.7 230.0,123.6 235.0,124.4 240.0,125.1 245.0,125.8 250.0,126.5 255.0,127.2 260.0,127.8 265.0,128.4 270.0,129.0 275.0,129.5 280.0,130.0 285.0,130.5 290.0,131.0 295.0,131.4 300.0,131.8 305.0,132.2 310.0,132.6 315.0,133.0 320.0,133.3 325.0,133.6 330.0,134.0 335.0,134.2 340.0,134.5 345.0,134.8 350.0,135.0 355.0,135.3 360.0,135.5" class="lg d"/>
+<polyline points="60.0,50.0 260.0,230.0" class="l"/>
+<polyline points="260.0,230.0 300.0,266.0" class="lr" marker-end="url(#ahr)"/>
+<polyline points="60.0,50.0 65.0,54.3 70.0,58.2 75.0,61.7 80.0,65.0 85.0,68.0 90.0,70.8 95.0,73.3 100.0,75.7 105.0,77.9 110.0,80.0 115.0,81.9 120.0,83.8 125.0,85.5 130.0,87.1 135.0,88.6 140.0,90.0 145.0,91.4 150.0,92.6 155.0,93.8 160.0,95.0 165.0,96.1 170.0,97.1 175.0,98.1 180.0,99.1 185.0,100.0 190.0,100.9 195.0,101.7 200.0,102.5 205.0,103.3 210.0,104.0 215.0,104.7 220.0,105.4 225.0,106.0 230.0,106.7 235.0,107.3 240.0,107.9 245.0,108.4 250.0,109.0 255.0,109.5 260.0,110.0 265.0,110.5 270.0,111.0 275.0,111.4 280.0,111.9 285.0,112.3 290.0,112.7 295.0,113.1 300.0,113.5 305.0,113.9 310.0,114.3 315.0,114.6 320.0,115.0 325.0,115.3 330.0,115.7 335.0,116.0 340.0,116.3 345.0,116.6 350.0,116.9 355.0,117.2 360.0,117.5" class="lb"/>
+<text x="366" y="109.5" class="b">implicit</text>
+<text x="366" y="124.5" class="b">1/(1+δλ)</text>
+<text x="366" y="162.0" class="g">exact heat</text>
+<text x="366" y="177.0" class="g">e<tspan dy="-5" font-size="10">−δλ</tspan><tspan dy="5">&#8203;</tspan></text>
+<text x="75" y="190">explicit 1 − δλ</text>
+<text x="302" y="252" class="r">blows up</text>
+<text x="265" y="43" class="r">δλ = 2</text>
+<text x="75" y="221" class="g">safe band |gain| ≤ 1</text>
+<text x="52" y="55" text-anchor="end">1</text>
+<text x="52" y="145" text-anchor="end">0</text>
+<text x="52" y="235" text-anchor="end">−1</text>
+<text x="60" y="286" text-anchor="middle" class="s">0</text><text x="160" y="286" text-anchor="middle" class="s">1</text><text x="260" y="286" text-anchor="middle" class="s">2</text><text x="360" y="286" text-anchor="middle" class="s">3</text>
+<text x="210.0" y="308" text-anchor="middle">δλ   (higher frequency →)</text>
+<text x="22" y="140" text-anchor="middle" transform="rotate(-90 22 140)">gain on mode k</text>
+</svg>
+<figcaption><span class="num">F3</span> <b>The gain plot · ≈ 40 s.</b> <b>Draw:</b> horizontal axis δλ from 0 to 3; lines at gain 1, 0, −1; a straight line from 1 down to −1 at δλ = 2 (red beyond); a blue curve from 1 that flattens towards 0; dashed green between them for $e^{-\delta\lambda}$. <b>Say:</b> "Each mode is multiplied by its gain every step. Explicit leaves the safe band for the high frequencies; implicit never does; both imitate the exact heat gain." (Curves plotted from their formulas.)</figcaption></figure>
+<div class="bank-grid">
+<figure class="wb bank"><svg viewBox="0 0 320 205" role="img" aria-label="Spectrum bar chart: coefficient size by mode, falling to the right. A red cut at mode 50 marks low-pass filtering; a blue bracket over modes 50 to 200 marks a boost by four.">
+<rect x="30" y="45.0" width="10" height="120.0" class="pgrey"/>
+<rect x="43" y="59.8" width="10" height="105.2" class="pgrey"/>
+<rect x="56" y="87.1" width="10" height="77.9" class="pgrey"/>
+<rect x="69" y="115.0" width="10" height="50.0" class="pgrey"/>
+<rect x="82" y="120.4" width="10" height="44.6" class="pgrey"/>
+<rect x="95" y="115.2" width="10" height="49.8" class="pgrey"/>
+<rect x="108" y="134.6" width="10" height="30.4" class="pgrey"/>
+<rect x="121" y="125.4" width="10" height="39.6" class="pgrey"/>
+<rect x="134" y="129.0" width="10" height="36.0" class="pgrey"/>
+<rect x="147" y="135.6" width="10" height="29.4" class="pgrey"/>
+<rect x="160" y="139.3" width="10" height="25.7" class="pgrey"/>
+<rect x="173" y="141.1" width="10" height="23.9" class="pgrey"/>
+<rect x="186" y="142.5" width="10" height="22.5" class="pgrey"/>
+<rect x="199" y="142.0" width="10" height="23.0" class="pgrey"/>
+<rect x="212" y="142.5" width="10" height="22.5" class="pgrey"/>
+<rect x="225" y="143.1" width="10" height="21.9" class="pgrey"/>
+<rect x="238" y="140.7" width="10" height="24.3" class="pgrey"/>
+<rect x="251" y="143.1" width="10" height="21.9" class="pgrey"/>
+<rect x="264" y="145.0" width="10" height="20.0" class="pgrey"/>
+<rect x="277" y="143.4" width="10" height="21.6" class="pgrey"/>
+<line x1="24" y1="165" x2="292" y2="165" class="l"/>
+<line x1="106.5" y1="28" x2="106.5" y2="169" class="lr d"/>
+<text x="102.5" y="40" text-anchor="end" class="r">low-pass:</text>
+<text x="111.5" y="40" class="r">×0 →</text>
+<polyline points="107.5,105 107.5,99 184.5,99 184.5,105" class="lb"/>
+<text x="146" y="93" text-anchor="middle" class="b">or boost ×4</text>
+<text x="35" y="182" text-anchor="middle" class="s">0</text>
+<text x="106.5" y="182" text-anchor="middle" class="s">50</text>
+<text x="184.5" y="182" text-anchor="middle" class="s">200</text>
+<text x="285" y="182" text-anchor="middle" class="s">n</text>
+<text x="160" y="199" text-anchor="middle" class="s">|p̂ₖ| by mode k (higher λ, higher frequency →)</text>
+<text x="160" y="14" text-anchor="middle" class="h">p̂ = Eᵀp : edit the spectrum</text>
+</svg>
+<figcaption><span class="num">F4</span> <b>The spectrum bars · ≈ 20 s.</b> <b>Draw:</b> bars falling from left to right; a red dashed cut at 50; a blue bracket over 50–200. <b>Say:</b> "Project the shape on the modes, edit the coefficients, project back: zero the right side to smooth, scale a band up to exaggerate."</figcaption></figure>
+<figure class="wb bank"><svg viewBox="0 0 300 190" role="img" aria-label="Three modes of a string clamped at both ends, with one, two and three humps and eigenvalues 1, 4 and 9.">
+<line x1="30" y1="42" x2="210" y2="42" class="lt d"/>
+<polyline points="30.0,42.0 33.0,41.1 36.0,40.1 39.0,39.2 42.0,38.3 45.0,37.3 48.0,36.4 51.0,35.5 54.0,34.7 57.0,33.8 60.0,33.0 63.0,32.2 66.0,31.4 69.0,30.7 72.0,30.0 75.0,29.3 78.0,28.6 81.0,28.0 84.0,27.4 87.0,26.9 90.0,26.4 93.0,26.0 96.0,25.6 99.0,25.2 102.0,24.9 105.0,24.6 108.0,24.4 111.0,24.2 114.0,24.1 117.0,24.0 120.0,24.0 123.0,24.0 126.0,24.1 129.0,24.2 132.0,24.4 135.0,24.6 138.0,24.9 141.0,25.2 144.0,25.6 147.0,26.0 150.0,26.4 153.0,26.9 156.0,27.4 159.0,28.0 162.0,28.6 165.0,29.3 168.0,30.0 171.0,30.7 174.0,31.4 177.0,32.2 180.0,33.0 183.0,33.8 186.0,34.7 189.0,35.5 192.0,36.4 195.0,37.3 198.0,38.3 201.0,39.2 204.0,40.1 207.0,41.1 210.0,42.0" class="lb"/>
+<circle cx="30" cy="42" r="4" class="p"/><circle cx="210" cy="42" r="4" class="p"/>
+<text x="226" y="47" class="b">λ = 1</text>
+<line x1="30" y1="94" x2="210" y2="94" class="lt d"/>
+<polyline points="30.0,94.0 33.0,92.1 36.0,90.3 39.0,88.4 42.0,86.7 45.0,85.0 48.0,83.4 51.0,82.0 54.0,80.6 57.0,79.4 60.0,78.4 63.0,77.6 66.0,76.9 69.0,76.4 72.0,76.1 75.0,76.0 78.0,76.1 81.0,76.4 84.0,76.9 87.0,77.6 90.0,78.4 93.0,79.4 96.0,80.6 99.0,82.0 102.0,83.4 105.0,85.0 108.0,86.7 111.0,88.4 114.0,90.3 117.0,92.1 120.0,94.0 123.0,95.9 126.0,97.7 129.0,99.6 132.0,101.3 135.0,103.0 138.0,104.6 141.0,106.0 144.0,107.4 147.0,108.6 150.0,109.6 153.0,110.4 156.0,111.1 159.0,111.6 162.0,111.9 165.0,112.0 168.0,111.9 171.0,111.6 174.0,111.1 177.0,110.4 180.0,109.6 183.0,108.6 186.0,107.4 189.0,106.0 192.0,104.6 195.0,103.0 198.0,101.3 201.0,99.6 204.0,97.7 207.0,95.9 210.0,94.0" class="lb"/>
+<circle cx="30" cy="94" r="4" class="p"/><circle cx="210" cy="94" r="4" class="p"/>
+<text x="226" y="99" class="b">λ = 4</text>
+<line x1="30" y1="146" x2="210" y2="146" class="lt d"/>
+<polyline points="30.0,146.0 33.0,143.2 36.0,140.4 39.0,137.8 42.0,135.4 45.0,133.3 48.0,131.4 51.0,130.0 54.0,128.9 57.0,128.2 60.0,128.0 63.0,128.2 66.0,128.9 69.0,130.0 72.0,131.4 75.0,133.3 78.0,135.4 81.0,137.8 84.0,140.4 87.0,143.2 90.0,146.0 93.0,148.8 96.0,151.6 99.0,154.2 102.0,156.6 105.0,158.7 108.0,160.6 111.0,162.0 114.0,163.1 117.0,163.8 120.0,164.0 123.0,163.8 126.0,163.1 129.0,162.0 132.0,160.6 135.0,158.7 138.0,156.6 141.0,154.2 144.0,151.6 147.0,148.8 150.0,146.0 153.0,143.2 156.0,140.4 159.0,137.8 162.0,135.4 165.0,133.3 168.0,131.4 171.0,130.0 174.0,128.9 177.0,128.2 180.0,128.0 183.0,128.2 186.0,128.9 189.0,130.0 192.0,131.4 195.0,133.3 198.0,135.4 201.0,137.8 204.0,140.4 207.0,143.2 210.0,146.0" class="lb"/>
+<circle cx="30" cy="146" r="4" class="p"/><circle cx="210" cy="146" r="4" class="p"/>
+<text x="226" y="151" class="b">λ = 9</text>
+<text x="30" y="190" class="s">string clamped at both ends: −(sin nx)″ = n² sin nx</text>
+</svg>
+<figcaption><span class="num">F5</span> <b>String modes · ≈ 20 s.</b> <b>Draw:</b> three strings between two dots, with one, two and three humps; write λ = 1, 4, 9. <b>Say:</b> "More humps, larger eigenvalue: eigenvalue is frequency."</figcaption></figure>
+</div>
+<figure class="wb bank wide"><svg viewBox="0 0 590 212" role="img" aria-label="The heat method in three panels: unevenly spaced heat rings around a source, unit arrows pointing away from it, and evenly spaced distance stripes.">
+<rect x="10" y="25" width="160" height="160" rx="10" class="lt"/>
+<rect x="215" y="25" width="160" height="160" rx="10" class="lt"/>
+<rect x="420" y="25" width="160" height="160" rx="10" class="lt"/>
+<circle cx="90" cy="105" r="72.8" class="lb" style="stroke-width:1.4"/>
+<circle cx="90" cy="105" r="52.7" class="lb" style="stroke-width:1.4"/>
+<circle cx="90" cy="105" r="40.0" class="lb" style="stroke-width:1.4"/>
+<circle cx="90" cy="105" r="28.7" class="lb" style="stroke-width:1.4"/>
+<circle cx="90" cy="105" r="15.6" class="lb" style="stroke-width:1.4"/>
+<line x1="317.0" y1="105.0" x2="334.0" y2="105.0" class="lb" style="stroke-width:1.8" marker-end="url(#ahb)"/>
+<line x1="310.6" y1="120.6" x2="322.6" y2="132.6" class="lb" style="stroke-width:1.8" marker-end="url(#ahb)"/>
+<line x1="295.0" y1="127.0" x2="295.0" y2="144.0" class="lb" style="stroke-width:1.8" marker-end="url(#ahb)"/>
+<line x1="279.4" y1="120.6" x2="267.4" y2="132.6" class="lb" style="stroke-width:1.8" marker-end="url(#ahb)"/>
+<line x1="273.0" y1="105.0" x2="256.0" y2="105.0" class="lb" style="stroke-width:1.8" marker-end="url(#ahb)"/>
+<line x1="279.4" y1="89.4" x2="267.4" y2="77.4" class="lb" style="stroke-width:1.8" marker-end="url(#ahb)"/>
+<line x1="295.0" y1="83.0" x2="295.0" y2="66.0" class="lb" style="stroke-width:1.8" marker-end="url(#ahb)"/>
+<line x1="310.6" y1="89.4" x2="322.6" y2="77.4" class="lb" style="stroke-width:1.8" marker-end="url(#ahb)"/>
+<line x1="343.3" y1="117.9" x2="359.7" y2="122.3" class="lb" style="stroke-width:1.8" marker-end="url(#ahb)"/>
+<line x1="330.4" y1="140.4" x2="342.4" y2="152.4" class="lb" style="stroke-width:1.8" marker-end="url(#ahb)"/>
+<line x1="307.9" y1="153.3" x2="312.3" y2="169.7" class="lb" style="stroke-width:1.8" marker-end="url(#ahb)"/>
+<line x1="282.1" y1="153.3" x2="277.7" y2="169.7" class="lb" style="stroke-width:1.8" marker-end="url(#ahb)"/>
+<line x1="259.6" y1="140.4" x2="247.6" y2="152.4" class="lb" style="stroke-width:1.8" marker-end="url(#ahb)"/>
+<line x1="246.7" y1="117.9" x2="230.3" y2="122.3" class="lb" style="stroke-width:1.8" marker-end="url(#ahb)"/>
+<line x1="246.7" y1="92.1" x2="230.3" y2="87.7" class="lb" style="stroke-width:1.8" marker-end="url(#ahb)"/>
+<line x1="259.6" y1="69.6" x2="247.6" y2="57.6" class="lb" style="stroke-width:1.8" marker-end="url(#ahb)"/>
+<line x1="282.1" y1="56.7" x2="277.7" y2="40.3" class="lb" style="stroke-width:1.8" marker-end="url(#ahb)"/>
+<line x1="307.9" y1="56.7" x2="312.3" y2="40.3" class="lb" style="stroke-width:1.8" marker-end="url(#ahb)"/>
+<line x1="330.4" y1="69.6" x2="342.4" y2="57.6" class="lb" style="stroke-width:1.8" marker-end="url(#ahb)"/>
+<line x1="343.3" y1="92.1" x2="359.7" y2="87.7" class="lb" style="stroke-width:1.8" marker-end="url(#ahb)"/>
+<circle cx="500" cy="105" r="72" class="fb"/>
+<circle cx="500" cy="105" r="60" class="fw"/>
+<circle cx="500" cy="105" r="48" class="fb"/>
+<circle cx="500" cy="105" r="36" class="fw"/>
+<circle cx="500" cy="105" r="24" class="fb"/>
+<circle cx="500" cy="105" r="12" class="fw"/>
+<circle cx="90" cy="105" r="5" class="pr"/>
+<circle cx="295" cy="105" r="5" class="pr"/>
+<circle cx="500" cy="105" r="5" class="pr"/>
+<text x="97" y="99" class="r">s</text>
+<line x1="174" y1="105" x2="211" y2="105" class="l" marker-end="url(#ah)"/>
+<line x1="379" y1="105" x2="416" y2="105" class="l" marker-end="url(#ah)"/>
+<text x="90" y="16" text-anchor="middle" class="h">① heat u, short time t</text>
+<text x="295" y="16" text-anchor="middle" class="h">② X = −∇u / |∇u|</text>
+<text x="500" y="16" text-anchor="middle" class="h">③ solve Lφ = ∇·X</text>
+<text x="90" y="204" text-anchor="middle" class="s">rings unevenly spaced</text>
+<text x="295" y="204" text-anchor="middle" class="s">unit arrows, away from s</text>
+<text x="500" y="204" text-anchor="middle" class="s">even stripes: a distance</text>
+</svg>
+<figcaption><span class="num">F6</span> <b>The heat method in three panels · ≈ 45 s.</b> <b>Draw:</b> three squares, each with a red source. (1) circles, spaced unevenly; (2) short equal arrows pointing out; (3) evenly spaced stripes. <b>Say:</b> "Heat gets the direction right but not the size. Normalise, then one Poisson solve rebuilds a function with exactly that gradient: the distance." (Panel 1 uses the level radii of a flat-patch heat kernel.)</figcaption></figure>
+<div class="bank-grid">
+<figure class="wb bank"><svg viewBox="0 0 300 195" role="img" aria-label="A convex arc of vertices. The outward normal points up and L p points inward, so the flow moves the arc to a smaller, smoother dashed arc.">
+<polyline points="22.8,130.5 28.6,121.8 35.1,113.6 42.1,105.8 49.6,98.5 57.7,91.8 66.1,85.6 75.0,80.1 84.2,75.2 93.8,70.9 103.6,67.3 113.7,64.5 124.0,62.3 134.3,60.8 144.8,60.1 155.2,60.1 165.7,60.8 176.0,62.3 186.3,64.5 196.4,67.3 206.2,70.9 215.8,75.2 225.0,80.1 233.9,85.6 242.3,91.8 250.4,98.5 257.9,105.8 264.9,113.6 271.4,121.8 277.2,130.5" class="lt"/>
+<polyline points="54.7,155.0 58.8,148.5 63.3,142.3 68.3,136.4 73.6,130.9 79.3,125.7 85.3,121.0 91.7,116.7 98.4,112.9 105.3,109.5 112.4,106.6 119.7,104.3 127.1,102.4 134.7,101.1 142.3,100.3 150.0,100.0 157.7,100.3 165.3,101.1 172.9,102.4 180.3,104.3 187.6,106.6 194.7,109.5 201.6,112.9 208.3,116.7 214.7,121.0 220.7,125.7 226.4,130.9 231.7,136.4 236.7,142.3 241.2,148.5 245.3,155.0" class="lg d"/>
+<polyline points="35.1,113.6 86.6,74.1 150.0,60.0 213.4,74.1 264.9,113.6" class="l"/>
+<circle cx="35.1" cy="113.6" r="4.5" class="pgrey"/><circle cx="86.6" cy="74.1" r="4.5" class="pgrey"/><circle cx="213.4" cy="74.1" r="4.5" class="pgrey"/><circle cx="264.9" cy="113.6" r="4.5" class="pgrey"/>
+<line x1="150" y1="54" x2="150" y2="24" class="l" marker-end="url(#ah)"/>
+<line x1="150" y1="66" x2="150" y2="99" class="lb" marker-end="url(#ahb)"/>
+<circle cx="150" cy="60" r="6" class="p"/>
+<text x="158" y="36" class="i">n</text>
+<text x="157" y="90" class="b">Lpᵢ</text>
+<text x="150" y="132" text-anchor="middle" class="g">smaller, smoother</text>
+<text x="150" y="14" text-anchor="middle" class="h">Convex: Lp = −2H n points inward</text>
+<text x="150" y="186" text-anchor="middle" class="s">flow dp/dt = Lp: bumps flatten, the shape shrinks</text>
+</svg>
+<figcaption><span class="num">F7</span> <b>Mean curvature flow · ≈ 20 s.</b> <b>Draw:</b> a convex arc through a few vertices; the normal up; a blue arrow down labelled $L\mathbf p_i$; a dashed smaller arc. <b>Say:</b> "$L\mathbf p$ points into a convex shape, so smoothing flattens bumps and shrinks the whole object."</figcaption></figure>
+<figure class="wb bank"><svg viewBox="0 0 300 255" role="img" aria-label="One triangle with corner p_i. Sliding p_i parallel to the opposite edge keeps the area, so the area gradient is perpendicular to that edge, with length half the edge.">
+<polygon points="150.0,70.0 35.0,200.0 268.0,186.0" class="l"/>
+<line x1="35" y1="200" x2="268" y2="186" class="lr"/>
+<line x1="55.2" y1="75.7" x2="244.8" y2="64.3" class="lt d"/>
+<line x1="150" y1="70" x2="157.4" y2="192.6" class="lt d"/>
+<polyline points="148.4,193.2 147.8,184.2 156.8,183.7" class="lt"/>
+<line x1="150" y1="64" x2="147.2" y2="24.1" class="lb" marker-end="url(#ahb)"/>
+<circle cx="150" cy="70" r="6" class="p"/><circle cx="35" cy="200" r="4.5" class="pgrey"/><circle cx="268" cy="186" r="4.5" class="pgrey"/>
+<text x="157" y="36" class="b">∇A, length ½|b|</text>
+<text x="124" y="62" class="i">pᵢ</text>
+<text x="162" y="136" class="i">h</text>
+<text x="14" y="96" class="s">slide parallel:</text><text x="14" y="110" class="s">area unchanged</text>
+<text x="152" y="217" text-anchor="middle" class="r">base b (edge opposite pᵢ)</text>
+<text x="150" y="245" text-anchor="middle" class="s">area = ½·b·h, so only the height h matters</text>
+</svg>
+<figcaption><span class="num">F8</span> <b>Area gradient of one triangle · ≈ 20 s.</b> <b>Draw:</b> a triangle, its base in red, a dashed line through $\mathbf p_i$ parallel to the base, the blue arrow at $\mathbf p_i$ perpendicular to the base. <b>Say:</b> "Sliding parallel keeps the area; only the height counts. Written with angles, that is the cotangent weights."</figcaption></figure>
+</div>
+<figure class="wb bank"><svg viewBox="0 0 300 245" role="img" aria-label="Auto diffusion function: on a flat patch the ring at distance d round the point is long and heat leaks away; at a fingertip the ring is short and heat stays, so the ADF is high.">
+<text x="150" y="16" text-anchor="middle" class="h">ADF: heat still at x after time t</text>
+<polygon points="12,180 132,180 166,124 46,124" class="l"/>
+<ellipse cx="89" cy="152" rx="46" ry="16" class="lb"/>
+<line x1="89" y1="152" x2="131" y2="152" class="lt" marker-end="url(#ah)"/>
+<text x="110" y="147" text-anchor="middle" class="s">d</text>
+<circle cx="89" cy="152" r="5" class="pr"/>
+<path d="M205,205 L205,82 A30,30 0 0,1 265,82 L265,205" class="l"/>
+<path d="M205,110 A30,8 0 0,1 265,110" class="lb d"/>
+<path d="M205,110 A30,8 0 0,0 265,110" class="lb"/>
+<circle cx="235" cy="52" r="5" class="pr"/>
+<text x="244" y="44" class="i">x</text>
+<text x="80" y="200" text-anchor="middle" class="s">flat: exit ring 2πd, long</text>
+<text x="80" y="215" text-anchor="middle" class="b">heat leaks away: ADF low</text>
+<text x="226" y="222" text-anchor="middle" class="s">tip: exit ring short</text>
+<text x="226" y="237" text-anchor="middle" class="r">heat stays: ADF high</text>
+</svg>
+<figcaption><span class="num">F9</span> <b>ADF: fingertip vs flat · ≈ 25 s.</b> <b>Draw:</b> left, a flat patch (a parallelogram) with a dot and a ring round it; right, a finger with a dot at the tip and a short ring round the finger below it. <b>Say:</b> "Heat leaving $x$ has to cross the ring at distance $d$. On a flat patch it is long, at a tip it is short, so at the tip the heat stays: the ADF is high on protrusions."</figcaption></figure>
+
+<h2 id="formulas"><span class="num">T.5</span> The formula bank</h2>
+<p>What you write, what you say while writing it, and roughly how long it takes. Every layout uses a subset; E1 is in all of them.</p>
+<div class="scroll"><table class="fb-tbl">
+<tr><th>#</th><th>On the board</th><th>Say</th><th>≈ s</th></tr>
+<tr><td>E1</td><td>$(L\mathbf f)_i=\dfrac{1}{2A_i}\sum_{j\in N_i}(\cot\alpha_{ij}+\cot\beta_{ij})(f_j-f_i)$</td><td>"weighted average of my neighbours minus me, per unit area"</td><td>15</td></tr>
+<tr><td>E2</td><td>$L\mathbf p=-2H\mathbf n$</td><td>"on the positions it is the mean curvature normal; it points into a convex shape"</td><td>5</td></tr>
+<tr><td>E3</td><td>$-L\mathbf e_k=\lambda_k\mathbf e_k,\quad 0=\lambda_0\le\lambda_1\le\dots$</td><td>"vibration modes; $\lambda$ is the frequency"</td><td>8</td></tr>
+<tr><td>E4</td><td>$\hat{\mathbf p}=E^T\mathbf p,\qquad \mathbf p=E\,\hat{\mathbf p}$</td><td>"the Fourier transform of the shape, and back"</td><td>8</td></tr>
+<tr><td>E5</td><td>explicit $\ \mathbf p\leftarrow(I+\delta L)\mathbf p$, gain $1-\delta\lambda$</td><td>"one matrix–vector product"</td><td>10</td></tr>
+<tr><td>E6</td><td>implicit $\ (I-\delta L)\,\mathbf p'=\mathbf p$, gain $\dfrac{1}{1+\delta\lambda}$</td><td>"one sparse solve"</td><td>10</td></tr>
+<tr><td>E7</td><td>$\delta&lt;2/\lambda_{\max},\quad \lambda_{\max}\sim 1/h^2$</td><td>"halve the edges, quarter the step"</td><td>6</td></tr>
+<tr><td>E8</td><td>$u(t,x,y)=\sum_i e^{-t\lambda_i}\,e_{i,x}\,e_{i,y}$</td><td>"each mode decays on its own"</td><td>12</td></tr>
+<tr><td>E9</td><td>① $u$ &nbsp; ② $X=-\nabla u/|\nabla u|$ &nbsp; ③ $L\varphi=\nabla\cdot X$</td><td>"direction from heat, unit length, then integrate"</td><td>20</td></tr>
+<tr><td>E10</td><td>$\mathrm{ADF}_t(x)=\sum_i e^{-t\lambda_i/\lambda_1}\,e_{i,x}^2$</td><td>"heat still at $x$; dividing by $\lambda_1$ makes it scale-free"</td><td>10</td></tr>
+<tr><td>E11</td><td>$(Lf)_i=(f_{i-1}-2f_i+f_{i+1})/h^2$</td><td>"1D: average of my two neighbours minus me"</td><td>10</td></tr>
+<tr><td>E12</td><td>$2H\mathbf n=\lim_{A\to0}\nabla A/A$</td><td>"mean curvature normal = how fast area grows"</td><td>8</td></tr>
+<tr><td>E13</td><td>$\cot\alpha+\cot\beta\ge0\iff\alpha+\beta\le\pi$</td><td>"non-negative weights = a Delaunay edge"</td><td>8</td></tr>
+</table></div>
+<div class="warn"><b>Three things not to write.</b> (1) $\Delta\mathbf p=-H\mathbf n$: the book's eq. 10.43 drops the 2; it is $-2H\mathbf n$. (2) Smoothing gains with $\lambda$ of $L$ itself: once you have written $-L\mathbf e=\lambda\mathbf e$, every gain uses $\lambda\ge0$, so implicit is $1/(1+\delta\lambda)$, never $1/(1-\delta\lambda)$. (3) "Small $t$ gives the Fiedler-like ADF": the book's p. 200 swaps it; large $t$ keeps only the first modes.</div>
+
+<!-- ============================================================ LAYOUT 1 -->
+<h2 id="L1"><span class="num">T.6</span> Layout 1 · One matrix, one spectrum<span class="badge">★ first choice</span></h2>
+<p><b>Pitch.</b> Everything the exercise did is one sparse matrix and its eigenvectors. Build $L$, call its eigenvectors the mesh's vibration modes, and every method becomes a <i>gain</i> on each mode: explicit and implicit smoothing, spectral low-pass and boost, and heat diffusion. Heat then leads to the geodesic distance.</p>
+<div class="key"><p><b>Thesis (say it at 0:00 and 4:30):</b> "It is all one matrix and its eigenvectors: every method multiplies each frequency by a gain."</p></div>
+<figure class="wb wide board"><div class="board-wrap"><svg viewBox="0 0 1000 600" role="img" aria-label="Board plan for layout 1, one matrix, one spectrum. Title line across the top. Left: the 1-ring with the cotan formula, and below it a box of bunny numbers. Middle: the eigen equation, two string modes and the transform, then the three heat-method steps with even rings. Right: the gain plot with the explicit and implicit updates, then four closing lines.">
+<rect x="3" y="3" width="994" height="594" rx="12" class="lt" style="stroke-width:1.6"/>
+<circle cx="26" cy="30" r="13" class="p"/><text x="26" y="35" text-anchor="middle" class="nm">0</text><text x="45" y="35" class="tm">0:00</text>
+<text x="95" y="36" class="fx" style="font-size:18px">one matrix L → its modes → every method is a <tspan class="cb">gain g(λ)</tspan></text>
+<circle cx="26" cy="75" r="13" class="p"/><text x="26" y="80" text-anchor="middle" class="nm">1</text><text x="45" y="80" class="tm">0:20</text>
+<g transform="translate(25 62) scale(0.95)">
+<polygon points="204.0,118.0 201.0,89.7 172.6,75.6 148.4,60.9 125.0,74.7 100.0,88.0 100.0,116.2 100.1,143.4 125.1,157.8 149.0,174.0 173.4,162.2 201.6,147.4" class="fb"/>
+<polygon points="258.0,118.0 195.1,33.2 100.0,31.4 50.1,114.5 100.2,197.7 196.9,206.3" class="l"/>
+<g class="lt"><line x1="150" y1="118" x2="195.1" y2="33.2"/><line x1="150" y1="118" x2="100.0" y2="31.4"/><line x1="150" y1="118" x2="50.1" y2="114.5"/><line x1="150" y1="118" x2="100.2" y2="197.7"/><line x1="150" y1="118" x2="196.9" y2="206.3"/></g>
+<line x1="150" y1="118" x2="258" y2="118" class="lr"/>
+<path d="M185.7,50.9 A20,20 0 0,0 207.0,49.3" class="lb"/><path d="M187.5,188.6 A20,20 0 0,1 208.3,189.9" class="lb"/>
+<circle cx="150" cy="118" r="6" class="p"/><circle cx="258" cy="118" r="5" class="pr"/>
+<circle cx="195.1" cy="33.2" r="4.5" class="pgrey"/><circle cx="196.9" cy="206.3" r="4.5" class="pgrey"/>
+<text x="197.7" y="73.1" text-anchor="middle" class="b">α</text>
+<text x="198.9" y="176.4" text-anchor="middle" class="b">β</text>
+<text x="128" y="112" class="i">i</text>
+<text x="266" y="123" class="i">j</text>
+<text x="150" y="160" text-anchor="middle" class="b">Aᵢ</text>
+</g>
+<text x="22" y="302" class="fx" style="font-size:16px">(Lf)<tspan dy="4" font-size="11.5">i</tspan><tspan dy="-4">&#8203;</tspan> = 1/(2A<tspan dy="4" font-size="11.5">i</tspan><tspan dy="-4">&#8203;</tspan>) Σ<tspan dy="4" font-size="11.5">j</tspan><tspan dy="-4">&#8203;</tspan> (cot α<tspan dy="4" font-size="11.5">ij</tspan><tspan dy="-4">&#8203;</tspan> + cot β<tspan dy="4" font-size="11.5">ij</tspan><tspan dy="-4">&#8203;</tspan>)(f<tspan dy="4" font-size="11.5">j</tspan><tspan dy="-4">&#8203;</tspan> − f<tspan dy="4" font-size="11.5">i</tspan><tspan dy="-4">&#8203;</tspan>)</text>
+<text x="22" y="327" class="nt">umbrella: equal weights, so even a flat patch moves</text>
+<text x="22" y="357" class="fx">L p = −2H n : mean curvature normal</text>
+<circle cx="376" cy="75" r="13" class="p"/><text x="376" y="80" text-anchor="middle" class="nm">2</text><text x="395" y="80" class="tm">1:20</text>
+<text x="372" y="112" class="fx">−L e<tspan dy="4" font-size="11.5">k</tspan><tspan dy="-4">&#8203;</tspan> = λ<tspan dy="4" font-size="11.5">k</tspan><tspan dy="-4">&#8203;</tspan> e<tspan dy="4" font-size="11.5">k</tspan><tspan dy="-4">&#8203;</tspan> ,   0 = λ<tspan dy="4" font-size="11.5">0</tspan><tspan dy="-4">&#8203;</tspan> ≤ λ<tspan dy="4" font-size="11.5">1</tspan><tspan dy="-4">&#8203;</tspan> ≤ …</text>
+<g transform="translate(366 122) scale(0.8)">
+<line x1="30" y1="42" x2="210" y2="42" class="lt d"/>
+<polyline points="30.0,42.0 33.0,41.1 36.0,40.1 39.0,39.2 42.0,38.3 45.0,37.3 48.0,36.4 51.0,35.5 54.0,34.7 57.0,33.8 60.0,33.0 63.0,32.2 66.0,31.4 69.0,30.7 72.0,30.0 75.0,29.3 78.0,28.6 81.0,28.0 84.0,27.4 87.0,26.9 90.0,26.4 93.0,26.0 96.0,25.6 99.0,25.2 102.0,24.9 105.0,24.6 108.0,24.4 111.0,24.2 114.0,24.1 117.0,24.0 120.0,24.0 123.0,24.0 126.0,24.1 129.0,24.2 132.0,24.4 135.0,24.6 138.0,24.9 141.0,25.2 144.0,25.6 147.0,26.0 150.0,26.4 153.0,26.9 156.0,27.4 159.0,28.0 162.0,28.6 165.0,29.3 168.0,30.0 171.0,30.7 174.0,31.4 177.0,32.2 180.0,33.0 183.0,33.8 186.0,34.7 189.0,35.5 192.0,36.4 195.0,37.3 198.0,38.3 201.0,39.2 204.0,40.1 207.0,41.1 210.0,42.0" class="lb"/>
+<circle cx="30" cy="42" r="4" class="p"/><circle cx="210" cy="42" r="4" class="p"/>
+<text x="226" y="47" class="b">λ₁: smooth</text>
+<line x1="30" y1="94" x2="210" y2="94" class="lt d"/>
+<polyline points="30.0,94.0 33.0,91.2 36.0,88.4 39.0,85.8 42.0,83.4 45.0,81.3 48.0,79.4 51.0,78.0 54.0,76.9 57.0,76.2 60.0,76.0 63.0,76.2 66.0,76.9 69.0,78.0 72.0,79.4 75.0,81.3 78.0,83.4 81.0,85.8 84.0,88.4 87.0,91.2 90.0,94.0 93.0,96.8 96.0,99.6 99.0,102.2 102.0,104.6 105.0,106.7 108.0,108.6 111.0,110.0 114.0,111.1 117.0,111.8 120.0,112.0 123.0,111.8 126.0,111.1 129.0,110.0 132.0,108.6 135.0,106.7 138.0,104.6 141.0,102.2 144.0,99.6 147.0,96.8 150.0,94.0 153.0,91.2 156.0,88.4 159.0,85.8 162.0,83.4 165.0,81.3 168.0,79.4 171.0,78.0 174.0,76.9 177.0,76.2 180.0,76.0 183.0,76.2 186.0,76.9 189.0,78.0 192.0,79.4 195.0,81.3 198.0,83.4 201.0,85.8 204.0,88.4 207.0,91.2 210.0,94.0" class="lb"/>
+<circle cx="30" cy="94" r="4" class="p"/><circle cx="210" cy="94" r="4" class="p"/>
+<text x="226" y="99" class="b">large λ: wiggly</text>
+</g>
+<text x="372" y="255" class="fx">p̂ = Eᵀp</text>
+<text x="480" y="255" class="fx">p = E p̂</text>
+<text x="372" y="280" class="nt">symmetric L: orthonormal modes</text>
+<circle cx="651" cy="75" r="13" class="p"/><text x="651" y="80" text-anchor="middle" class="nm">3</text><text x="670" y="80" class="tm">2:00</text>
+<g transform="translate(640 88) scale(0.7)">
+<rect x="60" y="50" width="300" height="180" class="fg"/>
+<rect x="260" y="230" width="100" height="37.8" class="fr"/>
+<line x1="60" y1="50" x2="360" y2="50" class="lt d"/>
+<line x1="60" y1="230" x2="360" y2="230" class="lt d"/>
+<line x1="60" y1="140" x2="366" y2="140" class="lt"/>
+<line x1="60" y1="34" x2="60" y2="268" class="lt"/>
+<line x1="260" y1="34" x2="260" y2="268" class="lr d"/>
+<polyline points="60.0,50.0 65.0,54.4 70.0,58.6 75.0,62.5 80.0,66.3 85.0,69.9 90.0,73.3 95.0,76.6 100.0,79.7 105.0,82.6 110.0,85.4 115.0,88.1 120.0,90.6 125.0,93.0 130.0,95.3 135.0,97.5 140.0,99.6 145.0,101.5 150.0,103.4 155.0,105.2 160.0,106.9 165.0,108.5 170.0,110.0 175.0,111.5 180.0,112.9 185.0,114.2 190.0,115.5 195.0,116.7 200.0,117.8 205.0,118.9 210.0,119.9 215.0,120.9 220.0,121.8 225.0,122.7 230.0,123.6 235.0,124.4 240.0,125.1 245.0,125.8 250.0,126.5 255.0,127.2 260.0,127.8 265.0,128.4 270.0,129.0 275.0,129.5 280.0,130.0 285.0,130.5 290.0,131.0 295.0,131.4 300.0,131.8 305.0,132.2 310.0,132.6 315.0,133.0 320.0,133.3 325.0,133.6 330.0,134.0 335.0,134.2 340.0,134.5 345.0,134.8 350.0,135.0 355.0,135.3 360.0,135.5" class="lg d"/>
+<polyline points="60.0,50.0 260.0,230.0" class="l"/>
+<polyline points="260.0,230.0 300.0,266.0" class="lr" marker-end="url(#ahr)"/>
+<polyline points="60.0,50.0 65.0,54.3 70.0,58.2 75.0,61.7 80.0,65.0 85.0,68.0 90.0,70.8 95.0,73.3 100.0,75.7 105.0,77.9 110.0,80.0 115.0,81.9 120.0,83.8 125.0,85.5 130.0,87.1 135.0,88.6 140.0,90.0 145.0,91.4 150.0,92.6 155.0,93.8 160.0,95.0 165.0,96.1 170.0,97.1 175.0,98.1 180.0,99.1 185.0,100.0 190.0,100.9 195.0,101.7 200.0,102.5 205.0,103.3 210.0,104.0 215.0,104.7 220.0,105.4 225.0,106.0 230.0,106.7 235.0,107.3 240.0,107.9 245.0,108.4 250.0,109.0 255.0,109.5 260.0,110.0 265.0,110.5 270.0,111.0 275.0,111.4 280.0,111.9 285.0,112.3 290.0,112.7 295.0,113.1 300.0,113.5 305.0,113.9 310.0,114.3 315.0,114.6 320.0,115.0 325.0,115.3 330.0,115.7 335.0,116.0 340.0,116.3 345.0,116.6 350.0,116.9 355.0,117.2 360.0,117.5" class="lb"/>
+<text x="366" y="109.5" class="b">implicit</text>
+<text x="366" y="124.5" class="b">1/(1+δλ)</text>
+<text x="366" y="162.0" class="g">exact heat</text>
+<text x="366" y="177.0" class="g">e<tspan dy="-5" font-size="10">−δλ</tspan><tspan dy="5">&#8203;</tspan></text>
+<text x="75" y="190">explicit 1 − δλ</text>
+<text x="302" y="252" class="r">blows up</text>
+<text x="265" y="43" class="r">δλ = 2</text>
+<text x="75" y="221" class="g">safe band |gain| ≤ 1</text>
+<text x="52" y="55" text-anchor="end">1</text>
+<text x="52" y="145" text-anchor="end">0</text>
+<text x="52" y="235" text-anchor="end">−1</text>
+<text x="60" y="286" text-anchor="middle" class="s">0</text><text x="160" y="286" text-anchor="middle" class="s">1</text><text x="260" y="286" text-anchor="middle" class="s">2</text><text x="360" y="286" text-anchor="middle" class="s">3</text>
+<text x="210.0" y="308" text-anchor="middle">δλ   (higher frequency →)</text>
+<text x="22" y="140" text-anchor="middle" transform="rotate(-90 22 140)">gain on mode k</text>
+</g>
+<text x="650" y="345" class="fx" style="font-size:15.5px">explicit · p ← (I + δL) p · gain 1 − δλ</text>
+<text x="650" y="371" class="fx" style="font-size:15.5px">implicit · (I − δL) p′ = p · gain 1/(1+δλ)</text>
+<text x="650" y="397" class="fx" style="font-size:15.5px">edit: low-pass 1|0 · boost ×4 · heat e<tspan dy="-6" font-size="12">−tλ</tspan><tspan dy="6">&#8203;</tspan></text>
+<circle cx="376" cy="330" r="13" class="p"/><text x="376" y="335" text-anchor="middle" class="nm">4</text><text x="395" y="335" class="tm">3:30</text>
+<text x="372" y="366" class="fx">① u = Σ e<tspan dy="-6" font-size="12">−tλᵢ</tspan><tspan dy="6">&#8203;</tspan> e<tspan dy="4" font-size="11.5">i</tspan><tspan dy="-4">&#8203;</tspan>(s) e<tspan dy="4" font-size="11.5">i</tspan><tspan dy="-4">&#8203;</tspan></text>
+<text x="372" y="394" class="fx">② X = −∇u / |∇u| , per triangle</text>
+<text x="372" y="422" class="fx">③ L φ = ∇·X ,  then φ(s) = 0</text>
+<g transform="translate(440 508) scale(1.0)">
+<circle cx="0" cy="0" r="56.0" class="fw"/>
+<circle cx="0" cy="0" r="44.8" class="fb"/>
+<circle cx="0" cy="0" r="33.6" class="fw"/>
+<circle cx="0" cy="0" r="22.4" class="fb"/>
+<circle cx="0" cy="0" r="11.2" class="fw"/>
+<circle cx="0" cy="0" r="4.5" class="pr"/>
+</g>
+<text x="512" y="500" class="nt">sin(300φ):</text>
+<text x="512" y="518" class="nt">even rings</text>
+<rect x="16" y="398" width="335" height="185" rx="10" class="lt d"/>
+<circle cx="36" cy="420" r="13" class="p"/><text x="36" y="425" text-anchor="middle" class="nm">5</text><text x="55" y="425" class="tm">while saying ③ ④</text>
+<text x="32" y="452" class="fx" style="font-size:14.5px">bunny, 3485 vertices · row sums 10⁻¹⁰</text>
+<text x="32" y="478" class="fx" style="font-size:14.5px">λ<tspan dy="4" font-size="11.5">max</tspan><tspan dy="-4">&#8203;</tspan> ≈ 1.3·10⁶ → explicit δ &lt; 1.5·10⁻⁶</text>
+<text x="32" y="504" class="fx" style="font-size:14.5px">implicit: δ = 5·10⁻⁴, one step</text>
+<text x="32" y="530" class="fx" style="font-size:14.5px">50 modes → blob · 50–199 ×4 → ears</text>
+<text x="32" y="556" class="fx" style="font-size:14.5px">heat: t = 30h²  (h² gave noise)</text>
+<circle cx="651" cy="432" r="13" class="p"/><text x="651" y="437" text-anchor="middle" class="nm">6</text><text x="670" y="437" class="tm">4:30</text>
+<text x="650" y="468" class="fx" style="font-size:16px">rows → curvature</text>
+<text x="650" y="494" class="fx" style="font-size:16px">time steps → smoothing</text>
+<text x="650" y="520" class="fx" style="font-size:16px">modes → filters</text>
+<text x="650" y="546" class="fx" style="font-size:16px">heat → distance</text>
+<text x="650" y="574" class="nt">big mesh: sparse shift-invert, smallest m only</text>
+</svg></div>
+<figcaption><b>The finished board.</b> Black circles give the drawing order and start time. Uses F1, a two-string version of F5, F3, and a small F6 panel 3. Formulas E1–E6 and E9.</figcaption></figure>
+<div class="scroll"><table class="tl" data-layout="1">
+<tr><th>Time</th><th>At the board</th><th>Key words</th></tr>
+<tr data-t="0"><td>0:00</td><td>⓪ Write the title line</td><td>No grid, so no Fourier, on a mesh; "it is all one matrix and its eigenvectors"</td></tr>
+<tr data-t="20"><td>0:20</td><td>① Draw F1; write E1, the umbrella note, $L\mathbf p=-2H\mathbf n$</td><td>average of neighbours minus me · cot α + cot β · umbrella moves a flat patch · rows sum to 0</td></tr>
+<tr data-t="80"><td>1:20</td><td>② Write E3 with $\lambda\ge0$; two tiny strings; E4</td><td>vibration modes · λ₀ constant · λ₁ Fiedler · orthonormal, so a projection</td></tr>
+<tr data-t="120"><td>2:00</td><td>③ Draw F3; write the two updates; numbers into ⑤ as you say them</td><td>dp/dt = Lp is heat for the coordinates · 1 − δλ explodes · 1/(1+δλ) never · λmax 1.3·10⁶ · one step of 5·10⁻⁴ · diagonally dominant · 50 modes, ×4</td></tr>
+<tr data-t="210"><td>3:30</td><td>④ Write the three heat-method steps; small even rings</td><td>exact gain $e^{-t\lambda}$ is heat · direction right, size wrong · normalise · Poisson · t = 30h²</td></tr>
+<tr data-t="270"><td>4:30</td><td>⑥ Point back along the board; write the four "→" lines</td><td>rows, steps, modes, heat · big mesh: shift-invert</td></tr>
+<tr data-t="300" class="stop"><td>5:00</td><td colspan="2">Stop. Expect: "why is implicit stable?" or "how do you get the eigenvectors?"</td></tr>
+</table></div>
+<div class="go"><button class="rh" data-rh="1">▶ Rehearse layout 1 with a timer</button></div>
+<details class="script"><summary>Full script (≈ 480 spoken words)</summary>
+<p><span class="ts">0:00</span>"Images have a Fourier transform; a mesh doesn't, because it has no grid. In the week-10 exercise I built the operator that gives a mesh one, the Laplace–Beltrami operator, and used it on a bunny to smooth it, edit it by frequency and measure distances. My point: it is all one matrix and its eigenvectors."</p>
+<p><span class="ts">0:20</span>"Here is a vertex $i$ with its ring of neighbours. Row $i$ of $L$ asks how far the weighted average of my neighbours is from me. Edge $ij$ weighs $\cot\alpha+\cot\beta$, the two angles opposite it, and we divide by the vertex's area. Plain averaging, the umbrella operator, ignores the triangle shapes, so it moves vertices even on a flat patch; these weights give zero there. On the positions, $L\mathbf p=-2H\mathbf n$, the mean curvature normal. Rows sum to zero."</p>
+<p><span class="ts">1:20</span>"Like a guitar string, $L$ has vibration modes. I write $-L\mathbf e=\lambda\mathbf e$, so $\lambda\ge0$. $\lambda_0=0$ is the constant; $\lambda_1$ gives the Fiedler vector, a slow ramp along the bunny; larger $\lambda$, faster wiggles. The symmetric $L$ makes them orthonormal, so the transform is a projection: $\hat{\mathbf p}=E^T\mathbf p$, and back, $\mathbf p=E\hat{\mathbf p}$."</p>
+<p><span class="ts">2:00</span>"Now the key picture: every method multiplies mode $k$ by a gain. Smoothing is $d\mathbf p/dt=L\mathbf p$, the heat equation with the coordinates as temperature; done exactly, a step $\delta$ multiplies mode $k$ by $e^{-\delta\lambda}$. Explicit Euler gives $1-\delta\lambda$, this line: past $\delta\lambda=2$ it is below $-1$, so the wiggliest modes grow and the mesh explodes. My bunny's $\lambda_{\max}$ was 1.3 million, so explicit steps had to stay below $1.5\cdot10^{-6}$. Implicit Euler, solving $(I-\delta L)\mathbf p'=\mathbf p$, gives $1/(1+\delta\lambda)$, always between 0 and 1: I took one step of $5\cdot10^{-4}$, three hundred times the explicit limit. And $I-\delta L$ is diagonally dominant, so it is always solvable. Spectral editing picks the gain by hand: fifty modes give a blob bunny; four times modes 50 to 200 gives a caricature."</p>
+<p><span class="ts">3:30</span>"The exact gain $e^{-t\lambda}$ is heat itself. Heat from vertex $s$ is $u=\sum_i e^{-t\lambda_i}e_i(s)\,\mathbf e_i$. Its gradient points the right way, but its size is no distance. So: one, heat for a short time, $t=30h^2$; two, normalise the negative gradient on each triangle; three, solve $L\varphi=\nabla\cdot X$. That $\varphi$ is the geodesic distance: $\sin(300\varphi)$ gave evenly spaced rings."</p>
+<p><span class="ts">4:30</span>"So one sparse matrix: its rows give curvature, its time steps smooth, its eigenvectors filter, its heat measures distance. On a big mesh I'd compute only the smallest few hundred eigenvectors, with sparse shift-invert."</p>
+</details>
+<h3>If you are running late</h3>
+<ul class="cut">
+  <li><b>Still on ① at 1:30:</b> skip the two strings; say "vibration modes, like a string" and write E3 only.</li>
+  <li><b>Not at ③ by 2:15:</b> drop the spectral-editing numbers: "spectral editing just picks the gain by hand".</li>
+  <li><b>Not at ④ by 3:45:</b> heat method in one sentence: "the exact gain $e^{-t\lambda}$ is heat; normalising its gradient and one Poisson solve gave geodesic distance."</li>
+  <li><b>Never cut:</b> F1 with E1, and the gain plot.</li>
+</ul>
+<div class="pc">
+<div><h4>Why first</h4><ul><li>One claim, said twice; every part hangs on it, so it is easy to remember.</li><li>The gain plot answers the most likely question before it is asked.</li><li>Covers every reading-list point except the ADF, which stays a door you can open.</li></ul></div>
+<div><h4>Watch out</h4><ul><li>The most abstract layout: say "gain per frequency" slowly, with the plot, or it sounds like jargon.</li><li>F3 is the hardest drawing (three curves). Practise it twice on paper.</li><li>"Heat equation for the coordinates" holds step by step; if pressed, add "with $L$ recomputed, that is mean curvature flow".</li></ul></div>
+</div>
+
+<!-- ============================================================ LAYOUT 2 -->
+<h2 id="L2"><span class="num">T.7</span> Layout 2 · The exercise in three acts<span class="badge">safe choice</span></h2>
+<p><b>Pitch.</b> Tell the exercise in the order you did it: build the operator, smooth with it, analyse the spectrum, then the distance. The numbers from your bunny carry it. Less elegant than layout 1, but easiest to recall under stress.</p>
+<div class="key"><p><b>Thesis:</b> "I built one operator for the bunny and used it three ways: to smooth, to filter by frequency and to measure distance."</p></div>
+<figure class="wb wide board"><div class="board-wrap"><svg viewBox="0 0 1000 600" role="img" aria-label="Board plan for layout 2, the exercise in three acts. A title line, then three columns: Build L with the 1-ring and the cotan formula; Smooth with the shrinking convex arc, the explicit and implicit updates and the bunny numbers; Spectrum with the eigen equation, the bar chart and the low-pass and boost results. Bottom right: the heat-method distance; bottom left: what I took from it.">
+<rect x="3" y="3" width="994" height="594" rx="12" class="lt" style="stroke-width:1.6"/>
+<circle cx="26" cy="28" r="13" class="p"/><text x="26" y="33" text-anchor="middle" class="nm">0</text><text x="45" y="33" class="tm">0:00</text>
+<text x="95" y="34" class="fx" style="font-size:18px">week 10: the LBO on a 3485-vertex bunny</text>
+<circle cx="26" cy="72" r="13" class="p"/><text x="26" y="77" text-anchor="middle" class="nm">1</text><text x="45" y="77" class="tm">0:15</text>
+<text x="95" y="77" class="hd">Build L</text>
+<circle cx="356" cy="72" r="13" class="p"/><text x="356" y="77" text-anchor="middle" class="nm">2</text><text x="375" y="77" class="tm">1:20</text>
+<text x="425" y="77" class="hd">Smooth</text>
+<circle cx="686" cy="72" r="13" class="p"/><text x="686" y="77" text-anchor="middle" class="nm">3</text><text x="705" y="77" class="tm">2:50</text>
+<text x="755" y="77" class="hd">Spectrum</text>
+<g transform="translate(20 72) scale(0.95)">
+<polygon points="204.0,118.0 201.0,89.7 172.6,75.6 148.4,60.9 125.0,74.7 100.0,88.0 100.0,116.2 100.1,143.4 125.1,157.8 149.0,174.0 173.4,162.2 201.6,147.4" class="fb"/>
+<polygon points="258.0,118.0 195.1,33.2 100.0,31.4 50.1,114.5 100.2,197.7 196.9,206.3" class="l"/>
+<g class="lt"><line x1="150" y1="118" x2="195.1" y2="33.2"/><line x1="150" y1="118" x2="100.0" y2="31.4"/><line x1="150" y1="118" x2="50.1" y2="114.5"/><line x1="150" y1="118" x2="100.2" y2="197.7"/><line x1="150" y1="118" x2="196.9" y2="206.3"/></g>
+<line x1="150" y1="118" x2="258" y2="118" class="lr"/>
+<path d="M185.7,50.9 A20,20 0 0,0 207.0,49.3" class="lb"/><path d="M187.5,188.6 A20,20 0 0,1 208.3,189.9" class="lb"/>
+<circle cx="150" cy="118" r="6" class="p"/><circle cx="258" cy="118" r="5" class="pr"/>
+<circle cx="195.1" cy="33.2" r="4.5" class="pgrey"/><circle cx="196.9" cy="206.3" r="4.5" class="pgrey"/>
+<text x="197.7" y="73.1" text-anchor="middle" class="b">α</text>
+<text x="198.9" y="176.4" text-anchor="middle" class="b">β</text>
+<text x="128" y="112" class="i">i</text>
+<text x="266" y="123" class="i">j</text>
+<text x="150" y="160" text-anchor="middle" class="b">Aᵢ</text>
+</g>
+<text x="20" y="300" class="fx" style="font-size:15.5px">(Lf)<tspan dy="4" font-size="11.5">i</tspan><tspan dy="-4">&#8203;</tspan> = 1/(2A<tspan dy="4" font-size="11.5">i</tspan><tspan dy="-4">&#8203;</tspan>) Σ (cot α + cot β)(f<tspan dy="4" font-size="11.5">j</tspan><tspan dy="-4">&#8203;</tspan> − f<tspan dy="4" font-size="11.5">i</tspan><tspan dy="-4">&#8203;</tspan>)</text>
+<text x="20" y="325" class="nt">umbrella: equal weights, moves a flat patch</text>
+<text x="20" y="355" class="fx">L p = −2H n</text>
+<text x="20" y="380" class="nt">rows sum to 0 (bunny: 10⁻¹⁰)</text>
+<g transform="translate(350 88) scale(1.0)">
+<polyline points="22.8,130.5 28.6,121.8 35.1,113.6 42.1,105.8 49.6,98.5 57.7,91.8 66.1,85.6 75.0,80.1 84.2,75.2 93.8,70.9 103.6,67.3 113.7,64.5 124.0,62.3 134.3,60.8 144.8,60.1 155.2,60.1 165.7,60.8 176.0,62.3 186.3,64.5 196.4,67.3 206.2,70.9 215.8,75.2 225.0,80.1 233.9,85.6 242.3,91.8 250.4,98.5 257.9,105.8 264.9,113.6 271.4,121.8 277.2,130.5" class="lt"/>
+<polyline points="54.7,155.0 58.8,148.5 63.3,142.3 68.3,136.4 73.6,130.9 79.3,125.7 85.3,121.0 91.7,116.7 98.4,112.9 105.3,109.5 112.4,106.6 119.7,104.3 127.1,102.4 134.7,101.1 142.3,100.3 150.0,100.0 157.7,100.3 165.3,101.1 172.9,102.4 180.3,104.3 187.6,106.6 194.7,109.5 201.6,112.9 208.3,116.7 214.7,121.0 220.7,125.7 226.4,130.9 231.7,136.4 236.7,142.3 241.2,148.5 245.3,155.0" class="lg d"/>
+<polyline points="35.1,113.6 86.6,74.1 150.0,60.0 213.4,74.1 264.9,113.6" class="l"/>
+<circle cx="35.1" cy="113.6" r="4.5" class="pgrey"/><circle cx="86.6" cy="74.1" r="4.5" class="pgrey"/><circle cx="213.4" cy="74.1" r="4.5" class="pgrey"/><circle cx="264.9" cy="113.6" r="4.5" class="pgrey"/>
+<line x1="150" y1="54" x2="150" y2="24" class="l" marker-end="url(#ah)"/>
+<line x1="150" y1="66" x2="150" y2="99" class="lb" marker-end="url(#ahb)"/>
+<circle cx="150" cy="60" r="6" class="p"/>
+<text x="158" y="36" class="i">n</text>
+<text x="157" y="90" class="b">Lpᵢ</text>
+<text x="150" y="132" text-anchor="middle" class="g">smaller, smoother</text>
+<text x="150" y="14" text-anchor="middle" class="h">Convex: Lp = −2H n points inward</text>
+<text x="150" y="186" text-anchor="middle" class="s">flow dp/dt = Lp: bumps flatten, the shape shrinks</text>
+</g>
+<text x="352" y="304" class="fx" style="font-size:15px">explicit · p ← (I + δL) p · gain 1 − δλ</text>
+<text x="352" y="330" class="fx" style="font-size:15px">implicit · (I − δL) p′ = p · gain 1/(1+δλ)</text>
+<text x="352" y="356" class="fx" style="font-size:15px">stable only if δ &lt; 2/λ<tspan dy="4" font-size="11.5">max</tspan><tspan dy="-4">&#8203;</tspan></text>
+<text x="352" y="382" class="fx" style="font-size:15px">bunny: λ<tspan dy="4" font-size="11.5">max</tspan><tspan dy="-4">&#8203;</tspan> ≈ 1.3·10⁶ → δ &lt; 1.5·10⁻⁶</text>
+<text x="352" y="408" class="fx" style="font-size:15px">implicit: δ = 5·10⁻⁴, one step</text>
+<text x="352" y="432" class="nt">I − δL diagonally dominant → always solvable</text>
+<text x="682" y="112" class="fx">−L e<tspan dy="4" font-size="11.5">k</tspan><tspan dy="-4">&#8203;</tspan> = λ<tspan dy="4" font-size="11.5">k</tspan><tspan dy="-4">&#8203;</tspan> e<tspan dy="4" font-size="11.5">k</tspan><tspan dy="-4">&#8203;</tspan> ,  λ ≥ 0</text>
+<g transform="translate(680 118) scale(1.0)">
+<rect x="30" y="45.0" width="10" height="120.0" class="pgrey"/>
+<rect x="43" y="59.8" width="10" height="105.2" class="pgrey"/>
+<rect x="56" y="87.1" width="10" height="77.9" class="pgrey"/>
+<rect x="69" y="115.0" width="10" height="50.0" class="pgrey"/>
+<rect x="82" y="120.4" width="10" height="44.6" class="pgrey"/>
+<rect x="95" y="115.2" width="10" height="49.8" class="pgrey"/>
+<rect x="108" y="134.6" width="10" height="30.4" class="pgrey"/>
+<rect x="121" y="125.4" width="10" height="39.6" class="pgrey"/>
+<rect x="134" y="129.0" width="10" height="36.0" class="pgrey"/>
+<rect x="147" y="135.6" width="10" height="29.4" class="pgrey"/>
+<rect x="160" y="139.3" width="10" height="25.7" class="pgrey"/>
+<rect x="173" y="141.1" width="10" height="23.9" class="pgrey"/>
+<rect x="186" y="142.5" width="10" height="22.5" class="pgrey"/>
+<rect x="199" y="142.0" width="10" height="23.0" class="pgrey"/>
+<rect x="212" y="142.5" width="10" height="22.5" class="pgrey"/>
+<rect x="225" y="143.1" width="10" height="21.9" class="pgrey"/>
+<rect x="238" y="140.7" width="10" height="24.3" class="pgrey"/>
+<rect x="251" y="143.1" width="10" height="21.9" class="pgrey"/>
+<rect x="264" y="145.0" width="10" height="20.0" class="pgrey"/>
+<rect x="277" y="143.4" width="10" height="21.6" class="pgrey"/>
+<line x1="24" y1="165" x2="292" y2="165" class="l"/>
+<line x1="106.5" y1="28" x2="106.5" y2="169" class="lr d"/>
+<text x="102.5" y="40" text-anchor="end" class="r">low-pass:</text>
+<text x="111.5" y="40" class="r">×0 →</text>
+<polyline points="107.5,105 107.5,99 184.5,99 184.5,105" class="lb"/>
+<text x="146" y="93" text-anchor="middle" class="b">or boost ×4</text>
+<text x="35" y="182" text-anchor="middle" class="s">0</text>
+<text x="106.5" y="182" text-anchor="middle" class="s">50</text>
+<text x="184.5" y="182" text-anchor="middle" class="s">200</text>
+<text x="285" y="182" text-anchor="middle" class="s">n</text>
+<text x="160" y="199" text-anchor="middle" class="s">|p̂ₖ| by mode k (higher λ, higher frequency →)</text>
+</g>
+<text x="682" y="345" class="fx">p̂ = Eᵀp → edit → p = E p̂</text>
+<text x="682" y="370" class="nt">first 50 → blob bunny</text>
+<text x="682" y="392" class="nt">50–199 ×4 → ears stick out</text>
+<text x="682" y="414" class="nt">3000+ ×5 → crinkly surface</text>
+<circle cx="686" cy="452" r="13" class="p"/><text x="686" y="457" text-anchor="middle" class="nm">4</text><text x="705" y="457" class="tm">3:50</text>
+<text x="755" y="457" class="hd">Distance</text>
+<text x="682" y="490" class="fx" style="font-size:15.5px">u = Σ e<tspan dy="-6" font-size="12">−tλᵢ</tspan><tspan dy="6">&#8203;</tspan> e<tspan dy="4" font-size="11.5">i</tspan><tspan dy="-4">&#8203;</tspan>(s) e<tspan dy="4" font-size="11.5">i</tspan><tspan dy="-4">&#8203;</tspan></text>
+<text x="682" y="516" class="fx" style="font-size:15.5px">X = −∇u/|∇u| → Lφ = ∇·X</text>
+<text x="682" y="540" class="nt">t = 30h² · sin(300φ): even rings</text>
+<circle cx="26" cy="452" r="13" class="p"/><text x="26" y="457" text-anchor="middle" class="nm">5</text><text x="45" y="457" class="tm">4:40</text>
+<text x="95" y="457" class="hd">What I took from it</text>
+<text x="22" y="490" class="fx" style="font-size:15px">triangle shape matters: cotan, not umbrella</text>
+<text x="22" y="516" class="fx" style="font-size:15px">implicit ≫ explicit (≈ 300× the step)</text>
+<text x="22" y="542" class="fx" style="font-size:15px">a few smallest modes carry the shape</text>
+<text x="22" y="566" class="nt">big mesh: sparse shift-invert for just those</text>
+</svg></div>
+<figcaption><b>The finished board.</b> Three columns, one per act. Uses F1, F7, F4. Formulas E1–E7, E9.</figcaption></figure>
+<div class="scroll"><table class="tl" data-layout="2">
+<tr><th>Time</th><th>At the board</th><th>Key words</th></tr>
+<tr data-t="0"><td>0:00</td><td>⓪ Title line: the bunny</td><td>3500 vertices · one operator, three uses</td></tr>
+<tr data-t="15"><td>0:15</td><td>① Draw F1; E1; umbrella note; $L\mathbf p=-2H\mathbf n$; row sums</td><td>average minus me · cot α + cot β · umbrella moves a flat patch</td></tr>
+<tr data-t="80"><td>1:20</td><td>② Draw F7; write explicit and implicit with their gains; bunny numbers</td><td>points inward, shrinks · 1 − δλ vs 1/(1+δλ) · 1.5·10⁻⁶ vs one step of 5·10⁻⁴ · diagonally dominant</td></tr>
+<tr data-t="170"><td>2:50</td><td>③ E3; draw F4; E4; three results</td><td>vibration modes · project, edit, rebuild · 50 → blob · ×4 → ears · 3000+ → crinkly</td></tr>
+<tr data-t="230"><td>3:50</td><td>④ Heat method in two lines</td><td>heat from eigenvectors · normalise · Poisson · t = 30h² · even rings</td></tr>
+<tr data-t="280"><td>4:40</td><td>⑤ Three take-aways</td><td>shape matters · implicit ≫ explicit · few modes, shift-invert</td></tr>
+<tr data-t="300" class="stop"><td>5:00</td><td colspan="2">Stop. Expect: "why does it shrink?", "what are eigenvectors 0 and 1?"</td></tr>
+</table></div>
+<div class="go"><button class="rh" data-rh="2">▶ Rehearse layout 2 with a timer</button></div>
+<details class="script"><summary>Full script (≈ 440 spoken words)</summary>
+<p><span class="ts">0:00</span>"In the week-10 exercise I took a bunny with about 3500 vertices, built the Laplace–Beltrami operator, and used it three ways: to smooth, to filter by frequency, and to measure geodesic distance. I'll go in that order."</p>
+<p><span class="ts">0:15</span>"Act one, building $L$. Here is vertex $i$ and its ring. Row $i$ is the weighted average of the neighbours minus me. Each edge weighs $\cot\alpha+\cot\beta$, the angles opposite it, and the row is divided by the vertex's area. The umbrella operator would use equal weights; it ignores the triangle shapes and moves vertices even on a flat patch, where these weights give zero. On the positions, $L\mathbf p=-2H\mathbf n$, the mean curvature normal. Every row sums to zero; mine did to $10^{-10}$."</p>
+<p><span class="ts">1:20</span>"Act two, smoothing. $L\mathbf p$ points into a convex shape, like this arc. Moving every vertex along it is mean curvature flow: bumps flatten first, but the whole bunny also shrinks. Explicit: $\mathbf p\leftarrow(I+\delta L)\mathbf p$, one matrix–vector product. Implicit: solve $(I-\delta L)\mathbf p'=\mathbf p$. Per eigenmode, explicit multiplies by $1-\delta\lambda$ and implicit by $1/(1+\delta\lambda)$. $\lambda_{\max}$ on my bunny was 1.3 million, so explicit is only stable below $1.5\cdot10^{-6}$; I used $5\cdot10^{-8}$ for a hundred steps. Implicit did the job in a single step of $5\cdot10^{-4}$. And $I-\delta L$ is diagonally dominant, so it can always be solved; the price is a linear solve."</p>
+<p><span class="ts">2:50</span>"Act three, the spectrum. $-L\mathbf e=\lambda\mathbf e$: the eigenvectors are the bunny's vibration modes, ordered by frequency. $\lambda_0=0$ is the constant; $\lambda_1$ the Fiedler vector. With the symmetric $L$ they are orthonormal, so I project: $\hat{\mathbf p}=E^T\mathbf p$. Here are the coefficients. Keep the first 50 and rebuild: a smooth blob bunny. Multiply 50 to 200 by four: the ears, head and feet stick out. Boost everything above 3000: the surface goes crinkly."</p>
+<p><span class="ts">3:50</span>"The last part used heat. With the eigenvectors, heat from one vertex is $\sum_i e^{-t\lambda_i}e_i(s)\,\mathbf e_i$. Normalise its gradient on every triangle, solve one Poisson equation $L\varphi=\nabla\cdot X$, and $\varphi$ is the geodesic distance. $\sin(300\varphi)$ gave even rings. $t$ had to be about $30h^2$; at $h^2$ the far side was noise."</p>
+<p><span class="ts">4:40</span>"Three things I took from it. The triangle shapes matter. Implicit beats explicit by orders of magnitude in step size. And the few smallest eigenvectors carry the shape; on a big mesh you'd compute just those, with sparse shift-invert."</p>
+</details>
+<h3>If you are running late</h3>
+<ul class="cut">
+  <li><b>Not at ③ by 3:00:</b> drop the crinkly 3000+ example and the explicit run (keep the limit).</li>
+  <li><b>Not at ④ by 4:00:</b> one sentence: "heat from the eigenvectors, a normalised gradient and one Poisson solve gave geodesic distance."</li>
+  <li><b>Never cut:</b> act one, and the two gains in act two.</li>
+</ul>
+<div class="pc">
+<div><h4>Why second</h4><ul><li>Follows what you did, so it is the easiest to recall under stress.</li><li>Your numbers fit in naturally; F7 is quick to draw.</li><li>Same reading-list coverage as layout 1.</li></ul></div>
+<div><h4>Watch out</h4><ul><li>A tour of three topics with no single claim; examiners may hear "a list of things I did".</li><li>The link between them (all gains on one spectrum) is left for the examiner to see. Say it in act three if you have time.</li></ul></div>
+</div>
+
+<!-- ============================================================ LAYOUT 3 -->
+<h2 id="L3"><span class="num">T.8</span> Layout 3 · From a guitar string to a bunny</h2>
+<p><b>Pitch.</b> Start where intuition is strongest: a vibrating string. Its modes are the eigenvectors of the second derivative; on a mesh the same idea needs cotan weights, and then it gives the mesh its own Fourier basis. Smoothing and heat are damping those modes.</p>
+<div class="key"><p><b>Thesis:</b> "The eigenvectors of a Laplacian are the frequencies of a shape, and the cotan weights make them belong to the surface, not to the triangulation."</p></div>
+<figure class="wb wide board"><div class="board-wrap"><svg viewBox="0 0 1000 600" role="img" aria-label="Board plan for layout 3, from a guitar string to a bunny. Left: three string modes and the 1D second difference. Middle: a flat patch where the umbrella average moves the vertex, then the cotan formula. Right: the eigen equation and the spectrum bar chart. Bottom row: smoothing as damping, one line on heat, and the closing line.">
+<rect x="3" y="3" width="994" height="594" rx="12" class="lt" style="stroke-width:1.6"/>
+<circle cx="26" cy="28" r="13" class="p"/><text x="26" y="33" text-anchor="middle" class="nm">1</text><text x="45" y="33" class="tm">0:00</text>
+<text x="95" y="33" class="hd">A guitar string</text>
+<g transform="translate(20 45) scale(1.0)">
+<line x1="30" y1="42" x2="210" y2="42" class="lt d"/>
+<polyline points="30.0,42.0 33.0,41.1 36.0,40.1 39.0,39.2 42.0,38.3 45.0,37.3 48.0,36.4 51.0,35.5 54.0,34.7 57.0,33.8 60.0,33.0 63.0,32.2 66.0,31.4 69.0,30.7 72.0,30.0 75.0,29.3 78.0,28.6 81.0,28.0 84.0,27.4 87.0,26.9 90.0,26.4 93.0,26.0 96.0,25.6 99.0,25.2 102.0,24.9 105.0,24.6 108.0,24.4 111.0,24.2 114.0,24.1 117.0,24.0 120.0,24.0 123.0,24.0 126.0,24.1 129.0,24.2 132.0,24.4 135.0,24.6 138.0,24.9 141.0,25.2 144.0,25.6 147.0,26.0 150.0,26.4 153.0,26.9 156.0,27.4 159.0,28.0 162.0,28.6 165.0,29.3 168.0,30.0 171.0,30.7 174.0,31.4 177.0,32.2 180.0,33.0 183.0,33.8 186.0,34.7 189.0,35.5 192.0,36.4 195.0,37.3 198.0,38.3 201.0,39.2 204.0,40.1 207.0,41.1 210.0,42.0" class="lb"/>
+<circle cx="30" cy="42" r="4" class="p"/><circle cx="210" cy="42" r="4" class="p"/>
+<text x="226" y="47" class="b">λ = 1</text>
+<line x1="30" y1="94" x2="210" y2="94" class="lt d"/>
+<polyline points="30.0,94.0 33.0,92.1 36.0,90.3 39.0,88.4 42.0,86.7 45.0,85.0 48.0,83.4 51.0,82.0 54.0,80.6 57.0,79.4 60.0,78.4 63.0,77.6 66.0,76.9 69.0,76.4 72.0,76.1 75.0,76.0 78.0,76.1 81.0,76.4 84.0,76.9 87.0,77.6 90.0,78.4 93.0,79.4 96.0,80.6 99.0,82.0 102.0,83.4 105.0,85.0 108.0,86.7 111.0,88.4 114.0,90.3 117.0,92.1 120.0,94.0 123.0,95.9 126.0,97.7 129.0,99.6 132.0,101.3 135.0,103.0 138.0,104.6 141.0,106.0 144.0,107.4 147.0,108.6 150.0,109.6 153.0,110.4 156.0,111.1 159.0,111.6 162.0,111.9 165.0,112.0 168.0,111.9 171.0,111.6 174.0,111.1 177.0,110.4 180.0,109.6 183.0,108.6 186.0,107.4 189.0,106.0 192.0,104.6 195.0,103.0 198.0,101.3 201.0,99.6 204.0,97.7 207.0,95.9 210.0,94.0" class="lb"/>
+<circle cx="30" cy="94" r="4" class="p"/><circle cx="210" cy="94" r="4" class="p"/>
+<text x="226" y="99" class="b">λ = 4</text>
+<line x1="30" y1="146" x2="210" y2="146" class="lt d"/>
+<polyline points="30.0,146.0 33.0,143.2 36.0,140.4 39.0,137.8 42.0,135.4 45.0,133.3 48.0,131.4 51.0,130.0 54.0,128.9 57.0,128.2 60.0,128.0 63.0,128.2 66.0,128.9 69.0,130.0 72.0,131.4 75.0,133.3 78.0,135.4 81.0,137.8 84.0,140.4 87.0,143.2 90.0,146.0 93.0,148.8 96.0,151.6 99.0,154.2 102.0,156.6 105.0,158.7 108.0,160.6 111.0,162.0 114.0,163.1 117.0,163.8 120.0,164.0 123.0,163.8 126.0,163.1 129.0,162.0 132.0,160.6 135.0,158.7 138.0,156.6 141.0,154.2 144.0,151.6 147.0,148.8 150.0,146.0 153.0,143.2 156.0,140.4 159.0,137.8 162.0,135.4 165.0,133.3 168.0,131.4 171.0,130.0 174.0,128.9 177.0,128.2 180.0,128.0 183.0,128.2 186.0,128.9 189.0,130.0 192.0,131.4 195.0,133.3 198.0,135.4 201.0,137.8 204.0,140.4 207.0,143.2 210.0,146.0" class="lb"/>
+<circle cx="30" cy="146" r="4" class="p"/><circle cx="210" cy="146" r="4" class="p"/>
+<text x="226" y="151" class="b">λ = 9</text>
+<text x="30" y="190" class="s">string clamped at both ends: −(sin nx)″ = n² sin nx</text>
+</g>
+<text x="22" y="270" class="fx" style="font-size:16px">(Lf)<tspan dy="4" font-size="11.5">i</tspan><tspan dy="-4">&#8203;</tspan> = (f<tspan dy="4" font-size="11.5">i−1</tspan><tspan dy="-4">&#8203;</tspan> − 2f<tspan dy="4" font-size="11.5">i</tspan><tspan dy="-4">&#8203;</tspan> + f<tspan dy="4" font-size="11.5">i+1</tspan><tspan dy="-4">&#8203;</tspan>) / h²</text>
+<text x="22" y="295" class="nt">= average of my neighbours − me, × 2/h²</text>
+<circle cx="356" cy="28" r="13" class="p"/><text x="356" y="33" text-anchor="middle" class="nm">2</text><text x="375" y="33" class="tm">1:00</text>
+<text x="425" y="33" class="hd">On a mesh</text>
+<g transform="translate(350 45) scale(0.95)">
+<polygon points="255.0,113.0 185.0,30.5 75.0,60.5 42.5,118.0 72.5,173.0 190.0,203.0" class="l"/>
+<g class="lt"><line x1="100" y1="118" x2="255.0" y2="113.0"/><line x1="100" y1="118" x2="185.0" y2="30.5"/><line x1="100" y1="118" x2="75.0" y2="60.5"/><line x1="100" y1="118" x2="42.5" y2="118.0"/><line x1="100" y1="118" x2="72.5" y2="173.0"/><line x1="100" y1="118" x2="190.0" y2="203.0"/></g>
+<circle cx="255.0" cy="113.0" r="4.5" class="pgrey"/><circle cx="185.0" cy="30.5" r="4.5" class="pgrey"/><circle cx="75.0" cy="60.5" r="4.5" class="pgrey"/><circle cx="42.5" cy="118.0" r="4.5" class="pgrey"/><circle cx="72.5" cy="173.0" r="4.5" class="pgrey"/><circle cx="190.0" cy="203.0" r="4.5" class="pgrey"/>
+<circle cx="136.7" cy="116.3" r="4" class="pb"/>
+<line x1="106" y1="118" x2="131.7" y2="116.6" class="lr" marker-end="url(#ahr)"/>
+<circle cx="100" cy="118" r="6" class="p"/>
+<text x="94" y="146" class="i">pᵢ</text>
+<text x="150" y="20" text-anchor="middle" class="h">A flat patch with uneven triangles</text>
+<text x="146" y="104" class="r">umbrella</text>
+<text x="150" y="238" text-anchor="middle" class="r">umbrella (equal weights): pᵢ slides</text>
+<text x="150" y="256" text-anchor="middle" class="b">cotan weights: Lpᵢ = 0, nothing moves</text>
+</g>
+<text x="352" y="322" class="fx" style="font-size:15.5px">(Lf)<tspan dy="4" font-size="11.5">i</tspan><tspan dy="-4">&#8203;</tspan> = 1/(2A<tspan dy="4" font-size="11.5">i</tspan><tspan dy="-4">&#8203;</tspan>) Σ (cot α + cot β)(f<tspan dy="4" font-size="11.5">j</tspan><tspan dy="-4">&#8203;</tspan> − f<tspan dy="4" font-size="11.5">i</tspan><tspan dy="-4">&#8203;</tspan>)</text>
+<text x="352" y="350" class="fx">L p = −2H n</text>
+<circle cx="686" cy="28" r="13" class="p"/><text x="686" y="33" text-anchor="middle" class="nm">3</text><text x="705" y="33" class="tm">2:20</text>
+<text x="755" y="33" class="hd">Fourier on the bunny</text>
+<text x="682" y="72" class="fx">−L e<tspan dy="4" font-size="11.5">k</tspan><tspan dy="-4">&#8203;</tspan> = λ<tspan dy="4" font-size="11.5">k</tspan><tspan dy="-4">&#8203;</tspan> e<tspan dy="4" font-size="11.5">k</tspan><tspan dy="-4">&#8203;</tspan> ,  λ ≥ 0</text>
+<g transform="translate(680 80) scale(1.0)">
+<rect x="30" y="45.0" width="10" height="120.0" class="pgrey"/>
+<rect x="43" y="59.8" width="10" height="105.2" class="pgrey"/>
+<rect x="56" y="87.1" width="10" height="77.9" class="pgrey"/>
+<rect x="69" y="115.0" width="10" height="50.0" class="pgrey"/>
+<rect x="82" y="120.4" width="10" height="44.6" class="pgrey"/>
+<rect x="95" y="115.2" width="10" height="49.8" class="pgrey"/>
+<rect x="108" y="134.6" width="10" height="30.4" class="pgrey"/>
+<rect x="121" y="125.4" width="10" height="39.6" class="pgrey"/>
+<rect x="134" y="129.0" width="10" height="36.0" class="pgrey"/>
+<rect x="147" y="135.6" width="10" height="29.4" class="pgrey"/>
+<rect x="160" y="139.3" width="10" height="25.7" class="pgrey"/>
+<rect x="173" y="141.1" width="10" height="23.9" class="pgrey"/>
+<rect x="186" y="142.5" width="10" height="22.5" class="pgrey"/>
+<rect x="199" y="142.0" width="10" height="23.0" class="pgrey"/>
+<rect x="212" y="142.5" width="10" height="22.5" class="pgrey"/>
+<rect x="225" y="143.1" width="10" height="21.9" class="pgrey"/>
+<rect x="238" y="140.7" width="10" height="24.3" class="pgrey"/>
+<rect x="251" y="143.1" width="10" height="21.9" class="pgrey"/>
+<rect x="264" y="145.0" width="10" height="20.0" class="pgrey"/>
+<rect x="277" y="143.4" width="10" height="21.6" class="pgrey"/>
+<line x1="24" y1="165" x2="292" y2="165" class="l"/>
+<line x1="106.5" y1="28" x2="106.5" y2="169" class="lr d"/>
+<text x="102.5" y="40" text-anchor="end" class="r">low-pass:</text>
+<text x="111.5" y="40" class="r">×0 →</text>
+<polyline points="107.5,105 107.5,99 184.5,99 184.5,105" class="lb"/>
+<text x="146" y="93" text-anchor="middle" class="b">or boost ×4</text>
+<text x="35" y="182" text-anchor="middle" class="s">0</text>
+<text x="106.5" y="182" text-anchor="middle" class="s">50</text>
+<text x="184.5" y="182" text-anchor="middle" class="s">200</text>
+<text x="285" y="182" text-anchor="middle" class="s">n</text>
+<text x="160" y="199" text-anchor="middle" class="s">|p̂ₖ| by mode k (higher λ, higher frequency →)</text>
+</g>
+<text x="682" y="307" class="fx">p̂ = Eᵀp → edit → p = E p̂</text>
+<text x="682" y="332" class="nt">50 modes → blob · 50–199 ×4 → ears</text>
+<circle cx="356" cy="400" r="13" class="p"/><text x="356" y="405" text-anchor="middle" class="nm">4</text><text x="375" y="405" class="tm">3:30</text>
+<text x="425" y="405" class="hd">Smoothing = damping</text>
+<text x="352" y="442" class="fx" style="font-size:15.5px">explicit · gain 1 − δλ : explodes if δλ > 2</text>
+<text x="352" y="468" class="fx" style="font-size:15.5px">implicit · gain 1/(1+δλ) : never above 1</text>
+<text x="352" y="494" class="nt">bunny: λₘₐₓ ≈ 1.3·10⁶ → explicit δ &lt; 1.5·10⁻⁶</text>
+<text x="352" y="516" class="nt">implicit: one step of δ = 5·10⁻⁴</text>
+<circle cx="686" cy="400" r="13" class="p"/><text x="686" y="405" text-anchor="middle" class="nm">5</text><text x="705" y="405" class="tm">4:20</text>
+<text x="755" y="405" class="hd">Heat</text>
+<text x="682" y="442" class="fx" style="font-size:15.5px">gain e<tspan dy="-6" font-size="12">−tλ</tspan><tspan dy="6">&#8203;</tspan> = heat diffusion</text>
+<text x="682" y="468" class="nt">normalise ∇u, solve Lφ = ∇·X → distance</text>
+<circle cx="26" cy="400" r="13" class="p"/><text x="26" y="405" text-anchor="middle" class="nm">6</text><text x="45" y="405" class="tm">4:45</text>
+<text x="95" y="405" class="hd">Close</text>
+<text x="22" y="442" class="fx" style="font-size:15.5px">string → bunny:</text>
+<text x="22" y="468" class="fx" style="font-size:15.5px">eigenvectors = frequencies of the shape</text>
+<text x="22" y="494" class="nt">cotan weights: they belong to the surface,</text>
+<text x="22" y="514" class="nt">not to the triangulation</text>
+</svg></div>
+<figcaption><b>The finished board.</b> Uses F5, F2, F4. Formulas E11, E1–E6.</figcaption></figure>
+<div class="scroll"><table class="tl" data-layout="3">
+<tr><th>Time</th><th>At the board</th><th>Key words</th></tr>
+<tr data-t="0"><td>0:00</td><td>① Draw F5; write E11</td><td>modes · sin nx″ = −n² sin nx · eigenvalue is frequency · average of two neighbours minus me</td></tr>
+<tr data-t="60"><td>1:00</td><td>② Draw F2; write E1 and $L\mathbf p=-2H\mathbf n$</td><td>flat, yet the average pulls it sideways · cot α + cot β · pulls cancel</td></tr>
+<tr data-t="140"><td>2:20</td><td>③ E3; draw F4; E4; two results</td><td>mesh vibration modes · project, edit, rebuild · blob · caricature</td></tr>
+<tr data-t="210"><td>3:30</td><td>④ Two gains with one number each</td><td>smoothing is damping · 1 − δλ explodes · 1/(1+δλ) never above 1</td></tr>
+<tr data-t="260"><td>4:20</td><td>⑤ One line on heat</td><td>$e^{-t\lambda}$ is heat · normalise, Poisson, distance</td></tr>
+<tr data-t="285"><td>4:45</td><td>⑥ Closing line</td><td>string to bunny: same idea</td></tr>
+<tr data-t="300" class="stop"><td>5:00</td><td colspan="2">Stop. Expect: "where do the cotan weights come from?"</td></tr>
+</table></div>
+<div class="go"><button class="rh" data-rh="3">▶ Rehearse layout 3 with a timer</button></div>
+<details class="script"><summary>Full script (≈ 370 spoken words)</summary>
+<p><span class="ts">0:00</span>"Let me start with a guitar string. It vibrates in modes: one hump, two humps, three. Each mode is an eigenfunction of the second derivative: the second derivative of $\sin nx$ is $-n^2\sin nx$, so the eigenvalue is the frequency squared. Sampled, the second derivative is $(f_{i-1}-2f_i+f_{i+1})/h^2$: the average of my two neighbours minus me. Its eigenvectors are sampled sines, the Fourier basis. The week-10 exercise did the same on a mesh."</p>
+<p><span class="ts">1:00</span>"On a mesh a vertex has a ring of neighbours. The obvious generalisation, averaging all neighbours equally, is the umbrella operator. But look at this patch: it is flat, yet the average pulls the vertex sideways, because equal weights ignore the shape of the triangles. The Laplace–Beltrami operator weighs edge $ij$ by $\cot\alpha+\cot\beta$ and divides by the vertex's area. Here the weighted pulls cancel exactly. Applied to the positions it gives $-2H\mathbf n$, the mean curvature normal."</p>
+<p><span class="ts">2:20</span>"So the mesh gets its own vibration modes: $-L\mathbf e=\lambda\mathbf e$. $\lambda_0=0$ is the constant, $\lambda_1$ the Fiedler vector along the bunny, then faster and faster wiggles. With the symmetric $L$ they are orthonormal: project, $\hat{\mathbf p}=E^T\mathbf p$, edit, rebuild. On my 3500-vertex bunny, 50 modes gave a smooth blob, and multiplying modes 50 to 200 by four gave a caricature with big ears."</p>
+<p><span class="ts">3:30</span>"Smoothing is the same idea: damping the high modes. One explicit step multiplies mode $k$ by $1-\delta\lambda$, which explodes when $\delta\lambda$ passes 2; my bunny's $\lambda_{\max}$ was 1.3 million, so $\delta$ had to stay below $1.5\cdot10^{-6}$. One implicit step divides by $1+\delta\lambda$, which never amplifies anything; a single step of $5\cdot10^{-4}$ was enough."</p>
+<p><span class="ts">4:20</span>"And damping each mode by $e^{-t\lambda}$ is heat diffusion. Normalising the heat gradient and one Poisson solve gave me geodesic distance on the bunny."</p>
+<p><span class="ts">4:45</span>"From a guitar string to a bunny it is the same idea: the eigenvectors of the Laplacian are the frequencies of the shape, and the cotan weights make them belong to the surface rather than to the triangulation."</p>
+</details>
+<h3>If you are running late</h3>
+<ul class="cut">
+  <li><b>Still on ① at 1:10:</b> draw two strings, not three, and skip the Taylor remark.</li>
+  <li><b>Not at ④ by 3:40:</b> drop the explicit number, keep the two gains.</li>
+  <li><b>Not at ⑤ by 4:30:</b> skip heat; go straight to the closing line.</li>
+</ul>
+<div class="pc">
+<div><h4>Why third</h4><ul><li>The most intuitive opening; the story flows on its own.</li><li>Explains <i>why</i> eigenvectors are frequencies instead of asserting it.</li><li>Good if you are nervous: the first minute is pure analogy.</li></ul></div>
+<div><h4>Watch out</h4><ul><li>A full minute on 1D, which is not the exercise.</li><li>Nothing on finding eigenvectors efficiently; the heat method gets one sentence.</li><li>If stopped at 1:30, the examiner has seen a string and a patch, little of your work.</li></ul></div>
+</div>
+
+<!-- ============================================================ LAYOUT 4 -->
+<h2 id="L4"><span class="num">T.9</span> Layout 4 · Follow the heat</h2>
+<p><b>Pitch.</b> One physical picture: a hot needle touching a statue. The heat equation on a mesh needs $L$; solving it with eigenvectors gives the heat kernel; keeping heat at a point gives the ADF; the direction heat flows gives the geodesic distance. Smoothing appears as "the same equation for the coordinates".</p>
+<div class="key"><p><b>Thesis:</b> "One equation, heat, gives smoothing, features and distance, all through the eigenvectors of one matrix."</p></div>
+<figure class="wb wide board"><div class="board-wrap"><svg viewBox="0 0 1000 600" role="img" aria-label="Board plan for layout 4, follow the heat. The heat equation across the top left, the 1-ring and cotan formula below it. Middle: the eigen equation, the heat kernel and the smoothing aside. Right: the auto diffusion function, flat patch versus fingertip. Bottom: the three heat-method panels, and a closing list on the left.">
+<rect x="3" y="3" width="994" height="594" rx="12" class="lt" style="stroke-width:1.6"/>
+<circle cx="26" cy="28" r="13" class="p"/><text x="26" y="33" text-anchor="middle" class="nm">0</text><text x="45" y="33" class="tm">0:00</text>
+<text x="95" y="37" class="fx" style="font-size:22px">∂u/∂t = Δu</text>
+<text x="232" y="36" class="nt">warmer neighbours → you warm up</text>
+<circle cx="26" cy="75" r="13" class="p"/><text x="26" y="80" text-anchor="middle" class="nm">1</text><text x="45" y="80" class="tm">0:30</text>
+<g transform="translate(20 70) scale(0.9)">
+<polygon points="204.0,118.0 201.0,89.7 172.6,75.6 148.4,60.9 125.0,74.7 100.0,88.0 100.0,116.2 100.1,143.4 125.1,157.8 149.0,174.0 173.4,162.2 201.6,147.4" class="fb"/>
+<polygon points="258.0,118.0 195.1,33.2 100.0,31.4 50.1,114.5 100.2,197.7 196.9,206.3" class="l"/>
+<g class="lt"><line x1="150" y1="118" x2="195.1" y2="33.2"/><line x1="150" y1="118" x2="100.0" y2="31.4"/><line x1="150" y1="118" x2="50.1" y2="114.5"/><line x1="150" y1="118" x2="100.2" y2="197.7"/><line x1="150" y1="118" x2="196.9" y2="206.3"/></g>
+<line x1="150" y1="118" x2="258" y2="118" class="lr"/>
+<path d="M185.7,50.9 A20,20 0 0,0 207.0,49.3" class="lb"/><path d="M187.5,188.6 A20,20 0 0,1 208.3,189.9" class="lb"/>
+<circle cx="150" cy="118" r="6" class="p"/><circle cx="258" cy="118" r="5" class="pr"/>
+<circle cx="195.1" cy="33.2" r="4.5" class="pgrey"/><circle cx="196.9" cy="206.3" r="4.5" class="pgrey"/>
+<text x="197.7" y="73.1" text-anchor="middle" class="b">α</text>
+<text x="198.9" y="176.4" text-anchor="middle" class="b">β</text>
+<text x="128" y="112" class="i">i</text>
+<text x="266" y="123" class="i">j</text>
+<text x="150" y="160" text-anchor="middle" class="b">Aᵢ</text>
+</g>
+<text x="22" y="292" class="fx" style="font-size:15.5px">(Lf)<tspan dy="4" font-size="11.5">i</tspan><tspan dy="-4">&#8203;</tspan> = 1/(2A<tspan dy="4" font-size="11.5">i</tspan><tspan dy="-4">&#8203;</tspan>) Σ (cot α + cot β)(f<tspan dy="4" font-size="11.5">j</tspan><tspan dy="-4">&#8203;</tspan> − f<tspan dy="4" font-size="11.5">i</tspan><tspan dy="-4">&#8203;</tspan>)</text>
+<text x="22" y="317" class="nt">equal weights would ignore the triangle shapes</text>
+<circle cx="356" cy="75" r="13" class="p"/><text x="356" y="80" text-anchor="middle" class="nm">2</text><text x="375" y="80" class="tm">1:30</text>
+<text x="352" y="112" class="fx">−L e<tspan dy="4" font-size="11.5">k</tspan><tspan dy="-4">&#8203;</tspan> = λ<tspan dy="4" font-size="11.5">k</tspan><tspan dy="-4">&#8203;</tspan> e<tspan dy="4" font-size="11.5">k</tspan><tspan dy="-4">&#8203;</tspan> ,  λ ≥ 0</text>
+<text x="352" y="147" class="fx">u(t,x,y) = Σ<tspan dy="4" font-size="11.5">i</tspan><tspan dy="-4">&#8203;</tspan> e<tspan dy="-6" font-size="12">−tλᵢ</tspan><tspan dy="6">&#8203;</tspan> e<tspan dy="4" font-size="11.5">i</tspan><tspan dy="-4">&#8203;</tspan>(x) e<tspan dy="4" font-size="11.5">i</tspan><tspan dy="-4">&#8203;</tspan>(y)</text>
+<text x="352" y="172" class="nt">wiggly modes die first → keep the smallest m</text>
+<text x="352" y="194" class="nt">(found with sparse shift-invert)</text>
+<text x="352" y="228" class="fx" style="font-size:15px">smoothing: the same equation for p</text>
+<text x="352" y="254" class="fx" style="font-size:15px">implicit 1/(1+δλ) ✓ · explicit 1 − δλ ✗</text>
+<text x="352" y="278" class="nt">bunny: explicit explodes above δ ≈ 1.5·10⁻⁶</text>
+<circle cx="686" cy="28" r="13" class="p"/><text x="686" y="33" text-anchor="middle" class="nm">3</text><text x="705" y="33" class="tm">2:40</text>
+<g transform="translate(680 40) scale(1.0)">
+<text x="150" y="16" text-anchor="middle" class="h">ADF: heat still at x after time t</text>
+<polygon points="12,180 132,180 166,124 46,124" class="l"/>
+<ellipse cx="89" cy="152" rx="46" ry="16" class="lb"/>
+<line x1="89" y1="152" x2="131" y2="152" class="lt" marker-end="url(#ah)"/>
+<text x="110" y="147" text-anchor="middle" class="s">d</text>
+<circle cx="89" cy="152" r="5" class="pr"/>
+<path d="M205,205 L205,82 A30,30 0 0,1 265,82 L265,205" class="l"/>
+<path d="M205,110 A30,8 0 0,1 265,110" class="lb d"/>
+<path d="M205,110 A30,8 0 0,0 265,110" class="lb"/>
+<circle cx="235" cy="52" r="5" class="pr"/>
+<text x="244" y="44" class="i">x</text>
+<text x="80" y="200" text-anchor="middle" class="s">flat: exit ring 2πd, long</text>
+<text x="80" y="215" text-anchor="middle" class="b">heat leaks away: ADF low</text>
+<text x="226" y="222" text-anchor="middle" class="s">tip: exit ring short</text>
+<text x="226" y="237" text-anchor="middle" class="r">heat stays: ADF high</text>
+</g>
+<text x="682" y="307" class="fx" style="font-size:16px">ADF(x) = Σ<tspan dy="4" font-size="11.5">i</tspan><tspan dy="-4">&#8203;</tspan> e<tspan dy="-6" font-size="12">−tλᵢ/λ₁</tspan><tspan dy="6">&#8203;</tspan> e<tspan dy="4" font-size="11.5">i</tspan><tspan dy="-4">&#8203;</tspan>(x)²</text>
+<text x="682" y="332" class="nt">t: feature size · ÷λ₁: independent of scale</text>
+<circle cx="356" cy="360" r="13" class="p"/><text x="356" y="365" text-anchor="middle" class="nm">4</text><text x="375" y="365" class="tm">3:40</text>
+<g transform="translate(345 372) scale(1.05)">
+<rect x="10" y="25" width="160" height="160" rx="10" class="lt"/>
+<rect x="215" y="25" width="160" height="160" rx="10" class="lt"/>
+<rect x="420" y="25" width="160" height="160" rx="10" class="lt"/>
+<circle cx="90" cy="105" r="72.8" class="lb" style="stroke-width:1.4"/>
+<circle cx="90" cy="105" r="52.7" class="lb" style="stroke-width:1.4"/>
+<circle cx="90" cy="105" r="40.0" class="lb" style="stroke-width:1.4"/>
+<circle cx="90" cy="105" r="28.7" class="lb" style="stroke-width:1.4"/>
+<circle cx="90" cy="105" r="15.6" class="lb" style="stroke-width:1.4"/>
+<line x1="317.0" y1="105.0" x2="334.0" y2="105.0" class="lb" style="stroke-width:1.8" marker-end="url(#ahb)"/>
+<line x1="310.6" y1="120.6" x2="322.6" y2="132.6" class="lb" style="stroke-width:1.8" marker-end="url(#ahb)"/>
+<line x1="295.0" y1="127.0" x2="295.0" y2="144.0" class="lb" style="stroke-width:1.8" marker-end="url(#ahb)"/>
+<line x1="279.4" y1="120.6" x2="267.4" y2="132.6" class="lb" style="stroke-width:1.8" marker-end="url(#ahb)"/>
+<line x1="273.0" y1="105.0" x2="256.0" y2="105.0" class="lb" style="stroke-width:1.8" marker-end="url(#ahb)"/>
+<line x1="279.4" y1="89.4" x2="267.4" y2="77.4" class="lb" style="stroke-width:1.8" marker-end="url(#ahb)"/>
+<line x1="295.0" y1="83.0" x2="295.0" y2="66.0" class="lb" style="stroke-width:1.8" marker-end="url(#ahb)"/>
+<line x1="310.6" y1="89.4" x2="322.6" y2="77.4" class="lb" style="stroke-width:1.8" marker-end="url(#ahb)"/>
+<line x1="343.3" y1="117.9" x2="359.7" y2="122.3" class="lb" style="stroke-width:1.8" marker-end="url(#ahb)"/>
+<line x1="330.4" y1="140.4" x2="342.4" y2="152.4" class="lb" style="stroke-width:1.8" marker-end="url(#ahb)"/>
+<line x1="307.9" y1="153.3" x2="312.3" y2="169.7" class="lb" style="stroke-width:1.8" marker-end="url(#ahb)"/>
+<line x1="282.1" y1="153.3" x2="277.7" y2="169.7" class="lb" style="stroke-width:1.8" marker-end="url(#ahb)"/>
+<line x1="259.6" y1="140.4" x2="247.6" y2="152.4" class="lb" style="stroke-width:1.8" marker-end="url(#ahb)"/>
+<line x1="246.7" y1="117.9" x2="230.3" y2="122.3" class="lb" style="stroke-width:1.8" marker-end="url(#ahb)"/>
+<line x1="246.7" y1="92.1" x2="230.3" y2="87.7" class="lb" style="stroke-width:1.8" marker-end="url(#ahb)"/>
+<line x1="259.6" y1="69.6" x2="247.6" y2="57.6" class="lb" style="stroke-width:1.8" marker-end="url(#ahb)"/>
+<line x1="282.1" y1="56.7" x2="277.7" y2="40.3" class="lb" style="stroke-width:1.8" marker-end="url(#ahb)"/>
+<line x1="307.9" y1="56.7" x2="312.3" y2="40.3" class="lb" style="stroke-width:1.8" marker-end="url(#ahb)"/>
+<line x1="330.4" y1="69.6" x2="342.4" y2="57.6" class="lb" style="stroke-width:1.8" marker-end="url(#ahb)"/>
+<line x1="343.3" y1="92.1" x2="359.7" y2="87.7" class="lb" style="stroke-width:1.8" marker-end="url(#ahb)"/>
+<circle cx="500" cy="105" r="72" class="fb"/>
+<circle cx="500" cy="105" r="60" class="fw"/>
+<circle cx="500" cy="105" r="48" class="fb"/>
+<circle cx="500" cy="105" r="36" class="fw"/>
+<circle cx="500" cy="105" r="24" class="fb"/>
+<circle cx="500" cy="105" r="12" class="fw"/>
+<circle cx="90" cy="105" r="5" class="pr"/>
+<circle cx="295" cy="105" r="5" class="pr"/>
+<circle cx="500" cy="105" r="5" class="pr"/>
+<text x="97" y="99" class="r">s</text>
+<line x1="174" y1="105" x2="211" y2="105" class="l" marker-end="url(#ah)"/>
+<line x1="379" y1="105" x2="416" y2="105" class="l" marker-end="url(#ah)"/>
+<text x="90" y="16" text-anchor="middle" class="h">① heat u, short time t</text>
+<text x="295" y="16" text-anchor="middle" class="h">② X = −∇u / |∇u|</text>
+<text x="500" y="16" text-anchor="middle" class="h">③ solve Lφ = ∇·X</text>
+<text x="90" y="204" text-anchor="middle" class="s">rings unevenly spaced</text>
+<text x="295" y="204" text-anchor="middle" class="s">unit arrows, away from s</text>
+<text x="500" y="204" text-anchor="middle" class="s">even stripes: a distance</text>
+</g>
+<circle cx="26" cy="380" r="13" class="p"/><text x="26" y="385" text-anchor="middle" class="nm">5</text><text x="45" y="385" class="tm">4:40</text>
+<text x="22" y="420" class="fx" style="font-size:16px">one equation, heat:</text>
+<text x="22" y="448" class="fx" style="font-size:16px">→ smoothing</text>
+<text x="22" y="474" class="fx" style="font-size:16px">→ features (ADF)</text>
+<text x="22" y="500" class="fx" style="font-size:16px">→ geodesic distance</text>
+<text x="22" y="548" class="nt">bunny: t = 30h², sin(300φ) even rings</text>
+</svg></div>
+<figcaption><b>The finished board.</b> Uses F1, F9, F6. Formulas E1, E3, E8, E10, E9.</figcaption></figure>
+<div class="scroll"><table class="tl" data-layout="4">
+<tr><th>Time</th><th>At the board</th><th>Key words</th></tr>
+<tr data-t="0"><td>0:00</td><td>⓪ Write $\partial u/\partial t=\Delta u$</td><td>hot needle · warmer neighbours, you warm up</td></tr>
+<tr data-t="30"><td>0:30</td><td>① Draw F1; write E1</td><td>Δ on a mesh is the LBO · cot α + cot β · −2Hn</td></tr>
+<tr data-t="90"><td>1:30</td><td>② E3, E8; smoothing aside</td><td>each mode decays as $e^{-t\lambda}$ · wiggles die first · shift-invert · implicit 1/(1+δλ) vs explicit</td></tr>
+<tr data-t="160"><td>2:40</td><td>③ Draw F9; write E10</td><td>heat left at x · tip keeps it · t sets the scale · ÷λ₁ scale-free · Reeb graphs</td></tr>
+<tr data-t="220"><td>3:40</td><td>④ Draw F6</td><td>direction right, size wrong · normalise · Poisson · t = 30h² · even rings</td></tr>
+<tr data-t="280"><td>4:40</td><td>⑤ The closing list</td><td>one equation: smoothing, features, distance</td></tr>
+<tr data-t="300" class="stop"><td>5:00</td><td colspan="2">Stop. Expect: "explicit vs implicit, properly?" and "the cotan weights?"</td></tr>
+</table></div>
+<div class="go"><button class="rh" data-rh="4">▶ Rehearse layout 4 with a timer</button></div>
+<details class="script"><summary>Full script (≈ 390 spoken words)</summary>
+<p><span class="ts">0:00</span>"Touch a metal statue with a hot needle. The temperature at a point rises when its neighbours are warmer on average: $\partial u/\partial t=\Delta u$. Everything in the week-10 exercise, smoothing, spectral editing and geodesic distance, comes out of that equation on a mesh."</p>
+<p><span class="ts">0:30</span>"On a mesh, $\Delta$ is the Laplace–Beltrami operator. Row $i$: the weighted average of the neighbours minus me, weight $\cot\alpha+\cot\beta$ per edge, divided by the vertex area. Plain averaging would ignore the triangle shapes; these weights make $L$ belong to the surface. Applied to the positions it gives $-2H\mathbf n$."</p>
+<p><span class="ts">1:30</span>"Solve the heat equation with the eigenvectors of $L$, $-L\mathbf e=\lambda\mathbf e$. Start with all the heat at $x$, write that in eigenvectors, and each mode simply decays as $e^{-t\lambda}$. That is the heat kernel, $u(t,x,y)=\sum_i e^{-t\lambda_i}e_{i,x}e_{i,y}$. Wiggly modes die first, so a few hundred of the smallest eigenvectors are enough, and sparse shift-invert finds exactly those. Smoothing is this same equation with the coordinates as the temperature. An implicit step damps mode $k$ by $1/(1+\delta\lambda)$ and is always stable; an explicit step multiplies by $1-\delta\lambda$, and on my bunny it exploded above $\delta\approx1.5\cdot10^{-6}$."</p>
+<p><span class="ts">2:40</span>"Set $y=x$ and you get the auto diffusion function: how much heat is still at $x$ after time $t$. At a fingertip the heat has a short way out, so it stays: the ADF is high on protrusions and low on flat parts. $t$ sets the size of feature you find, and dividing $t$ by $\lambda_1$ makes the result independent of the object's scale. It makes a good height function for Reeb-graph skeletons."</p>
+<p><span class="ts">3:40</span>"And heat gives distance. Diffuse from a source for a short time. On each triangle take the negative gradient and normalise it to unit length: heat gets the direction right but not the size. Then solve one Poisson equation, $L\varphi=\nabla\cdot X$, and $\varphi$ is the geodesic distance. On the bunny, with $t=30h^2$, $\sin(300\varphi)$ gave evenly spaced rings."</p>
+<p><span class="ts">4:40</span>"One equation, heat, gave smoothing, features and distance, all through the eigenvectors of one matrix."</p>
+</details>
+<h3>If you are running late</h3>
+<ul class="cut">
+  <li><b>Not at ③ by 2:50:</b> skip F9; say the ADF in one sentence.</li>
+  <li><b>Never cut:</b> E8 and F6; they are the spine of this layout.</li>
+</ul>
+<div class="pc">
+<div><h4>Why fourth</h4><ul><li>Vivid: one physical idea from start to finish.</li><li>Ends on the exercise's best result, the distance rings.</li><li>The ADF bridges to skeletons (chapter 11).</li></ul></div>
+<div><h4>Watch out</h4><ul><li>The ADF was not in your notebook (it is in the book and slides); say "from the book" if you include it.</li><li>Spectral low-pass and boost disappear.</li><li>Explicit vs implicit is only an aside, yet it is the most likely follow-up: have T.13's answer ready.</li></ul></div>
+</div>
+
+<!-- ============================================================ LAYOUT 5 -->
+<h2 id="L5"><span class="num">T.10</span> Layout 5 · Why the triangle shape matters</h2>
+<p><b>Pitch.</b> Open with the failure of naive averaging on a flat patch, then derive the fix: the Laplace–Beltrami operator of the position is the mean curvature normal, which is an area gradient, which on a triangle gives cotangent weights. Finish with what the right operator buys in smoothing, and the Delaunay link.</p>
+<div class="key"><p><b>Thesis:</b> "Averaging neighbours only sees connectivity. Asking how the area changes gives the cotan weights, and those make smoothing follow the surface."</p></div>
+<figure class="wb wide board"><div class="board-wrap"><svg viewBox="0 0 1000 600" role="img" aria-label="Board plan for layout 5, why the triangle shape matters. Left: the flat patch where averaging moves the vertex. Middle: the target, Laplace-Beltrami of the position equals minus two H n, then the triangle area gradient and the cotan row. Right: the shrinking convex arc with explicit and implicit smoothing, one line on the spectrum, and the Delaunay link.">
+<rect x="3" y="3" width="994" height="594" rx="12" class="lt" style="stroke-width:1.6"/>
+<circle cx="26" cy="28" r="13" class="p"/><text x="26" y="33" text-anchor="middle" class="nm">1</text><text x="45" y="33" class="tm">0:00</text>
+<text x="95" y="33" class="hd">Average the neighbours?</text>
+<g transform="translate(20 45) scale(0.95)">
+<polygon points="255.0,113.0 185.0,30.5 75.0,60.5 42.5,118.0 72.5,173.0 190.0,203.0" class="l"/>
+<g class="lt"><line x1="100" y1="118" x2="255.0" y2="113.0"/><line x1="100" y1="118" x2="185.0" y2="30.5"/><line x1="100" y1="118" x2="75.0" y2="60.5"/><line x1="100" y1="118" x2="42.5" y2="118.0"/><line x1="100" y1="118" x2="72.5" y2="173.0"/><line x1="100" y1="118" x2="190.0" y2="203.0"/></g>
+<circle cx="255.0" cy="113.0" r="4.5" class="pgrey"/><circle cx="185.0" cy="30.5" r="4.5" class="pgrey"/><circle cx="75.0" cy="60.5" r="4.5" class="pgrey"/><circle cx="42.5" cy="118.0" r="4.5" class="pgrey"/><circle cx="72.5" cy="173.0" r="4.5" class="pgrey"/><circle cx="190.0" cy="203.0" r="4.5" class="pgrey"/>
+<circle cx="136.7" cy="116.3" r="4" class="pb"/>
+<line x1="106" y1="118" x2="131.7" y2="116.6" class="lr" marker-end="url(#ahr)"/>
+<circle cx="100" cy="118" r="6" class="p"/>
+<text x="94" y="146" class="i">pᵢ</text>
+<text x="150" y="20" text-anchor="middle" class="h">A flat patch with uneven triangles</text>
+<text x="146" y="104" class="r">umbrella</text>
+<text x="150" y="238" text-anchor="middle" class="r">umbrella (equal weights): pᵢ slides</text>
+<text x="150" y="256" text-anchor="middle" class="b">cotan weights: Lpᵢ = 0, nothing moves</text>
+</g>
+<text x="22" y="322" class="fx" style="font-size:16px">p<tspan dy="4" font-size="11.5">i</tspan><tspan dy="-4">&#8203;</tspan> ← average of neighbours ?</text>
+<text x="22" y="347" class="nt">connectivity only: ignores the geometry</text>
+<circle cx="356" cy="28" r="13" class="p"/><text x="356" y="33" text-anchor="middle" class="nm">2</text><text x="375" y="33" class="tm">0:40</text>
+<text x="425" y="33" class="hd">What it should be</text>
+<text x="352" y="76" class="fx" style="font-size:21px">Δx = −2H n</text>
+<text x="352" y="111" class="fx">2H n = lim ∇A / A</text>
+<text x="352" y="136" class="nt">pull a handle: area grows fastest along n</text>
+<circle cx="356" cy="168" r="13" class="p"/><text x="356" y="173" text-anchor="middle" class="nm">3</text><text x="375" y="173" class="tm">1:30</text>
+<g transform="translate(345 172) scale(0.95)">
+<polygon points="150.0,70.0 35.0,200.0 268.0,186.0" class="l"/>
+<line x1="35" y1="200" x2="268" y2="186" class="lr"/>
+<line x1="55.2" y1="75.7" x2="244.8" y2="64.3" class="lt d"/>
+<line x1="150" y1="70" x2="157.4" y2="192.6" class="lt d"/>
+<polyline points="148.4,193.2 147.8,184.2 156.8,183.7" class="lt"/>
+<line x1="150" y1="64" x2="147.2" y2="24.1" class="lb" marker-end="url(#ahb)"/>
+<circle cx="150" cy="70" r="6" class="p"/><circle cx="35" cy="200" r="4.5" class="pgrey"/><circle cx="268" cy="186" r="4.5" class="pgrey"/>
+<text x="157" y="36" class="b">∇A, length ½|b|</text>
+<text x="124" y="62" class="i">pᵢ</text>
+<text x="162" y="136" class="i">h</text>
+<text x="14" y="96" class="s">slide parallel:</text><text x="14" y="110" class="s">area unchanged</text>
+<text x="152" y="217" text-anchor="middle" class="r">base b (edge opposite pᵢ)</text>
+<text x="150" y="245" text-anchor="middle" class="s">area = ½·b·h, so only the height h matters</text>
+</g>
+<text x="352" y="438" class="fx" style="font-size:15px">sum over the ring: cot α + cot β per spoke</text>
+<text x="352" y="466" class="fx" style="font-size:15px">(Lp)<tspan dy="4" font-size="11.5">i</tspan><tspan dy="-4">&#8203;</tspan> = 1/(2A<tspan dy="4" font-size="11.5">i</tspan><tspan dy="-4">&#8203;</tspan>) Σ (cot α + cot β)(p<tspan dy="4" font-size="11.5">j</tspan><tspan dy="-4">&#8203;</tspan> − p<tspan dy="4" font-size="11.5">i</tspan><tspan dy="-4">&#8203;</tspan>)</text>
+<text x="352" y="492" class="nt">flat ring: area can't grow → Lp = 0 ✓</text>
+<circle cx="686" cy="28" r="13" class="p"/><text x="686" y="33" text-anchor="middle" class="nm">4</text><text x="705" y="33" class="tm">2:45</text>
+<text x="755" y="33" class="hd">What it buys</text>
+<g transform="translate(680 45) scale(1.0)">
+<polyline points="22.8,130.5 28.6,121.8 35.1,113.6 42.1,105.8 49.6,98.5 57.7,91.8 66.1,85.6 75.0,80.1 84.2,75.2 93.8,70.9 103.6,67.3 113.7,64.5 124.0,62.3 134.3,60.8 144.8,60.1 155.2,60.1 165.7,60.8 176.0,62.3 186.3,64.5 196.4,67.3 206.2,70.9 215.8,75.2 225.0,80.1 233.9,85.6 242.3,91.8 250.4,98.5 257.9,105.8 264.9,113.6 271.4,121.8 277.2,130.5" class="lt"/>
+<polyline points="54.7,155.0 58.8,148.5 63.3,142.3 68.3,136.4 73.6,130.9 79.3,125.7 85.3,121.0 91.7,116.7 98.4,112.9 105.3,109.5 112.4,106.6 119.7,104.3 127.1,102.4 134.7,101.1 142.3,100.3 150.0,100.0 157.7,100.3 165.3,101.1 172.9,102.4 180.3,104.3 187.6,106.6 194.7,109.5 201.6,112.9 208.3,116.7 214.7,121.0 220.7,125.7 226.4,130.9 231.7,136.4 236.7,142.3 241.2,148.5 245.3,155.0" class="lg d"/>
+<polyline points="35.1,113.6 86.6,74.1 150.0,60.0 213.4,74.1 264.9,113.6" class="l"/>
+<circle cx="35.1" cy="113.6" r="4.5" class="pgrey"/><circle cx="86.6" cy="74.1" r="4.5" class="pgrey"/><circle cx="213.4" cy="74.1" r="4.5" class="pgrey"/><circle cx="264.9" cy="113.6" r="4.5" class="pgrey"/>
+<line x1="150" y1="54" x2="150" y2="24" class="l" marker-end="url(#ah)"/>
+<line x1="150" y1="66" x2="150" y2="99" class="lb" marker-end="url(#ahb)"/>
+<circle cx="150" cy="60" r="6" class="p"/>
+<text x="158" y="36" class="i">n</text>
+<text x="157" y="90" class="b">Lpᵢ</text>
+<text x="150" y="132" text-anchor="middle" class="g">smaller, smoother</text>
+<text x="150" y="14" text-anchor="middle" class="h">Convex: Lp = −2H n points inward</text>
+<text x="150" y="186" text-anchor="middle" class="s">flow dp/dt = Lp: bumps flatten, the shape shrinks</text>
+</g>
+<text x="682" y="262" class="fx" style="font-size:15px">explicit (I + δL) p → 1 − δλ</text>
+<text x="682" y="288" class="fx" style="font-size:15px">implicit (I − δL) p′ = p → 1/(1+δλ)</text>
+<text x="682" y="312" class="nt">bunny: δ &lt; 1.5·10⁻⁶ vs one step of 5·10⁻⁴</text>
+<text x="682" y="334" class="nt">I − δL diagonally dominant (weights ≥ 0)</text>
+<circle cx="686" cy="382" r="13" class="p"/><text x="686" y="387" text-anchor="middle" class="nm">5</text><text x="705" y="387" class="tm">4:00</text>
+<text x="682" y="418" class="fx" style="font-size:15.5px">−L e = λ e : a Fourier basis</text>
+<text x="682" y="443" class="nt">50 modes → blob · ×4 → ears · heat → distance</text>
+<circle cx="686" cy="482" r="13" class="p"/><text x="686" y="487" text-anchor="middle" class="nm">6</text><text x="705" y="487" class="tm">4:40</text>
+<text x="682" y="518" class="fx" style="font-size:15.5px">cot α + cot β ≥ 0 ⟺ α + β ≤ π</text>
+<text x="682" y="543" class="nt">= the Delaunay condition for edge ij</text>
+</svg></div>
+<figcaption><b>The finished board.</b> Uses F2, F8, F7. Formulas E2, E12, E1, E5–E6, E3, E13.</figcaption></figure>
+<div class="scroll"><table class="tl" data-layout="5">
+<tr><th>Time</th><th>At the board</th><th>Key words</th></tr>
+<tr data-t="0"><td>0:00</td><td>① Draw F2</td><td>average your neighbours · flat, yet it moves · connectivity only</td></tr>
+<tr data-t="40"><td>0:40</td><td>② Write E2 and E12</td><td>LBO of position = −2Hn · zero on a flat patch · area gradient</td></tr>
+<tr data-t="90"><td>1:30</td><td>③ Draw F8; sum to E1; flat check</td><td>slide parallel, same area · ⟂ opposite edge, length ½|b| · cotangents · ÷ Aᵢ</td></tr>
+<tr data-t="165"><td>2:45</td><td>④ Draw F7; explicit and implicit with numbers</td><td>inward, shrinks · 1 − δλ vs 1/(1+δλ) · diagonally dominant if weights ≥ 0</td></tr>
+<tr data-t="240"><td>4:00</td><td>⑤ One line on the spectrum</td><td>Fourier basis · blob · caricature · heat distance</td></tr>
+<tr data-t="280"><td>4:40</td><td>⑥ Write E13</td><td>non-negative weights = Delaunay edge</td></tr>
+<tr data-t="300" class="stop"><td>5:00</td><td colspan="2">Stop. Expect: "what can you do with the eigenvectors?"</td></tr>
+</table></div>
+<div class="go"><button class="rh" data-rh="5">▶ Rehearse layout 5 with a timer</button></div>
+<details class="script"><summary>Full script (≈ 400 spoken words)</summary>
+<p><span class="ts">0:00</span>"The simplest way to smooth a mesh: move every vertex to the average of its neighbours. But look at this patch. It is flat, so nothing should move, yet the average pulls the centre vertex sideways. Averaging sees only connectivity, not geometry. The first part of the week-10 exercise was building the operator that fixes this."</p>
+<p><span class="ts">0:40</span>"What should a Laplacian of the position do? On a surface, the Laplace–Beltrami operator of the position is $-2H\mathbf n$, the mean curvature normal; on a flat patch that is zero. And the mean curvature normal is an area gradient: pull a small patch by a handle, and the direction in which its area grows fastest, per unit of area, is $2H\mathbf n$."</p>
+<p><span class="ts">1:30</span>"So take one triangle of the ring. Sliding the corner parallel to the opposite edge doesn't change the area; moving it away does. So the gradient is perpendicular to the opposite edge, with length half that edge. Written with the two edges leaving the corner, each edge gets the cotangent of the angle opposite it. Summed over the ring, each spoke collects $\cot\alpha+\cot\beta$, and dividing by the vertex area gives row $i$ of $L$. On the flat patch, sliding the vertex within the plane doesn't change the area, so $L\mathbf p$ is exactly zero: the test the umbrella failed."</p>
+<p><span class="ts">2:45</span>"What this buys in smoothing: $L\mathbf p$ points into a convex shape, so moving along it, mean curvature flow, flattens bumps, and also shrinks the shape. Explicit steps multiply each eigenmode by $1-\delta\lambda$ and explode unless $\delta&lt;2/\lambda_{\max}$; on my bunny that was $1.5\cdot10^{-6}$. Implicit steps solve $(I-\delta L)\mathbf p'=\mathbf p$, divide by $1+\delta\lambda$, and are always stable; one step of $5\cdot10^{-4}$ was enough. $I-\delta L$ is diagonally dominant, so it is always solvable, as long as the weights are not negative."</p>
+<p><span class="ts">4:00</span>"The eigenvectors of $L$ are then a Fourier basis of the surface: keeping 50 gave a blob bunny, boosting modes 50 to 200 gave a caricature, and damping them like heat gave geodesic distance."</p>
+<p><span class="ts">4:40</span>"One last link: $\cot\alpha+\cot\beta$ is non-negative exactly when $\alpha+\beta\le\pi$, which is the Delaunay condition for that edge. So on a good triangulation, $L$ behaves."</p>
+</details>
+<h3>If you are running late</h3>
+<ul class="cut">
+  <li><b>Not at ③ by 1:40:</b> skip E12; say "the mean curvature normal is an area gradient" and draw F8.</li>
+  <li><b>Not at ④ by 3:00:</b> skip the flat check; F7 and the two gains only.</li>
+  <li><b>Not at ⑤ by 4:10:</b> go straight to E13 or stop.</li>
+</ul>
+<div class="pc">
+<div><h4>Why fifth</h4><ul><li>Shows real derivation; examiners like "why".</li><li>Strongest links to chapter 2 (curvature) and chapter 7 (Delaunay).</li></ul></div>
+<div><h4>Watch out</h4><ul><li>Two and a half minutes on one derivation; spectrum and heat get one sentence.</li><li>A board derivation is where sign slips happen; the book itself has two in eq. 10.43.</li><li>If stopped at 2:00 they have seen the derivation but not your exercise.</li></ul></div>
+</div>
+
+<!-- ============================================================ COMPARE -->
+<h2 id="compare"><span class="num">T.11</span> The five side by side</h2>
+<p>The six columns are the reading-list points for this topic (chapter 3's scope box). ● covered with a drawing or formula · ◐ one sentence · – not in the talk.</p>
+<div class="scroll"><table class="cmp">
+<tr><th>Layout</th><th>Umbrella vs metric</th><th>LBO via curvature, matrix</th><th>Explicit / implicit</th><th>Eigenvectors efficiently</th><th>Spectral: filter, boost, ADF</th><th>Heat kernel → distance</th><th>Drawings</th></tr>
+<tr><td>1 One matrix ★</td><td>●</td><td>●</td><td>●</td><td>◐</td><td>● (no ADF)</td><td>●</td><td>F1, F3 (+ two strings)</td></tr>
+<tr><td>2 Three acts</td><td>●</td><td>●</td><td>●</td><td>◐</td><td>● (no ADF)</td><td>●</td><td>F1, F7, F4</td></tr>
+<tr><td>3 String → bunny</td><td>●</td><td>◐</td><td>●</td><td>–</td><td>● (no ADF)</td><td>◐</td><td>F5, F2, F4</td></tr>
+<tr><td>4 Heat</td><td>◐</td><td>●</td><td>◐</td><td>◐</td><td>ADF only</td><td>●</td><td>F1, F9, F6</td></tr>
+<tr><td>5 Shape matters</td><td>●</td><td>● (derived)</td><td>●</td><td>–</td><td>◐</td><td>◐</td><td>F2, F8, F7</td></tr>
+</table></div>
+<p>Whatever you choose, the gaps are where the first questions will come from. That is fine as long as T.13's answers are ready.</p>
+
+<!-- ============================================================ REHEARSE -->
+<h2 id="rehearse"><span class="num">T.12</span> Rehearse</h2>
+<ol>
+  <li><b>Read the script of your layout aloud once</b>, at talking speed, without drawing. Note where you stumble.</li>
+  <li><b>Run it with the timer</b> (a bar appears at the bottom of the screen and follows the timeline), drawing on paper or a whiteboard. Stop at 5:00 even if you are not done, and note where you were.</li>
+  <li><b>Fix the overrun</b> with the "running late" list, not by talking faster.</li>
+  <li><b>Run it twice more.</b> The third run should end between 4:30 and 5:00.</li>
+  <li><b>Monday:</b> one run in front of someone who interrupts at a random moment with a question from T.13; answer, then carry on from where you were.</li>
+</ol>
+<div class="go">
+<button class="rh" data-rh="1">▶ Layout 1</button><button class="rh" data-rh="2">▶ Layout 2</button><button class="rh" data-rh="3">▶ Layout 3</button><button class="rh" data-rh="4">▶ Layout 4</button><button class="rh" data-rh="5">▶ Layout 5</button>
+</div>
+<p class="src">The timer runs only in this tab and stores nothing. Space starts and pauses it, Escape closes it.</p>
+
+<!-- ============================================================ AFTER -->
+<h2 id="after"><span class="num">T.13</span> Right after the talk: the first questions</h2>
+<p>The examiner usually picks up a loose end of your talk before moving to another chapter. Short answers here; the long versions are in chapter 3.</p>
+<details><summary>Why is implicit smoothing always stable, and always solvable?</summary><p>Per mode it divides by $1+\delta\lambda\ge1$, so every gain lies in $(0,1]$ for any $\delta$. With non-negative weights, $I-\delta L$ has diagonal $1+\delta S_i$ against off-diagonal sum $\delta S_i$: strictly diagonally dominant, so never singular. <a href="03-laplace-beltrami.html#flow">Ch. 3.5</a></p></details>
+<details><summary>How do you get the smallest eigenvectors of a 100,000-vertex mesh?</summary><p>Never densely (about 80 GB). Store $L$ sparse and symmetric, and ask for a subset. Power-type methods find the largest eigenvalue, so invert: $M^{-1}$ has the same eigenvectors with eigenvalues $1/\lambda$. $\lambda_0=0$ makes $-L$ singular, so use a small shift: shift-invert, with a library such as ARPACK. <a href="03-laplace-beltrami.html#eigen">Ch. 3.6.1</a></p></details>
+<details><summary>Where do the cotan weights come from?</summary><p>$\Delta\mathbf x=-2H\mathbf n$, and the mean curvature normal is the area gradient per unit area. One triangle's area gradient at a corner is perpendicular to the opposite edge, half its length; written with angles it weights each edge by the cotangent of the opposite angle. Sum over the ring, divide by $A_i$. <a href="03-laplace-beltrami.html#lbo">Ch. 3.3</a></p></details>
+<details><summary>Why does smoothing shrink the mesh?</summary><p>Mean curvature flow moves along $-2H\mathbf n$, inward on convex parts: it is area reduction. In modes, it damps every non-constant mode, including the low ones that carry the overall shape. <a href="03-laplace-beltrami.html#flow">Ch. 3.5</a></p></details>
+<details><summary>What are eigenvectors 0 and 1?</summary><p>$\mathbf e_0$ is constant, $\lambda_0=0$, because rows sum to zero (one per connected piece). $\mathbf e_1$, the Fiedler vector, is the smoothest non-constant function: a slow ramp along the longest direction of the shape. <a href="03-laplace-beltrami.html#eigen">Ch. 3.6</a></p></details>
+<details><summary>Can the cotan weights be negative?</summary><p>Yes, when the two opposite angles add up to more than $\pi$, which is exactly an edge that fails the Delaunay test. The book then clamps the weight to zero, which keeps $I-\delta L$ diagonally dominant. <a href="12-review.html#bridge">Review R.3</a></p></details>
+<details><summary>Why is the heat-method distance only approximate?</summary><p>It is exact only as $t\to0$, and a finite $t$ smooths the distance; too small a $t$ makes the far-field heat vanish in round-off (your $k=1$ noise). The mesh, gradients and Laplacian are also discrete approximations. <a href="03-laplace-beltrami.html#distance">Ch. 3.9</a></p></details>
+<details><summary>Why normalise the gradient, and why a Poisson solve?</summary><p>Heat's gradient direction is right but its size is not a distance; a distance has unit gradient, hence the normalising. $X$ is not exactly a gradient field, so find the $\varphi$ whose gradient fits it best; taking the divergence gives $\Delta\varphi=\nabla\cdot X$, defined up to a constant, fixed by setting the source to 0. <a href="03-laplace-beltrami.html#distance">Ch. 3.9</a></p></details>
+<details><summary>What does the ADF measure, and why divide by $\lambda_1$?</summary><p>The heat still at $x$ after time $t$: high on protrusions, low on flat parts, with $t$ setting the feature scale. Scaling the object by $s$ scales every $\lambda$ by $1/s^2$; dividing by $\lambda_1$ cancels that. <a href="03-laplace-beltrami.html#heat">Ch. 3.8.1</a></p></details>
+<div class="key">
+<p><b>Bridges, if they ask how this connects to the rest of the course.</b> Curvature (ch. 2): $L\mathbf p=-2H\mathbf n$ is the cotan mean curvature normal. Reconstruction (ch. 10): Poisson reconstruction solves the same $\Delta\varphi=\nabla\cdot X$ on a grid. Skeletons (ch. 11): the ADF can serve as the height function of a Reeb graph. Delaunay (ch. 7): non-negative weights exactly on Delaunay edges.</p>
+</div>
+
+<div class="pager"><a href="03-laplace-beltrami.html">← The Laplace–Beltrami operator</a><a href="12-review.html">Monday: the one-page review →</a></div>
+</main>
+
+<div id="tbar" role="region" aria-label="Rehearsal timer">
+<div class="row">
+  <span class="clock" id="tclock">0:00</span>
+  <span class="now" aria-live="polite"><b id="tnow"></b><span class="next" id="tnext"></span></span>
+  <button id="tplay" type="button">Pause</button>
+  <button id="treset" type="button">Restart</button>
+  <button id="tclose" type="button" aria-label="Close timer">✕</button>
+</div>
+</div>
+
+<script>
+(function(){
+  var bar=document.getElementById('tbar'),clock=document.getElementById('tclock'),now=document.getElementById('tnow'),
+      next=document.getElementById('tnext'),play=document.getElementById('tplay');
+  var layout=null,rows=[],acc=0,t0=0,running=false,iv=null,cur=-1;
+  function fmt(s){s=Math.max(0,Math.floor(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');}
+  function el(){return acc+(running?(Date.now()-t0)/1000:0);}
+  function seg(r){var c=r.cells;return c.length>2?c[1].textContent:c[1].textContent;}
+  function render(){
+    var s=el(),i=-1;
+    for(var k=0;k<rows.length;k++){if(+rows[k].dataset.t<=s)i=k;}
+    clock.textContent=fmt(s);
+    bar.classList.toggle('over',s>=300);
+    if(i!==cur){
+      rows.forEach(function(r,k){r.classList.toggle('now',k===i);});
+      cur=i;
+      var r=rows[i];
+      now.textContent='Layout '+layout+' · '+(r?seg(r):'');
+      var n=rows[i+1];
+      next.textContent=n?('Next at '+fmt(+n.dataset.t)+': '+seg(n)):'';
+    }
+  }
+  function start(){if(running)return;running=true;t0=Date.now();play.textContent='Pause';iv=setInterval(render,250);render();}
+  function pause(){if(!running)return;acc=el();running=false;clearInterval(iv);play.textContent='Resume';render();}
+  function open(l){
+    pause();
+    layout=l;acc=0;cur=-1;
+    document.querySelectorAll('.tl tr.now').forEach(function(r){r.classList.remove('now');});
+    rows=[].slice.call(document.querySelectorAll('.tl[data-layout="'+l+'"] tr[data-t]'));
+    bar.classList.add('on');document.body.classList.add('timing');
+    start();
+  }
+  function close(){pause();bar.classList.remove('on','over');document.body.classList.remove('timing');
+    rows.forEach(function(r){r.classList.remove('now');});layout=null;}
+  document.querySelectorAll('button.rh').forEach(function(b){b.addEventListener('click',function(){open(b.dataset.rh);});});
+  play.addEventListener('click',function(){running?pause():start();});
+  document.getElementById('treset').addEventListener('click',function(){if(layout)open(layout);});
+  document.getElementById('tclose').addEventListener('click',close);
+  document.addEventListener('keydown',function(e){
+    if(!layout)return;
+    var tag=(e.target.tagName||'').toLowerCase();
+    if(e.key==='Escape'){close();}
+    else if(e.key===' '&&tag!=='button'&&tag!=='summary'&&tag!=='input'&&tag!=='textarea'){e.preventDefault();running?pause():start();}
+  });
+})();
+</script>
+</body>
+</html>
