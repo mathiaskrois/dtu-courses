@@ -71,45 +71,45 @@ body.timing main{padding-bottom:140px}
 
 <div class="top"><a href="index.html">← 02581 exam reader</a><span>Sunday · the talk</span></div>
 <header class="hero"><div class="in">
-  <span class="chip">Sunday 6 Dec</span><span class="chip">Laplace–Beltrami exercise</span><span class="chip">5 layouts, ranked</span>
+  <span class="chip">Sunday 6 Dec</span><span class="chip">Laplace–Beltrami exercise as a starting point</span><span class="chip">5 layouts, ranked</span>
   <h1>Your 5-minute talk</h1>
-  <p class="lead">Five minutes at a whiteboard holds about 500 spoken words and two or three drawings. Formulas are said, not written: the board carries pictures with a few word labels. This page chooses those drawings, shows each one the way you would draw it, and sets out five ways to tell the story, best first.</p>
-  <p class="meta">Built from <a href="03-laplace-beltrami.html" style="color:inherit">chapter 3</a> and your own week-10 notebook; every number below was checked against its saved output. Scope: only the 2026 reading list.</p>
-  <nav class="toc"><a href="#short"><span class="num">T.1</span> The short answer</a><a href="#hold"><span class="num">T.2</span> What 5 minutes hold</a><a href="#numbers"><span class="num">T.3</span> Your numbers</a><a href="#figs"><span class="num">T.4</span> Figure bank</a><a href="#formulas"><span class="num">T.5</span> Formulas to say</a><a href="#L1"><span class="num">T.6</span> Layout 1</a><a href="#L2"><span class="num">T.7</span> Layout 2</a><a href="#L3"><span class="num">T.8</span> Layout 3</a><a href="#L4"><span class="num">T.9</span> Layout 4</a><a href="#L5"><span class="num">T.10</span> Layout 5</a><a href="#compare"><span class="num">T.11</span> Side by side</a><a href="#rehearse"><span class="num">T.12</span> Rehearse</a><a href="#after"><span class="num">T.13</span> Right after the talk</a></nav>
+  <p class="lead">Five minutes at a whiteboard holds about 500 spoken words and two or three drawings. Formulas are said, not written: the board carries pictures with a few word labels. The exercise is only the starting point: you name it in the first sentence, then talk about the general ideas it used, with no numbers, test models or results from it. This page chooses the drawings, shows each one the way you would draw it, and sets out five ways to tell the story, best first.</p>
+  <p class="meta">Built from <a href="03-laplace-beltrami.html" style="color:inherit">chapter 3</a> and the ideas of the week-10–11 exercise. Scope: only the 2026 reading list.</p>
+  <nav class="toc"><a href="#short"><span class="num">T.1</span> The short answer</a><a href="#hold"><span class="num">T.2</span> What 5 minutes hold</a><a href="#ideas"><span class="num">T.3</span> From exercise to ideas</a><a href="#figs"><span class="num">T.4</span> Figure bank</a><a href="#formulas"><span class="num">T.5</span> Formulas to say</a><a href="#L1"><span class="num">T.6</span> Layout 1</a><a href="#L2"><span class="num">T.7</span> Layout 2</a><a href="#L3"><span class="num">T.8</span> Layout 3</a><a href="#L4"><span class="num">T.9</span> Layout 4</a><a href="#L5"><span class="num">T.10</span> Layout 5</a><a href="#compare"><span class="num">T.11</span> Side by side</a><a href="#rehearse"><span class="num">T.12</span> Rehearse</a><a href="#after"><span class="num">T.13</span> Right after the talk</a></nav>
 </div></header>
 
 <main>
 <h2 id="short"><span class="num">T.1</span> The short answer</h2>
 <div class="scroll"><table class="rank">
 <tr><th>Rank</th><th>Layout</th><th>The story in one line</th><th>You draw</th></tr>
-<tr class="pick"><td>1 ★</td><td><a href="#L1">One matrix, one spectrum</a></td><td>Build $L$, find its vibration modes, and every method in the exercise becomes a gain per frequency.</td><td>1-ring · gain plot</td></tr>
-<tr><td>2</td><td><a href="#L2">The exercise in three acts</a></td><td>Build, smooth, spectrum: the order you did it in, with your bunny numbers.</td><td>1-ring · shrinking arc · spectrum bars</td></tr>
-<tr><td>3</td><td><a href="#L3">From a guitar string to a bunny</a></td><td>String modes in 1D; on a mesh the same idea needs cotan weights and gives a Fourier basis.</td><td>string modes · flat patch · spectrum bars</td></tr>
+<tr class="pick"><td>1 ★</td><td><a href="#L1">One matrix, one spectrum</a></td><td>Build $L$, find its vibration modes, and every smoothing and filtering method becomes a gain per frequency.</td><td>1-ring · gain plot</td></tr>
+<tr><td>2</td><td><a href="#L2">Three acts: build, smooth, filter</a></td><td>The order the exercise took, told as the idea behind each step.</td><td>1-ring · shrinking arc · spectrum bars</td></tr>
+<tr><td>3</td><td><a href="#L3">From a guitar string to a surface</a></td><td>String modes in 1D; on a surface the same idea needs cotan weights and gives a Fourier basis.</td><td>string modes · flat patch · spectrum bars</td></tr>
 <tr><td>4</td><td><a href="#L4">Follow the heat</a></td><td>One equation, $\partial u/\partial t=\Delta u$, gives smoothing, feature detection (ADF) and geodesic distance.</td><td>1-ring · fingertip vs flat · heat method</td></tr>
 <tr><td>5</td><td><a href="#L5">Why the triangle shape matters</a></td><td>Derive the cotan weights from the area gradient, then show what they buy in smoothing.</td><td>flat patch · one triangle · shrinking arc</td></tr>
 </table></div>
 <div class="key">
 <p><b>My pick: layout 1.</b> It makes one claim, which you say at the start and again at the end. Its board has only two drawings. The operator is drawn and explained by 1:20, so being stopped early costs little. And the second drawing, the gain plot, answers before it is asked the question examiners most often put on this topic: why implicit smoothing is stable and explicit is not.</p>
-<p>If layout 1 feels forced or runs over when you rehearse it, take <b>layout 2</b>. It covers the same material with less abstraction, and you only have to remember what you did, in the order you did it.</p>
+<p>If layout 1 feels forced or runs over when you rehearse it, take <b>layout 2</b>. It covers the same material with less abstraction, in the order the exercise took, so it is the easiest to recall.</p>
 </div>
 
 <h2 id="hold"><span class="num">T.2</span> What five minutes can hold</h2>
 <p>Think of the board as a five-minute budget. Without drawing, people speak about 110–130 words a minute; with the pauses that drawing forces, a script of 380–500 words (formulas counted as they are spoken) fills the time. You talk while you draw, so <b>two or three drawings</b> of 25–45 seconds each fit, and nothing else. A written formula costs 10–15 seconds with your back to the room, the examiner reads it instead of listening, and it is where sign slips happen. So <b>say formulas, don't write them</b>, and let the drawings carry a few word labels.</p>
 <ol>
   <li><b>One sentence of thesis</b>, at 0:00 and again at the end. Examiners remember a claim, not a tour.</li>
+  <li><b>The exercise is the starting point, not the subject.</b> Name it once, in your first sentence, as what the talk grew out of. After that, no results from it: no numbers, no test model, no "in my run". Say what holds in general ("the explicit step limit shrinks with the edge length squared"), not what happened once (<a href="#ideas">T.3</a>).</li>
   <li><b>Draw, don't write.</b> One to three drawings, word labels only. The single exception is "cot α + cot β", next to the 1-ring (in layout 5, under the triangle): it is the operator in four symbols. If an examiner asks for a formula, write it then, next to the drawing it belongs to.</li>
   <li><b>The operator goes up first.</b> If they stop you at 2:00 they have still seen a 1-ring and heard what $L$ does.</li>
   <li><b>Narrate the strokes.</b> Say what you draw while you draw it: "vertex $i$, a neighbour $j$, the two angles opposite the edge". Silence at the board feels three times longer than it is.</li>
   <li><b>Left to right, never erase.</b> Your drawings stay up all five minutes. When a new idea comes, point back at a drawing instead of starting a new one.</li>
   <li><b>Say the sign convention once</b>, clearly: "minus $L\mathbf e$ equals $\lambda\mathbf e$, so every $\lambda$ is zero or positive". It heads off every sign tangle later.</li>
-  <li><b>Three of your own numbers, not ten.</b> They prove you ran it; a dozen numbers sound like reading out a log. Since none is written, say each one slowly.</li>
   <li><b>Leave doors open.</b> Say "shift-invert", "diagonally dominant" and "Fiedler vector" in passing. Each one invites a follow-up question you can answer (<a href="#after">T.13</a>).</li>
 </ol>
 <div class="scope">
 <div class="on"><h4>Openings that work (first 15 seconds)</h4><ul>
-  <li>"Images have a Fourier transform; meshes don't, because they have no grid. The week-10 exercise built the operator that gives them one."</li>
-  <li>"In the week-10 exercise I took a 3500-vertex bunny and used one matrix to smooth it, edit it by frequency, and measure distances on it."</li>
-  <li>"The simplest way to smooth a mesh is to average neighbours. On this flat patch that already goes wrong."</li></ul></div>
+  <li>"Images have a Fourier transform; curved surfaces don't, because they have no grid. I'll take the Laplace–Beltrami exercise from weeks 10 and 11 as my starting point, and show the operator that gives them one."</li>
+  <li>"The Laplace–Beltrami exercise from weeks 10 and 11 asks you to smooth a surface, edit it by frequency and measure distances on it. I'll use it as a starting point: all three come from one matrix."</li>
+  <li>"The simplest way to smooth a surface is to average neighbours. That is where the Laplace–Beltrami exercise starts, and on this flat patch it already goes wrong."</li></ul></div>
 <div class="off"><h4>Leave out of the talk (not on the 2026 list)</h4><ul>
   <li>The finite-element derivation, stiffness and mass matrices</li>
   <li>Boundary conditions (Neumann, Dirichlet)</li>
@@ -117,23 +117,19 @@ body.timing main{padding-bottom:140px}
   <li>If asked about any of them: one honest sentence, then back to the list.</li></ul></div>
 </div>
 
-<h2 id="numbers"><span class="num">T.3</span> Your numbers from the exercise</h2>
-<p>Read from the saved output of <code>exercises/week10/LaplaceBeltramiOperator-exercise.ipynb</code> (26 Nov). Pick three for the talk; keep the rest for questions.</p>
+<h2 id="ideas"><span class="num">T.3</span> From the exercise to the ideas</h2>
+<p>The exercise is where the talk comes from, not what it is about. Name it once, in your first sentence ("I'll use the Laplace–Beltrami exercise from weeks 10 and 11 as my starting point"), and from then on talk about the ideas it used. Each row turns a step of the exercise into the general statement to make instead. No number, test model or result from the exercise goes into the talk.</p>
 <div class="scroll"><table>
-<tr><th>What</th><th>Value</th><th>Say it as</th></tr>
-<tr><td>Mesh</td><td><code>bunnygtest.obj</code>, closed, 3485 vertices</td><td>"a 3500-vertex bunny"</td></tr>
-<tr><td>Row sums of $L$</td><td>largest $|{\rm row\ sum}|$ = $1.7\cdot10^{-10}$</td><td>"rows sum to zero; I checked"</td></tr>
-<tr><td>Eigenvalues of $-L$ (symmetric)</td><td>$0,\ 54.3,\ 164.2,\ 168.4,\ 196.7,\dots$</td><td>"λ₀ is zero: the constant vector"</td></tr>
-<tr><td>Largest eigenvalue</td><td>$\lambda_{\max}\approx1.30\cdot10^{6}$</td><td>"about 1.3 million"</td></tr>
-<tr><td>Explicit limit</td><td>$2/\lambda_{\max}\approx1.5\cdot10^{-6}$</td><td>"explicit steps must stay below 1.5·10⁻⁶"</td></tr>
-<tr><td>Explicit run</td><td>$\delta=5\cdot10^{-8}$, 100 steps</td><td></td></tr>
-<tr><td>Implicit run</td><td>$\delta=5\cdot10^{-4}$, one solve: about 300× the explicit limit. Top mode × 1/650, Fiedler mode × 0.97</td><td>"one implicit step, 300 times the explicit limit"</td></tr>
-<tr><td>Low-pass</td><td>first ≈ 50 eigenvectors → smooth "blob" bunny</td><td>"50 modes give a blob"</td></tr>
-<tr><td>Boost</td><td>modes 50–199 × 4 → ears, head and feet stick out; modes 3000 and up × 5 → crinkly surface</td><td>"a caricature"</td></tr>
-<tr><td>Heat time</td><td>$t=k\,h^2$, mean edge $h\approx0.0048$, $k=30$ → $t\approx6.8\cdot10^{-4}$. With $k=1$ the far side was noise</td><td>"t = 30 h²"</td></tr>
-<tr><td>Distance check</td><td>$\sin(300\varphi)$ shows even rings; after the shift, $\varphi$ at the source ≈ 0.001 (the minimum fell on a neighbour)</td><td>"evenly spaced rings"</td></tr>
+<tr><th>The exercise…</th><th>The general idea to say</th><th>Drawing</th></tr>
+<tr><td>builds the cotan matrix and checks its rows</td><td>A Laplacian on a surface must depend on the triangle shapes, not only on which vertices are connected. The cotan weights do; the umbrella's equal weights don't. Every row sums to zero, so a constant goes to zero.</td><td>F1, F2</td></tr>
+<tr><td>applies $L$ to the vertex positions</td><td>On the positions, $L$ gives the mean curvature normal, $-2H\mathbf n$. It points into convex parts, so moving along it smooths and also shrinks.</td><td>F7, F8</td></tr>
+<tr><td>smooths with explicit and implicit steps</td><td>Explicit is cheap but stable only for steps below two over the largest eigenvalue, which grows like one over the edge length squared: fine meshes force tiny steps. Implicit costs one sparse solve per step and is stable for any step.</td><td>F3</td></tr>
+<tr><td>computes eigenvectors</td><td>The eigenvectors are the shape's vibration modes; a small eigenvalue means a smooth mode. Only the smallest few hundred are needed, and sparse shift-invert finds exactly those.</td><td>F3, F4, F5</td></tr>
+<tr><td>filters and boosts the shape</td><td>Project the shape on the modes, edit the coefficients, project back. Keep only the low modes and it becomes a smooth blob; boost a middle band and the features stick out: a caricature.</td><td>F4</td></tr>
+<tr><td>computes geodesic distance with heat</td><td>Heat from a source gets the direction right but not the size. Normalise its gradient, then one Poisson solve gives the distance. The heat time must be short, on the order of the edge length squared.</td><td>F6</td></tr>
 </table></div>
-<p class="src">Two footnotes for questions, not for the talk. (1) Your notebook divides each row by the whole 1-ring area, as the slides do; the book divides by a third of it. So your $L$, its eigenvalues and step limits differ from the book's by a factor of 3, which changes no conclusion. (2) The reconstruction loop's last pass used 49 eigenvectors, so say "about 50".</p>
+<div class="key"><p><b>If an examiner asks what you got in the exercise,</b> answer in words, still without figures: "implicit allowed far larger steps than explicit", "a small fraction of the modes already gave the overall shape", "the distance came out with evenly spaced level sets once the heat time was right". Then steer back to the idea.</p></div>
+<p class="src">If asked which area $L$ divides by: the book uses a third of the triangles around the vertex (a barycentric cell); the slides use the whole 1-ring. The choice only rescales $L$ and its eigenvalues; no conclusion changes.</p>
 
 <h2 id="figs"><span class="num">T.4</span> The figure bank</h2>
 <p>Every drawing any layout uses, exactly as it goes on the board: few strokes, word labels only, black for structure, blue for the operator, red for the stroke that matters, green for "good". The formulas belong in what you say (<a href="#formulas">T.5</a>), so each caption gives the sentence to say while you draw. Times are estimates for drawing while talking; time yourself once. The layouts refer to these as F1–F9.</p>
@@ -191,7 +187,7 @@ body.timing main{padding-bottom:140px}
 </svg>
 <figcaption><span class="num">F3</span> <b>The gain plot · ≈ 40 s.</b> <b>Draw:</b> axes "frequency →" and "gain"; dashed lines at gain 1 and −1; a straight line from 1 falling below −1 (red beyond, "blows up"); a blue curve from 1 that flattens towards 0, "implicit"; dashed green between them, "heat". <b>Say:</b> "Each mode is multiplied by its gain every step. Explicit, one minus $\delta\lambda$, leaves the band for the high frequencies; implicit, one over one plus $\delta\lambda$, never does; both imitate the exact heat gain, $e^{-\delta\lambda}$." (Curves plotted from those formulas; the horizontal axis is $\delta\lambda$, the red line sits at 2.)</figcaption></figure>
 <div class="bank-grid">
-<figure class="wb bank"><svg viewBox="0 0 320 210" role="img" aria-label="Spectrum bars falling with frequency. A red cut at mode 50: keep to the left, drop to the right. A blue bracket over modes 50 to 200: or times 4.">
+<figure class="wb bank"><svg viewBox="0 0 320 210" role="img" aria-label="Spectrum bars falling with frequency. A red cut: keep to the left, drop to the right. A blue bracket over a band just past the cut: or boost.">
 <rect x="30" y="45.0" width="10" height="120.0" class="pgrey"/>
 <rect x="43" y="59.8" width="10" height="105.2" class="pgrey"/>
 <rect x="56" y="87.1" width="10" height="77.9" class="pgrey"/>
@@ -217,12 +213,10 @@ body.timing main{padding-bottom:140px}
 <text x="100.5" y="40" text-anchor="end" class="r">keep</text>
 <text x="112.5" y="40" class="r">drop →</text>
 <polyline points="107.5,105 107.5,99 184.5,99 184.5,105" class="lb"/>
-<text x="146" y="93" text-anchor="middle" class="b">or ×4</text>
-<text x="106.5" y="182" text-anchor="middle" class="s">50</text>
-<text x="184.5" y="182" text-anchor="middle" class="s">200</text>
+<text x="146" y="93" text-anchor="middle" class="b">or boost</text>
 <text x="160" y="201" text-anchor="middle">frequency →</text>
 </svg>
-<figcaption><span class="num">F4</span> <b>The spectrum bars · ≈ 20 s.</b> <b>Draw:</b> bars falling from left to right; a red dashed cut at 50, "keep | drop"; a blue bracket over 50–200, "or ×4". <b>Say:</b> "Project the shape on the modes, edit the coefficients, project back: zero the right side to smooth, scale a band up to exaggerate."</figcaption></figure>
+<figcaption><span class="num">F4</span> <b>The spectrum bars · ≈ 20 s.</b> <b>Draw:</b> bars falling from left to right; a red dashed cut, "keep | drop"; a blue bracket over a band just past the cut, "or boost". <b>Say:</b> "Project the shape on the modes, edit the coefficients, project back: zero the right side to smooth, scale a band up to exaggerate."</figcaption></figure>
 <figure class="wb bank"><svg viewBox="0 0 300 172" role="img" aria-label="Three modes of a string clamped at both ends, with one, two and three humps, labelled lambda 1, 4 and 9.">
 <line x1="30" y1="42" x2="210" y2="42" class="lt d"/>
 <polyline points="30.0,42.0 33.0,41.1 36.0,40.1 39.0,39.2 42.0,38.3 45.0,37.3 48.0,36.4 51.0,35.5 54.0,34.7 57.0,33.8 60.0,33.0 63.0,32.2 66.0,31.4 69.0,30.7 72.0,30.0 75.0,29.3 78.0,28.6 81.0,28.0 84.0,27.4 87.0,26.9 90.0,26.4 93.0,26.0 96.0,25.6 99.0,25.2 102.0,24.9 105.0,24.6 108.0,24.4 111.0,24.2 114.0,24.1 117.0,24.0 120.0,24.0 123.0,24.0 126.0,24.1 129.0,24.2 132.0,24.4 135.0,24.6 138.0,24.9 141.0,25.2 144.0,25.6 147.0,26.0 150.0,26.4 153.0,26.9 156.0,27.4 159.0,28.0 162.0,28.6 165.0,29.3 168.0,30.0 171.0,30.7 174.0,31.4 177.0,32.2 180.0,33.0 183.0,33.8 186.0,34.7 189.0,35.5 192.0,36.4 195.0,37.3 198.0,38.3 201.0,39.2 204.0,40.1 207.0,41.1 210.0,42.0" class="lb"/>
@@ -349,7 +343,7 @@ body.timing main{padding-bottom:140px}
 
 <!-- ============================================================ LAYOUT 1 -->
 <h2 id="L1"><span class="num">T.6</span> Layout 1 · One matrix, one spectrum<span class="badge">★ first choice</span></h2>
-<p><b>Pitch.</b> Everything the exercise did is one sparse matrix and its eigenvectors. Build $L$, call its eigenvectors the mesh's vibration modes, and every method becomes a <i>gain</i> on each mode: explicit and implicit smoothing, spectral low-pass and boost, and heat diffusion. Heat then leads to the geodesic distance.</p>
+<p><b>Pitch.</b> The exercise is only the starting point. What it asks for, smoothing, filtering and distance, all comes from one sparse matrix and its eigenvectors. Build $L$, call its eigenvectors the mesh's vibration modes, and every method becomes a <i>gain</i> on each mode: explicit and implicit smoothing, spectral low-pass and boost, and heat diffusion. Heat then leads to the geodesic distance.</p>
 <div class="key"><p><b>Thesis (say it at 0:00 and 4:30):</b> "It is all one matrix and its eigenvectors: every method multiplies each frequency by a gain."</p></div>
 <figure class="wb wide board"><div class="board-wrap"><svg viewBox="0 0 1000 420" role="img" aria-label="Board plan for layout 1: two drawings. Left, the 1-ring with the angles alpha and beta and the label cot alpha plus cot beta. Right, the gain plot: gain against frequency, with the explicit line that blows up, the implicit curve and the heat curve.">
 <rect x="3" y="3" width="994" height="414" rx="12" class="lt" style="stroke-width:1.6"/>
@@ -396,27 +390,27 @@ body.timing main{padding-bottom:140px}
 <figcaption><b>The finished board: two drawings.</b> ① F1 with its one label, "cot α + cot β"; ② F3, whose axes go up at 1:20 and its curves at 2:00. Nothing else is written: E1–E6, E8 and E9 are spoken while you point. The black circles and times are for you, not the board.</figcaption></figure>
 <div class="scroll"><table class="tl" data-layout="1">
 <tr><th>Time</th><th>At the board</th><th>Say (key words)</th></tr>
-<tr data-t="0"><td>0:00</td><td>Nothing yet: face the examiners</td><td>No grid, so no Fourier, on a mesh; "it is all one matrix and its eigenvectors"</td></tr>
+<tr data-t="0"><td>0:00</td><td>Nothing yet: face the examiners</td><td>No grid, so no Fourier, on a surface · the exercise as a starting point · "it is all one matrix and its eigenvectors"</td></tr>
 <tr data-t="20"><td>0:20</td><td>① Draw F1; write "cot α + cot β"</td><td>average of neighbours minus me, ÷ area · umbrella moves a flat patch · on the positions −2Hn · rows sum to 0</td></tr>
 <tr data-t="80"><td>1:20</td><td>② Draw F3's two axes: "frequency →", "gain"</td><td>vibration modes · −Le = λe, every λ ≥ 0 · λ₀ constant · λ₁ Fiedler · orthonormal, so a projection</td></tr>
-<tr data-t="120"><td>2:00</td><td>Draw the three curves into ②</td><td>dp/dt = Lp is heat for the coordinates · 1 − δλ blows up · 1/(1+δλ) never · 1.3 million · one step of 5·10⁻⁴ · diagonally dominant · 50 modes, ×4</td></tr>
-<tr data-t="210"><td>3:30</td><td>Point at the green "heat" curve; nothing new</td><td>exact gain $e^{-t\lambda}$ is heat · direction right, size wrong · normalise · Poisson · t = 30h² · even rings</td></tr>
+<tr data-t="120"><td>2:00</td><td>Draw the three curves into ②</td><td>dp/dt = Lp is heat for the coordinates · 1 − δλ blows up · limit shrinks with h² · 1/(1+δλ) never · diagonally dominant · keep the low modes, boost a band</td></tr>
+<tr data-t="210"><td>3:30</td><td>Point at the green "heat" curve; nothing new</td><td>exact gain $e^{-t\lambda}$ is heat · direction right, size wrong · normalise · Poisson · short time, about h²</td></tr>
 <tr data-t="270"><td>4:30</td><td>Point at ①, then ②</td><td>rows, steps, modes, heat · big mesh: shift-invert</td></tr>
 <tr data-t="300" class="stop"><td>5:00</td><td colspan="2">Stop. Expect: "why is implicit stable?" or "how do you get the eigenvectors?"</td></tr>
 </table></div>
 <div class="go"><button class="rh" data-rh="1">▶ Rehearse layout 1 with a timer</button></div>
-<details class="script"><summary>Full script (≈ 480 spoken words)</summary>
-<p><span class="ts">0:00</span>"Images have a Fourier transform; a mesh doesn't, because it has no grid. In the week-10 exercise I built the operator that gives a mesh one, the Laplace–Beltrami operator, and used it on a bunny to smooth it, edit it by frequency and measure distances. My point: it is all one matrix and its eigenvectors."</p>
+<details class="script"><summary>Full script (≈ 490 spoken words)</summary>
+<p><span class="ts">0:00</span>"Images have a Fourier transform; a curved surface doesn't, because it has no grid. I'll use the Laplace–Beltrami exercise from weeks 10 and 11 as my starting point. It asks for smoothing, editing by frequency and distance, and my point is that all three are one matrix and its eigenvectors."</p>
 <p><span class="ts">0:20</span>"Here is a vertex $i$ with its ring of neighbours. Row $i$ of $L$ asks how far the weighted average of my neighbours is from me. Edge $ij$ weighs $\cot\alpha+\cot\beta$, the two angles opposite it, and we divide by the vertex's area. Plain averaging, the umbrella operator, ignores the triangle shapes, so it moves vertices even on a flat patch; these weights give zero there. On the positions, $L\mathbf p=-2H\mathbf n$, the mean curvature normal. Rows sum to zero."</p>
-<p><span class="ts">1:20</span>"Like a guitar string, $L$ has vibration modes, its eigenvectors, and I order them along this axis by frequency. With the sign chosen so that $-L\mathbf e=\lambda\mathbf e$, every $\lambda$ is zero or positive. $\lambda_0=0$ is the constant; $\lambda_1$ gives the Fiedler vector, a slow ramp along the bunny. The symmetric $L$ makes them orthonormal, so the transform is just a projection onto them, and back."</p>
-<p><span class="ts">2:00</span>"Now the key picture, gain against frequency: every method multiplies mode $k$ by a gain. Smoothing is $d\mathbf p/dt=L\mathbf p$, the heat equation with the coordinates as temperature; done exactly, a step $\delta$ multiplies mode $k$ by $e^{-\delta\lambda}$. Explicit Euler gives $1-\delta\lambda$, this line: past $\delta\lambda=2$ it is below $-1$, so the wiggliest modes grow and the mesh explodes. My bunny's $\lambda_{\max}$ was 1.3 million, so explicit steps had to stay below $1.5\cdot10^{-6}$. Implicit Euler, solving $(I-\delta L)\mathbf p'=\mathbf p$, gives $1/(1+\delta\lambda)$, this curve, always between 0 and 1: I took one step of $5\cdot10^{-4}$, three hundred times the explicit limit. And $I-\delta L$ is diagonally dominant, so it is always solvable. Spectral editing picks the gain by hand: fifty modes give a blob bunny; four times modes 50 to 200 gives a caricature."</p>
-<p><span class="ts">3:30</span>"This green curve, the exact gain $e^{-t\lambda}$, is heat itself: heat from a vertex $s$ is every mode decaying at its own rate. Its gradient points the right way, but its size is no distance. So: one, heat for a short time, $t=30h^2$; two, normalise the negative gradient on each triangle; three, solve $L\varphi=\nabla\cdot X$. That $\varphi$ is the geodesic distance: $\sin(300\varphi)$ gave evenly spaced rings."</p>
+<p><span class="ts">1:20</span>"Like a guitar string, $L$ has vibration modes, its eigenvectors, and I order them along this axis by frequency. With the sign chosen so that $-L\mathbf e=\lambda\mathbf e$, every $\lambda$ is zero or positive. $\lambda_0=0$ is the constant; $\lambda_1$ gives the Fiedler vector, a slow ramp along the shape. The symmetric $L$ makes them orthonormal, so the transform is just a projection onto them, and back."</p>
+<p><span class="ts">2:00</span>"Now the key picture, gain against frequency: every method multiplies mode $k$ by a gain. Smoothing is $d\mathbf p/dt=L\mathbf p$, the heat equation with the coordinates as temperature; done exactly, a step $\delta$ multiplies mode $k$ by $e^{-\delta\lambda}$. Explicit Euler gives $1-\delta\lambda$, this line: past $\delta\lambda=2$ it is below $-1$, so the wiggliest modes grow and the mesh explodes. The largest $\lambda$ grows like one over the edge length squared, so on a fine mesh explicit steps must be tiny. Implicit Euler, solving $(I-\delta L)\mathbf p'=\mathbf p$, gives $1/(1+\delta\lambda)$, this curve, always between 0 and 1, whatever the step. And $I-\delta L$ is diagonally dominant, so it is always solvable. Spectral editing picks the gain by hand: keep only the low modes and the shape becomes a smooth blob; boost a middle band and its features stick out, a caricature."</p>
+<p><span class="ts">3:30</span>"This green curve, the exact gain $e^{-t\lambda}$, is heat itself: heat from a vertex $s$ is every mode decaying at its own rate. Its gradient points the right way, but its size is no distance. So: one, heat for a short time, on the order of the edge length squared; two, normalise the negative gradient on each triangle; three, solve $L\varphi=\nabla\cdot X$. That $\varphi$ is the geodesic distance: heat gave the direction, the Poisson solve the size."</p>
 <p><span class="ts">4:30</span>"So one sparse matrix: its rows give curvature, its time steps smooth, its eigenvectors filter, its heat measures distance. On a big mesh I'd compute only the smallest few hundred eigenvectors, with sparse shift-invert."</p>
 </details>
 <h3>If you are running late</h3>
 <ul class="cut">
   <li><b>Still on ① at 1:30:</b> skip the Fiedler vector and the projection; say "vibration modes, like a string, ordered by frequency" and draw the axes.</li>
-  <li><b>No curves by 2:15:</b> drop the spectral-editing numbers: "spectral editing just picks the gain by hand".</li>
+  <li><b>No curves by 2:15:</b> shorten spectral editing to one line: "spectral editing just picks the gain by hand".</li>
   <li><b>Not past heat by 3:45:</b> heat method in one sentence: "the exact gain $e^{-t\lambda}$ is heat; normalising its gradient and one Poisson solve gave geodesic distance."</li>
   <li><b>Never cut:</b> the 1-ring with its sentence, and the gain plot.</li>
 </ul>
@@ -426,10 +420,10 @@ body.timing main{padding-bottom:140px}
 </div>
 
 <!-- ============================================================ LAYOUT 2 -->
-<h2 id="L2"><span class="num">T.7</span> Layout 2 · The exercise in three acts<span class="badge">safe choice</span></h2>
-<p><b>Pitch.</b> Tell the exercise in the order you did it: build the operator, smooth with it, analyse the spectrum, then the distance. The numbers from your bunny carry it. Less elegant than layout 1, but easiest to recall under stress.</p>
-<div class="key"><p><b>Thesis:</b> "I built one operator for the bunny and used it three ways: to smooth, to filter by frequency and to measure distance."</p></div>
-<figure class="wb wide board"><div class="board-wrap"><svg viewBox="0 0 1000 330" role="img" aria-label="Board plan for layout 2: three drawings in a row. The 1-ring with cot alpha plus cot beta, the convex arc shrinking under smoothing, and the spectrum bars with a cut at mode 50 and a boost over modes 50 to 200.">
+<h2 id="L2"><span class="num">T.7</span> Layout 2 · Three acts: build, smooth, filter<span class="badge">safe choice</span></h2>
+<p><b>Pitch.</b> Follow the order the exercise took: build the operator, smooth with it, analyse the spectrum, then the distance. Tell each act as the idea behind it, never as what you got. Less elegant than layout 1, but easiest to recall under stress.</p>
+<div class="key"><p><b>Thesis:</b> "One operator, used three ways: to smooth a surface, to filter it by frequency and to measure distance on it."</p></div>
+<figure class="wb wide board"><div class="board-wrap"><svg viewBox="0 0 1000 330" role="img" aria-label="Board plan for layout 2: three drawings in a row. The 1-ring with cot alpha plus cot beta, the convex arc shrinking under smoothing, and the spectrum bars with a cut and a boosted band.">
 <rect x="3" y="3" width="994" height="324" rx="12" class="lt" style="stroke-width:1.6"/>
 <circle cx="30" cy="36" r="13" class="p"/><text x="30" y="41" text-anchor="middle" class="nm">1</text><text x="49" y="41" class="tm">0:15</text>
 <g transform="translate(12 50) scale(1.02)">
@@ -487,46 +481,44 @@ body.timing main{padding-bottom:140px}
 <text x="100.5" y="40" text-anchor="end" class="r">keep</text>
 <text x="112.5" y="40" class="r">drop →</text>
 <polyline points="107.5,105 107.5,99 184.5,99 184.5,105" class="lb"/>
-<text x="146" y="93" text-anchor="middle" class="b">or ×4</text>
-<text x="106.5" y="182" text-anchor="middle" class="s">50</text>
-<text x="184.5" y="182" text-anchor="middle" class="s">200</text>
+<text x="146" y="93" text-anchor="middle" class="b">or boost</text>
 <text x="160" y="201" text-anchor="middle">frequency →</text>
 </g>
 </svg></div>
 <figcaption><b>The finished board: three drawings.</b> ① F1 with "cot α + cot β", ② F7, ③ F4. The distance part and the take-aways are spoken while you point back. The black circles and times are for you, not the board.</figcaption></figure>
 <div class="scroll"><table class="tl" data-layout="2">
 <tr><th>Time</th><th>At the board</th><th>Say (key words)</th></tr>
-<tr data-t="0"><td>0:00</td><td>Nothing yet: face the examiners</td><td>3500 vertices · one operator, three uses</td></tr>
+<tr data-t="0"><td>0:00</td><td>Nothing yet: face the examiners</td><td>the exercise as a starting point · one operator, three uses</td></tr>
 <tr data-t="15"><td>0:15</td><td>① Draw F1; write "cot α + cot β"</td><td>average minus me, ÷ area · umbrella moves a flat patch · −2Hn · rows sum to 0</td></tr>
-<tr data-t="80"><td>1:20</td><td>② Draw F7</td><td>points inward, shrinks · explicit 1 − δλ vs implicit 1/(1+δλ) · 1.5·10⁻⁶ vs one step of 5·10⁻⁴ · diagonally dominant</td></tr>
-<tr data-t="170"><td>2:50</td><td>③ Draw F4</td><td>−Le = λe · vibration modes · project, edit, rebuild · 50 → blob · ×4 → ears · 3000+ → crinkly</td></tr>
-<tr data-t="230"><td>3:50</td><td>Point at vertex i in ①; nothing new</td><td>heat from the eigenvectors · normalise · Poisson · t = 30h² · even rings</td></tr>
+<tr data-t="80"><td>1:20</td><td>② Draw F7</td><td>points inward, shrinks · explicit 1 − δλ vs implicit 1/(1+δλ) · halve the edges, quarter the step · diagonally dominant</td></tr>
+<tr data-t="170"><td>2:50</td><td>③ Draw F4</td><td>−Le = λe · vibration modes · project, edit, rebuild · low modes → blob · boost a band → caricature · boost the top → crinkly</td></tr>
+<tr data-t="230"><td>3:50</td><td>Point at vertex i in ①; nothing new</td><td>heat from the eigenvectors · normalise · Poisson · short time, about h²</td></tr>
 <tr data-t="280"><td>4:40</td><td>Point at ①, ②, ③ in turn</td><td>shape matters · implicit ≫ explicit · few modes, shift-invert</td></tr>
 <tr data-t="300" class="stop"><td>5:00</td><td colspan="2">Stop. Expect: "why does it shrink?", "what are eigenvectors 0 and 1?"</td></tr>
 </table></div>
 <div class="go"><button class="rh" data-rh="2">▶ Rehearse layout 2 with a timer</button></div>
-<details class="script"><summary>Full script (≈ 440 spoken words)</summary>
-<p><span class="ts">0:00</span>"In the week-10 exercise I took a bunny with about 3500 vertices, built the Laplace–Beltrami operator, and used it three ways: to smooth, to filter by frequency, and to measure geodesic distance. I'll go in that order."</p>
-<p><span class="ts">0:15</span>"Act one, building $L$. Here is vertex $i$ and its ring. Row $i$ is the weighted average of the neighbours minus me. Each edge weighs $\cot\alpha+\cot\beta$, the angles opposite it, and the row is divided by the vertex's area. The umbrella operator would use equal weights; it ignores the triangle shapes and moves vertices even on a flat patch, where these weights give zero. On the positions, $L\mathbf p=-2H\mathbf n$, the mean curvature normal. Every row sums to zero; mine did to $10^{-10}$."</p>
-<p><span class="ts">1:20</span>"Act two, smoothing. $L\mathbf p$ points into a convex shape, like this arc. Moving every vertex along it is mean curvature flow: bumps flatten first, but the whole bunny also shrinks. Explicit: $\mathbf p\leftarrow(I+\delta L)\mathbf p$, one matrix–vector product. Implicit: solve $(I-\delta L)\mathbf p'=\mathbf p$. Per eigenmode, explicit multiplies by $1-\delta\lambda$ and implicit by $1/(1+\delta\lambda)$. $\lambda_{\max}$ on my bunny was 1.3 million, so explicit is only stable below $1.5\cdot10^{-6}$; I used $5\cdot10^{-8}$ for a hundred steps. Implicit did the job in a single step of $5\cdot10^{-4}$. And $I-\delta L$ is diagonally dominant, so it can always be solved; the price is a linear solve."</p>
-<p><span class="ts">2:50</span>"Act three, the spectrum. $-L\mathbf e=\lambda\mathbf e$: the eigenvectors are the bunny's vibration modes, ordered by frequency. $\lambda_0=0$ is the constant; $\lambda_1$ the Fiedler vector. With the symmetric $L$ they are orthonormal, so I project: $\hat{\mathbf p}=E^T\mathbf p$. Here are the coefficients. Keep the first 50 and rebuild: a smooth blob bunny. Multiply 50 to 200 by four: the ears, head and feet stick out. Boost everything above 3000: the surface goes crinkly."</p>
-<p><span class="ts">3:50</span>"The last part used heat. Start it at one vertex, like this one: with the eigenvectors, the heat is $\sum_i e^{-t\lambda_i}e_i(s)\,\mathbf e_i$. Normalise its gradient on every triangle, solve one Poisson equation $L\varphi=\nabla\cdot X$, and $\varphi$ is the geodesic distance. $\sin(300\varphi)$ gave even rings. $t$ had to be about $30h^2$; at $h^2$ the far side was noise."</p>
-<p><span class="ts">4:40</span>"Three things I took from it. The triangle shapes matter. Implicit beats explicit by orders of magnitude in step size. And the few smallest eigenvectors carry the shape; on a big mesh you'd compute just those, with sparse shift-invert."</p>
+<details class="script"><summary>Full script (≈ 460 spoken words)</summary>
+<p><span class="ts">0:00</span>"My starting point is the Laplace–Beltrami exercise from weeks 10 and 11. It builds one operator and uses it three ways: to smooth a surface, to filter it by frequency, and to measure geodesic distance on it. I'll go through the idea behind each, in that order."</p>
+<p><span class="ts">0:15</span>"Act one, building $L$. Here is vertex $i$ and its ring. Row $i$ is the weighted average of the neighbours minus me. Each edge weighs $\cot\alpha+\cot\beta$, the angles opposite it, and the row is divided by the vertex's area. The umbrella operator would use equal weights; it ignores the triangle shapes and moves vertices even on a flat patch, where these weights give zero. On the positions, $L\mathbf p=-2H\mathbf n$, the mean curvature normal. Every row sums to zero, so a constant function goes to zero."</p>
+<p><span class="ts">1:20</span>"Act two, smoothing. $L\mathbf p$ points into a convex shape, like this arc. Moving every vertex along it is mean curvature flow: bumps flatten first, but the whole shape also shrinks. Explicit: $\mathbf p\leftarrow(I+\delta L)\mathbf p$, one matrix–vector product. Implicit: solve $(I-\delta L)\mathbf p'=\mathbf p$. Per eigenmode, explicit multiplies by $1-\delta\lambda$ and implicit by $1/(1+\delta\lambda)$. So explicit is only stable below two over the largest eigenvalue, and that eigenvalue grows like one over the edge length squared: halve the edges and the step must shrink four times. Implicit is stable for any step. And $I-\delta L$ is diagonally dominant, so it can always be solved; the price is a linear solve."</p>
+<p><span class="ts">2:50</span>"Act three, the spectrum. $-L\mathbf e=\lambda\mathbf e$: the eigenvectors are the shape's vibration modes, ordered by frequency. $\lambda_0=0$ is the constant; $\lambda_1$ the Fiedler vector. With the symmetric $L$ they are orthonormal, so I project: $\hat{\mathbf p}=E^T\mathbf p$. Here are the coefficients. Keep only the low ones and rebuild: a smooth blob. Scale up a band just past the cut: the features stick out, a caricature. Boost the highest: the surface goes crinkly."</p>
+<p><span class="ts">3:50</span>"The last part used heat. Start it at one vertex, like this one: with the eigenvectors, the heat is $\sum_i e^{-t\lambda_i}e_i(s)\,\mathbf e_i$. Normalise its gradient on every triangle, solve one Poisson equation $L\varphi=\nabla\cdot X$, and $\varphi$ is the geodesic distance. The heat time must be short, on the order of the edge length squared; much shorter and the far side drowns in round-off."</p>
+<p><span class="ts">4:40</span>"Three take-aways. The triangle shapes matter. Implicit steps can be as large as you like; explicit ones cannot. And the few smallest eigenvectors carry the shape; on a big mesh you'd compute just those, with sparse shift-invert."</p>
 </details>
 <h3>If you are running late</h3>
 <ul class="cut">
-  <li><b>Not at ③ by 3:00:</b> drop the crinkly 3000+ example and the explicit run (keep the limit).</li>
+  <li><b>Not at ③ by 3:00:</b> drop the "boost the highest" example and the "halve the edges" remark.</li>
   <li><b>Not at the distance part by 4:00:</b> one sentence: "heat from the eigenvectors, a normalised gradient and one Poisson solve gave geodesic distance."</li>
   <li><b>Never cut:</b> act one, and the two gains in act two.</li>
 </ul>
 <div class="pc">
-<div><h4>Why second</h4><ul><li>Follows what you did, so it is the easiest to recall under stress.</li><li>Your numbers fit in naturally; F7 is quick to draw.</li><li>Same reading-list coverage as layout 1.</li></ul></div>
-<div><h4>Watch out</h4><ul><li>A tour of three topics with no single claim; examiners may hear "a list of things I did".</li><li>The link between them (all gains on one spectrum) is left for the examiner to see. Say it in act three if you have time.</li><li>Act two carries two gains and three numbers with nothing written: say them slowly, pointing at the arc.</li></ul></div>
+<div><h4>Why second</h4><ul><li>Follows the exercise's order, so it is the easiest to recall under stress.</li><li>F7 is quick to draw.</li><li>Same reading-list coverage as layout 1.</li></ul></div>
+<div><h4>Watch out</h4><ul><li>A tour of three topics with no single claim; examiners may hear "a list of steps".</li><li>The exercise's order tempts you into "then I did…": keep each act to the idea, not the run.</li><li>The link between them (all gains on one spectrum) is left for the examiner to see. Say it in act three if you have time.</li><li>Act two carries two gains with nothing written: say them slowly, pointing at the arc.</li></ul></div>
 </div>
 
 <!-- ============================================================ LAYOUT 3 -->
-<h2 id="L3"><span class="num">T.8</span> Layout 3 · From a guitar string to a bunny</h2>
-<p><b>Pitch.</b> Start where intuition is strongest: a vibrating string. Its modes are the eigenvectors of the second derivative; on a mesh the same idea needs cotan weights, and then it gives the mesh its own Fourier basis. Smoothing and heat are damping those modes.</p>
+<h2 id="L3"><span class="num">T.8</span> Layout 3 · From a guitar string to a surface</h2>
+<p><b>Pitch.</b> Name the exercise, then start where intuition is strongest: a vibrating string. Its modes are the eigenvectors of the second derivative; on a surface the same idea needs cotan weights, and then it gives the surface its own Fourier basis. Smoothing and heat are damping those modes.</p>
 <div class="key"><p><b>Thesis:</b> "The eigenvectors of a Laplacian are the frequencies of a shape, and the cotan weights make them belong to the surface, not to the triangulation."</p></div>
 <figure class="wb wide board"><div class="board-wrap"><svg viewBox="0 0 1000 320" role="img" aria-label="Board plan for layout 3: three drawings in a row. Three string modes labelled lambda 1, 4 and 9; a flat patch where the umbrella average pulls the vertex sideways; the spectrum bars with a cut and a boost. No formula is written.">
 <rect x="3" y="3" width="994" height="314" rx="12" class="lt" style="stroke-width:1.6"/>
@@ -584,41 +576,39 @@ body.timing main{padding-bottom:140px}
 <text x="100.5" y="40" text-anchor="end" class="r">keep</text>
 <text x="112.5" y="40" class="r">drop →</text>
 <polyline points="107.5,105 107.5,99 184.5,99 184.5,105" class="lb"/>
-<text x="146" y="93" text-anchor="middle" class="b">or ×4</text>
-<text x="106.5" y="182" text-anchor="middle" class="s">50</text>
-<text x="184.5" y="182" text-anchor="middle" class="s">200</text>
+<text x="146" y="93" text-anchor="middle" class="b">or boost</text>
 <text x="160" y="201" text-anchor="middle">frequency →</text>
 </g>
 </svg></div>
 <figcaption><b>The finished board: three drawings, no formula.</b> ① F5 labelled λ = 1, 4, 9; ② F2; ③ F4. Smoothing and heat are spoken while you point at the high-frequency bars of ③. The black circles and times are for you, not the board.</figcaption></figure>
 <div class="scroll"><table class="tl" data-layout="3">
 <tr><th>Time</th><th>At the board</th><th>Say (key words)</th></tr>
-<tr data-t="0"><td>0:00</td><td>① Draw F5; label λ = 1, 4, 9</td><td>modes · (sin nx)″ = −n² sin nx · eigenvalue is frequency · 1D: my two neighbours minus twice me</td></tr>
+<tr data-t="0"><td>0:00</td><td>① Draw F5; label λ = 1, 4, 9</td><td>the exercise as a starting point · modes · (sin nx)″ = −n² sin nx · eigenvalue is frequency · 1D: my two neighbours minus twice me</td></tr>
 <tr data-t="60"><td>1:00</td><td>② Draw F2</td><td>flat, yet the average pulls it sideways · cot α + cot β · pulls cancel · −2Hn</td></tr>
-<tr data-t="140"><td>2:20</td><td>③ Draw F4</td><td>−Le = λe · mesh vibration modes · project, edit, rebuild · blob · caricature</td></tr>
+<tr data-t="140"><td>2:20</td><td>③ Draw F4</td><td>−Le = λe · the surface's vibration modes · project, edit, rebuild · blob · caricature</td></tr>
 <tr data-t="210"><td>3:30</td><td>Point at the right of ③: the high modes</td><td>smoothing is damping · 1 − δλ blows up · 1/(1+δλ) never above 1</td></tr>
 <tr data-t="260"><td>4:20</td><td>Point at ③ again</td><td>$e^{-t\lambda}$ is heat · normalise, Poisson, distance</td></tr>
-<tr data-t="285"><td>4:45</td><td>Point at ①, then ③</td><td>string to bunny: same idea</td></tr>
+<tr data-t="285"><td>4:45</td><td>Point at ①, then ③</td><td>string to surface: same idea</td></tr>
 <tr data-t="300" class="stop"><td>5:00</td><td colspan="2">Stop. Expect: "where do the cotan weights come from?"</td></tr>
 </table></div>
 <div class="go"><button class="rh" data-rh="3">▶ Rehearse layout 3 with a timer</button></div>
-<details class="script"><summary>Full script (≈ 370 spoken words)</summary>
-<p><span class="ts">0:00</span>"Let me start with a guitar string. It vibrates in modes: one hump, two humps, three. Each mode is an eigenfunction of the second derivative: the second derivative of $\sin nx$ is $-n^2\sin nx$, so the eigenvalue is the frequency squared. Sampled, the second derivative is $(f_{i-1}-2f_i+f_{i+1})/h^2$: the average of my two neighbours minus me. Its eigenvectors are sampled sines, the Fourier basis. The week-10 exercise did the same on a mesh."</p>
+<details class="script"><summary>Full script (≈ 380 spoken words)</summary>
+<p><span class="ts">0:00</span>"I'll use the Laplace–Beltrami exercise from weeks 10 and 11 as my starting point, but begin somewhere simpler: a guitar string. It vibrates in modes: one hump, two humps, three. Each mode is an eigenfunction of the second derivative: the second derivative of $\sin nx$ is $-n^2\sin nx$, so the eigenvalue is the frequency squared. Sampled, the second derivative is $(f_{i-1}-2f_i+f_{i+1})/h^2$: the average of my two neighbours minus me. Its eigenvectors are sampled sines, the Fourier basis. The exercise does the same on a surface."</p>
 <p><span class="ts">1:00</span>"On a mesh a vertex has a ring of neighbours. The obvious generalisation, averaging all neighbours equally, is the umbrella operator. But look at this patch: it is flat, yet the average pulls the vertex sideways, because equal weights ignore the shape of the triangles. The Laplace–Beltrami operator weighs edge $ij$ by $\cot\alpha+\cot\beta$ and divides by the vertex's area. Here the weighted pulls cancel exactly. Applied to the positions it gives $-2H\mathbf n$, the mean curvature normal."</p>
-<p><span class="ts">2:20</span>"So the mesh gets its own vibration modes: $-L\mathbf e=\lambda\mathbf e$. $\lambda_0=0$ is the constant, $\lambda_1$ the Fiedler vector along the bunny, then faster and faster wiggles. With the symmetric $L$ they are orthonormal: project, $\hat{\mathbf p}=E^T\mathbf p$, edit, rebuild. On my 3500-vertex bunny, 50 modes gave a smooth blob, and multiplying modes 50 to 200 by four gave a caricature with big ears."</p>
-<p><span class="ts">3:30</span>"Smoothing is the same idea: damping the high modes. One explicit step multiplies mode $k$ by $1-\delta\lambda$, which explodes when $\delta\lambda$ passes 2; my bunny's $\lambda_{\max}$ was 1.3 million, so $\delta$ had to stay below $1.5\cdot10^{-6}$. One implicit step divides by $1+\delta\lambda$, which never amplifies anything; a single step of $5\cdot10^{-4}$ was enough."</p>
-<p><span class="ts">4:20</span>"And damping each mode by $e^{-t\lambda}$ is heat diffusion. Normalising the heat gradient and one Poisson solve gave me geodesic distance on the bunny."</p>
-<p><span class="ts">4:45</span>"From a guitar string to a bunny it is the same idea: the eigenvectors of the Laplacian are the frequencies of the shape, and the cotan weights make them belong to the surface rather than to the triangulation."</p>
+<p><span class="ts">2:20</span>"So the mesh gets its own vibration modes: $-L\mathbf e=\lambda\mathbf e$. $\lambda_0=0$ is the constant, $\lambda_1$ the Fiedler vector, a slow ramp along the shape, then faster and faster wiggles. With the symmetric $L$ they are orthonormal: project, $\hat{\mathbf p}=E^T\mathbf p$, edit, rebuild. Keep only the low modes and the shape becomes a smooth blob; boost a middle band and its features stick out, a caricature."</p>
+<p><span class="ts">3:30</span>"Smoothing is the same idea: damping the high modes. One explicit step multiplies mode $k$ by $1-\delta\lambda$, which explodes when $\delta\lambda$ passes 2, and the largest $\lambda$ grows like one over the edge length squared, so fine meshes force tiny steps. One implicit step divides by $1+\delta\lambda$, which never amplifies anything, whatever the step."</p>
+<p><span class="ts">4:20</span>"And damping each mode by $e^{-t\lambda}$ is heat diffusion. Normalising the heat gradient and one Poisson solve turn it into geodesic distance."</p>
+<p><span class="ts">4:45</span>"From a guitar string to a surface it is the same idea: the eigenvectors of the Laplacian are the frequencies of the shape, and the cotan weights make them belong to the surface rather than to the triangulation."</p>
 </details>
 <h3>If you are running late</h3>
 <ul class="cut">
   <li><b>Still on ① at 1:10:</b> draw two strings, not three, and skip the sampled second difference.</li>
-  <li><b>Not at the gains by 3:40:</b> drop the explicit number, keep the two gains.</li>
+  <li><b>Not at the gains by 3:40:</b> drop the "fine meshes" remark, keep the two gains.</li>
   <li><b>Not at heat by 4:30:</b> skip it; go straight to the closing line.</li>
 </ul>
 <div class="pc">
 <div><h4>Why third</h4><ul><li>The most intuitive opening; the story flows on its own.</li><li>Explains <i>why</i> eigenvectors are frequencies instead of asserting it.</li><li>Good if you are nervous: the first minute is pure analogy.</li><li>The only board with no formula at all.</li></ul></div>
-<div><h4>Watch out</h4><ul><li>A full minute on 1D, which is not the exercise.</li><li>Nothing on finding eigenvectors efficiently; the heat method gets one sentence.</li><li>The cotan weights are only spoken; if the examiner wants them, draw F1 then.</li><li>If stopped at 1:30, the examiner has seen a string and a patch, little of your work.</li></ul></div>
+<div><h4>Watch out</h4><ul><li>A full minute on 1D, which is not the exercise.</li><li>Nothing on finding eigenvectors efficiently; the heat method gets one sentence.</li><li>The cotan weights are only spoken; if the examiner wants them, draw F1 then.</li><li>If stopped at 1:30, the examiner has seen a string and a patch, little of the surface story.</li></ul></div>
 </div>
 
 <!-- ============================================================ LAYOUT 4 -->
@@ -705,21 +695,21 @@ body.timing main{padding-bottom:140px}
 <figcaption><b>The finished board: three drawings.</b> ① F1 with "cot α + cot β", ② F9, ③ F6. The heat equation, the heat kernel and the smoothing aside are spoken. The black circles and times are for you, not the board.</figcaption></figure>
 <div class="scroll"><table class="tl" data-layout="4">
 <tr><th>Time</th><th>At the board</th><th>Say (key words)</th></tr>
-<tr data-t="0"><td>0:00</td><td>Nothing yet: face the examiners</td><td>hot needle · ∂u/∂t = Δu: warmer neighbours, you warm up</td></tr>
+<tr data-t="0"><td>0:00</td><td>Nothing yet: face the examiners</td><td>hot needle · ∂u/∂t = Δu: warmer neighbours, you warm up · the exercise as a starting point</td></tr>
 <tr data-t="30"><td>0:30</td><td>① Draw F1; write "cot α + cot β"</td><td>Δ on a mesh is the LBO · average minus me, ÷ area · −2Hn</td></tr>
 <tr data-t="90"><td>1:30</td><td>Point at vertex i in ①: heat starts there</td><td>−Le = λe · each mode decays as $e^{-t\lambda}$ · wiggles die first · shift-invert · implicit 1/(1+δλ) vs explicit</td></tr>
 <tr data-t="160"><td>2:40</td><td>② Draw F9</td><td>heat left at x · tip keeps it · t sets the scale · ÷λ₁ scale-free · Reeb graphs</td></tr>
-<tr data-t="220"><td>3:40</td><td>③ Draw F6</td><td>direction right, size wrong · normalise · Poisson · t = 30h² · even rings</td></tr>
+<tr data-t="220"><td>3:40</td><td>③ Draw F6</td><td>direction right, size wrong · normalise · Poisson · short time, about h²</td></tr>
 <tr data-t="280"><td>4:40</td><td>Point at ①, ②, ③ in turn</td><td>one equation: smoothing, features, distance</td></tr>
 <tr data-t="300" class="stop"><td>5:00</td><td colspan="2">Stop. Expect: "explicit vs implicit, properly?" and "the cotan weights?"</td></tr>
 </table></div>
 <div class="go"><button class="rh" data-rh="4">▶ Rehearse layout 4 with a timer</button></div>
-<details class="script"><summary>Full script (≈ 390 spoken words)</summary>
-<p><span class="ts">0:00</span>"Touch a metal statue with a hot needle. The temperature at a point rises when its neighbours are warmer on average: $\partial u/\partial t=\Delta u$. Everything in the week-10 exercise, smoothing, spectral editing and geodesic distance, comes out of that equation on a mesh."</p>
+<details class="script"><summary>Full script (≈ 400 spoken words)</summary>
+<p><span class="ts">0:00</span>"Touch a metal statue with a hot needle. The temperature at a point rises when its neighbours are warmer on average: $\partial u/\partial t=\Delta u$. My starting point is the Laplace–Beltrami exercise from weeks 10 and 11: what it asks for, smoothing, spectral editing and geodesic distance, all comes out of that equation on a surface."</p>
 <p><span class="ts">0:30</span>"On a mesh, $\Delta$ is the Laplace–Beltrami operator. Row $i$: the weighted average of the neighbours minus me, weight $\cot\alpha+\cot\beta$ per edge, divided by the vertex area. Plain averaging would ignore the triangle shapes; these weights make $L$ belong to the surface. Applied to the positions it gives $-2H\mathbf n$."</p>
-<p><span class="ts">1:30</span>"Solve the heat equation with the eigenvectors of $L$, $-L\mathbf e=\lambda\mathbf e$. Start with all the heat at $x$, expand that in eigenvectors, and each mode simply decays as $e^{-t\lambda}$. That is the heat kernel, $u(t,x,y)=\sum_i e^{-t\lambda_i}e_{i,x}e_{i,y}$. Wiggly modes die first, so a few hundred of the smallest eigenvectors are enough, and sparse shift-invert finds exactly those. Smoothing is this same equation with the coordinates as the temperature. An implicit step damps mode $k$ by $1/(1+\delta\lambda)$ and is always stable; an explicit step multiplies by $1-\delta\lambda$, and on my bunny it exploded above $\delta\approx1.5\cdot10^{-6}$."</p>
+<p><span class="ts">1:30</span>"Solve the heat equation with the eigenvectors of $L$, $-L\mathbf e=\lambda\mathbf e$. Start with all the heat at $x$, expand that in eigenvectors, and each mode simply decays as $e^{-t\lambda}$. That is the heat kernel, $u(t,x,y)=\sum_i e^{-t\lambda_i}e_{i,x}e_{i,y}$. Wiggly modes die first, so a few hundred of the smallest eigenvectors are enough, and sparse shift-invert finds exactly those. Smoothing is this same equation with the coordinates as the temperature. An implicit step damps mode $k$ by $1/(1+\delta\lambda)$ and is always stable; an explicit step multiplies by $1-\delta\lambda$ and explodes once $\delta\lambda$ passes 2."</p>
 <p><span class="ts">2:40</span>"Set $y=x$ and you get the auto diffusion function: how much heat is still at $x$ after time $t$. At a fingertip the heat has a short way out, so it stays: the ADF is high on protrusions and low on flat parts. $t$ sets the size of feature you find, and dividing $t$ by $\lambda_1$ makes the result independent of the object's scale. It makes a good height function for Reeb-graph skeletons."</p>
-<p><span class="ts">3:40</span>"And heat gives distance. Diffuse from a source for a short time. On each triangle take the negative gradient and normalise it to unit length: heat gets the direction right but not the size. Then solve one Poisson equation, $L\varphi=\nabla\cdot X$, and $\varphi$ is the geodesic distance. On the bunny, with $t=30h^2$, $\sin(300\varphi)$ gave evenly spaced rings."</p>
+<p><span class="ts">3:40</span>"And heat gives distance. Diffuse from a source for a short time. On each triangle take the negative gradient and normalise it to unit length: heat gets the direction right but not the size. Then solve one Poisson equation, $L\varphi=\nabla\cdot X$, and $\varphi$ is the geodesic distance. The heat time must be short, on the order of the edge length squared."</p>
 <p><span class="ts">4:40</span>"One equation, heat, gave smoothing, features and distance, all through the eigenvectors of one matrix."</p>
 </details>
 <h3>If you are running late</h3>
@@ -728,8 +718,8 @@ body.timing main{padding-bottom:140px}
   <li><b>Never cut:</b> "each mode decays as $e^{-t\lambda}$", and F6; they are the spine of this layout.</li>
 </ul>
 <div class="pc">
-<div><h4>Why fourth</h4><ul><li>Vivid: one physical idea from start to finish.</li><li>Ends on the exercise's best result, the distance rings.</li><li>The ADF bridges to skeletons (chapter 11).</li></ul></div>
-<div><h4>Watch out</h4><ul><li>The ADF was not in your notebook (it is in the book and slides); say "from the book" if you include it.</li><li>Spectral low-pass and boost disappear.</li><li>Explicit vs implicit is only an aside, yet it is the most likely follow-up: have T.13's answer ready.</li></ul></div>
+<div><h4>Why fourth</h4><ul><li>Vivid: one physical idea from start to finish.</li><li>Ends on its most striking idea: distance from heat.</li><li>The ADF bridges to skeletons (chapter 11).</li></ul></div>
+<div><h4>Watch out</h4><ul><li>The ADF was not part of the exercise. That is fine now the exercise is only the starting point, but it is the part you have practised least.</li><li>Spectral low-pass and boost disappear.</li><li>Explicit vs implicit is only an aside, yet it is the most likely follow-up: have T.13's answer ready.</li></ul></div>
 </div>
 
 <!-- ============================================================ LAYOUT 5 -->
@@ -782,7 +772,7 @@ body.timing main{padding-bottom:140px}
 <figcaption><b>The finished board: three drawings.</b> ① F2, ② F8 with "cot α + cot β" under it, where the derivation lands, ③ F7. The target $\Delta\mathbf x=-2H\mathbf n$, the spectrum and the Delaunay link are spoken. The black circles and times are for you, not the board.</figcaption></figure>
 <div class="scroll"><table class="tl" data-layout="5">
 <tr><th>Time</th><th>At the board</th><th>Say (key words)</th></tr>
-<tr data-t="0"><td>0:00</td><td>① Draw F2</td><td>average your neighbours · flat, yet it moves · connectivity only</td></tr>
+<tr data-t="0"><td>0:00</td><td>① Draw F2</td><td>the exercise as a starting point · average your neighbours · flat, yet it moves · connectivity only</td></tr>
 <tr data-t="40"><td>0:40</td><td>Point at ①: it should not move</td><td>LBO of position = −2Hn · zero on a flat patch · area gradient per unit area</td></tr>
 <tr data-t="90"><td>1:30</td><td>② Draw F8; write "cot α + cot β" under it</td><td>slide parallel, same area · ⟂ opposite edge, length ½ base · cotangents · ÷ area · flat check</td></tr>
 <tr data-t="165"><td>2:45</td><td>③ Draw F7</td><td>inward, shrinks · 1 − δλ vs 1/(1+δλ) · diagonally dominant if weights ≥ 0</td></tr>
@@ -791,12 +781,12 @@ body.timing main{padding-bottom:140px}
 <tr data-t="300" class="stop"><td>5:00</td><td colspan="2">Stop. Expect: "what can you do with the eigenvectors?"</td></tr>
 </table></div>
 <div class="go"><button class="rh" data-rh="5">▶ Rehearse layout 5 with a timer</button></div>
-<details class="script"><summary>Full script (≈ 400 spoken words)</summary>
-<p><span class="ts">0:00</span>"The simplest way to smooth a mesh: move every vertex to the average of its neighbours. But look at this patch. It is flat, so nothing should move, yet the average pulls the centre vertex sideways. Averaging sees only connectivity, not geometry. The first part of the week-10 exercise was building the operator that fixes this."</p>
+<details class="script"><summary>Full script (≈ 410 spoken words)</summary>
+<p><span class="ts">0:00</span>"I'll take the Laplace–Beltrami exercise from weeks 10 and 11 as my starting point, and the first thing it needs: an operator to smooth a surface. The simplest one moves every vertex to the average of its neighbours. But look at this patch. It is flat, so nothing should move, yet the average pulls the centre vertex sideways. Averaging sees only connectivity, not geometry."</p>
 <p><span class="ts">0:40</span>"What should a Laplacian of the position do? On a surface, the Laplace–Beltrami operator of the position is $-2H\mathbf n$, the mean curvature normal; on a flat patch that is zero. And the mean curvature normal is an area gradient: pull a small patch by a handle, and the direction in which its area grows fastest, per unit of area, is $2H\mathbf n$."</p>
 <p><span class="ts">1:30</span>"So take one triangle of the ring. Sliding the corner parallel to the opposite edge doesn't change the area; moving it away does. So the gradient is perpendicular to the opposite edge, with length half that edge. Expressed with the two edges leaving the corner, each edge gets the cotangent of the angle opposite it. Summed over the ring, each spoke collects $\cot\alpha+\cot\beta$, and dividing by the vertex area gives row $i$ of $L$. On the flat patch, sliding the vertex within the plane doesn't change the area, so $L\mathbf p$ is exactly zero: the test the umbrella failed."</p>
-<p><span class="ts">2:45</span>"What this buys in smoothing: $L\mathbf p$ points into a convex shape, so moving along it, mean curvature flow, flattens bumps, and also shrinks the shape. Explicit steps multiply each eigenmode by $1-\delta\lambda$ and explode unless $\delta&lt;2/\lambda_{\max}$; on my bunny that was $1.5\cdot10^{-6}$. Implicit steps solve $(I-\delta L)\mathbf p'=\mathbf p$, divide by $1+\delta\lambda$, and are always stable; one step of $5\cdot10^{-4}$ was enough. $I-\delta L$ is diagonally dominant, so it is always solvable, as long as the weights are not negative."</p>
-<p><span class="ts">4:00</span>"The eigenvectors of $L$ are then a Fourier basis of the surface: keeping 50 gave a blob bunny, boosting modes 50 to 200 gave a caricature, and damping them like heat gave geodesic distance."</p>
+<p><span class="ts">2:45</span>"What this buys in smoothing: $L\mathbf p$ points into a convex shape, so moving along it, mean curvature flow, flattens bumps, and also shrinks the shape. Explicit steps multiply each eigenmode by $1-\delta\lambda$ and explode unless $\delta&lt;2/\lambda_{\max}$, and $\lambda_{\max}$ grows like one over the edge length squared. Implicit steps solve $(I-\delta L)\mathbf p'=\mathbf p$, divide by $1+\delta\lambda$, and are stable for any step. $I-\delta L$ is diagonally dominant, so it is always solvable, as long as the weights are not negative."</p>
+<p><span class="ts">4:00</span>"The eigenvectors of $L$ are then a Fourier basis of the surface: keep the low modes and the shape becomes a blob, boost a band and it becomes a caricature, and damping them like heat leads to geodesic distance."</p>
 <p><span class="ts">4:40</span>"One last link: $\cot\alpha+\cot\beta$ is non-negative exactly when $\alpha+\beta\le\pi$, which is the Delaunay condition for that edge. So on a good triangulation, $L$ behaves."</p>
 </details>
 <h3>If you are running late</h3>
@@ -807,7 +797,7 @@ body.timing main{padding-bottom:140px}
 </ul>
 <div class="pc">
 <div><h4>Why fifth</h4><ul><li>Shows real derivation; examiners like "why".</li><li>Strongest links to chapter 2 (curvature) and chapter 7 (Delaunay).</li></ul></div>
-<div><h4>Watch out</h4><ul><li>Two and a half minutes on one derivation; spectrum and heat get one sentence.</li><li>A derivation with nothing written is hard to follow: the triangle has to carry it, so draw the parallel line and the arrow slowly.</li><li>If stopped at 2:00 they have seen the derivation but not your exercise.</li></ul></div>
+<div><h4>Watch out</h4><ul><li>Two and a half minutes on one derivation; spectrum and heat get one sentence.</li><li>A derivation with nothing written is hard to follow: the triangle has to carry it, so draw the parallel line and the arrow slowly.</li><li>If stopped at 2:00 they have seen the derivation but nothing of what the operator is for.</li></ul></div>
 </div>
 
 <!-- ============================================================ COMPARE -->
@@ -817,7 +807,7 @@ body.timing main{padding-bottom:140px}
 <tr><th>Layout</th><th>Umbrella vs metric</th><th>LBO via curvature, matrix</th><th>Explicit / implicit</th><th>Eigenvectors efficiently</th><th>Spectral: filter, boost, ADF</th><th>Heat kernel → distance</th><th>Drawings</th></tr>
 <tr><td>1 One matrix ★</td><td>●</td><td>●</td><td>●</td><td>◐</td><td>● (no ADF)</td><td>●</td><td>F1, F3</td></tr>
 <tr><td>2 Three acts</td><td>●</td><td>●</td><td>●</td><td>◐</td><td>● (no ADF)</td><td>●</td><td>F1, F7, F4</td></tr>
-<tr><td>3 String → bunny</td><td>●</td><td>◐</td><td>●</td><td>–</td><td>● (no ADF)</td><td>◐</td><td>F5, F2, F4</td></tr>
+<tr><td>3 String → surface</td><td>●</td><td>◐</td><td>●</td><td>–</td><td>● (no ADF)</td><td>◐</td><td>F5, F2, F4</td></tr>
 <tr><td>4 Heat</td><td>◐</td><td>●</td><td>◐</td><td>◐</td><td>ADF only</td><td>●</td><td>F1, F9, F6</td></tr>
 <tr><td>5 Shape matters</td><td>●</td><td>● (derived)</td><td>●</td><td>–</td><td>◐</td><td>◐</td><td>F2, F8, F7</td></tr>
 </table></div>
@@ -846,7 +836,7 @@ body.timing main{padding-bottom:140px}
 <details><summary>Why does smoothing shrink the mesh?</summary><p>Mean curvature flow moves along $-2H\mathbf n$, inward on convex parts: it is area reduction. In modes, it damps every non-constant mode, including the low ones that carry the overall shape. <a href="03-laplace-beltrami.html#flow">Ch. 3.5</a></p></details>
 <details><summary>What are eigenvectors 0 and 1?</summary><p>$\mathbf e_0$ is constant, $\lambda_0=0$, because rows sum to zero (one per connected piece). $\mathbf e_1$, the Fiedler vector, is the smoothest non-constant function: a slow ramp along the longest direction of the shape. <a href="03-laplace-beltrami.html#eigen">Ch. 3.6</a></p></details>
 <details><summary>Can the cotan weights be negative?</summary><p>Yes, when the two opposite angles add up to more than $\pi$, which is exactly an edge that fails the Delaunay test. The book then clamps the weight to zero, which keeps $I-\delta L$ diagonally dominant. <a href="12-review.html#bridge">Review R.3</a></p></details>
-<details><summary>Why is the heat-method distance only approximate?</summary><p>It is exact only as $t\to0$, and a finite $t$ smooths the distance; too small a $t$ makes the far-field heat vanish in round-off (your $k=1$ noise). The mesh, gradients and Laplacian are also discrete approximations. <a href="03-laplace-beltrami.html#distance">Ch. 3.9</a></p></details>
+<details><summary>Why is the heat-method distance only approximate?</summary><p>It is exact only as $t\to0$, and a finite $t$ smooths the distance; too small a $t$ makes the far-field heat vanish in round-off. The mesh, gradients and Laplacian are also discrete approximations. <a href="03-laplace-beltrami.html#distance">Ch. 3.9</a></p></details>
 <details><summary>Why normalise the gradient, and why a Poisson solve?</summary><p>Heat's gradient direction is right but its size is not a distance; a distance has unit gradient, hence the normalising. $X$ is not exactly a gradient field, so find the $\varphi$ whose gradient fits it best; taking the divergence gives $\Delta\varphi=\nabla\cdot X$, defined up to a constant, fixed by setting the source to 0. <a href="03-laplace-beltrami.html#distance">Ch. 3.9</a></p></details>
 <details><summary>What does the ADF measure, and why divide by $\lambda_1$?</summary><p>The heat still at $x$ after time $t$: high on protrusions, low on flat parts, with $t$ setting the feature scale. Scaling the object by $s$ scales every $\lambda$ by $1/s^2$; dividing by $\lambda_1$ cancels that. <a href="03-laplace-beltrami.html#heat">Ch. 3.8.1</a></p></details>
 <div class="key">
